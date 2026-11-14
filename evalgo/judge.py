@@ -25,7 +25,7 @@ PROMPT = """You are grading one reply from an AI assistant.
 Question: {question}
 Allowed labels: {labels}.
 
-Context the assistant had (retrieved sources, may be partial):
+What the assistant retrieved with its tools (the sources it had):
 {context}
 
 User message:
@@ -41,13 +41,31 @@ def judge_version(judge: dict, model: str) -> str:
     return hashlib.sha256(json.dumps({"judge": judge, "model": model, "prompt": PROMPT}, sort_keys=True).encode()).hexdigest()[:12]
 
 
+def _seen_by_agent(ev: dict, limit: int = 8000) -> str:
+    """What the assistant actually had to go on: every tool result in its own
+    model requests, as recorded by the gateway. The latest request carries the
+    whole conversation, so it is the one with the most messages."""
+    calls = [r["data"]["request"] for r in ev["records"] if r["type"] == "ModelCall" and r["data"].get("request")]
+    if not calls:
+        return "(no model requests recorded)"
+    latest = max(calls, key=lambda req: len(req.get("messages") or []))
+    parts = []
+    for m in latest.get("messages") or []:
+        for b in m.get("content") if isinstance(m.get("content"), list) else []:
+            if b.get("type") == "tool_result":
+                c = b.get("content")
+                parts.append(c if isinstance(c, str) else json.dumps(c))
+    return ("\n---\n".join(parts) or "(the assistant used no tools)")[:limit]
+
+
 def _items(ev: dict) -> list[dict]:
-    """Every agent reply in the trial that has text."""
+    """Every agent reply in the trial that has text, with what the agent had seen."""
+    context = _seen_by_agent(ev)
     out = []
     for r in ev["records"]:
         if r["type"] == "TranscriptTurn" and r["data"].get("output") and r["data"]["input"].get("message"):
             out.append({"turn": r["id"], "user": r["data"]["input"]["message"], "reply": r["data"]["output"],
-                        "context": json.dumps(r["data"].get("tool_calls", []))[:4000]})
+                        "context": context})
     return out
 
 

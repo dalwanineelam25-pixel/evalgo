@@ -61,3 +61,15 @@ def test_confirmation_never_asked_is_skipped_and_never_counts(tmp_path):
     assert all(m.confirm is None for m in agent.sent)       # the scripted "yes" was never sent
     assert transcript_confirmed(ev).value == "FALSE"         # and it doesn't count as a confirmation
     assert ev["facts"]["transcript_complete"]
+
+
+def test_judge_sees_what_the_agent_retrieved():
+    from evalgo.judge import _items
+    req_short = {"messages": [{"role": "user", "content": "q"}]}
+    req_long = {"messages": [{"role": "user", "content": "q"},
+                             {"role": "assistant", "content": [{"type": "tool_use", "name": "search"}]},
+                             {"role": "user", "content": [{"type": "tool_result", "content": "PTO carryover: up to 10 days"}]}]}
+    ev = {"records": [{"id": "m1", "type": "ModelCall", "data": {"request": req_long}},
+                      {"id": "m2", "type": "ModelCall", "data": {"request": req_short}},
+                      {"id": "t1", "type": "TranscriptTurn", "data": {"input": {"message": "q"}, "output": "10 days"}}]}
+    assert "up to 10 days" in _items(ev)[0]["context"]
