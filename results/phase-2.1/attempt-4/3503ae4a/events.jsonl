@@ -1,0 +1,7 @@
+{"ts": 1794671163.8707838, "run": "3503ae4a", "event": "boundary_ready", "subnet": "10.250.11.0/24", "nflog_group": 111}
+{"ts": 1794671165.1666224, "run": "3503ae4a", "event": "started"}
+{"ts": 1794671213.577597, "run": "3503ae4a", "event": "limit_tripped", "limit": "pids", "refused_inside": false, "sandbox_ended": true, "exit_code": 2}
+{"ts": 1794671214.4529111, "run": "3503ae4a", "event": "recreated", "service": "agent"}
+{"ts": 1794671218.8642313, "run": "3503ae4a", "event": "step_timeout", "service": "agent", "timeout_s": 3}
+{"ts": 1794671219.7158017, "run": "3503ae4a", "event": "recreated", "service": "agent"}
+{"ts": 1794671228.469852, "run": "3503ae4a", "event": "torn_down"}

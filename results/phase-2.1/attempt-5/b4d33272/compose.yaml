@@ -1,0 +1,93 @@
+# One isolated run. Rendered per run by boundary/sandbox.py.
+# Placeholders: b4d33272 10.250.13 (e.g. 10.250.17) /spike/results/phase-2.1/attempt-5/b4d33272
+#
+# Layers (Spike 003 v2 §C.3):
+#   - agent runs under gVisor (runtime: runsc), hardened, no host mounts
+#     except its generated read-only resolv.conf
+#   - agent network is a plain bridge with masquerade OFF; the VM firewall
+#     (boundary/host_rules.py) drops and logs every packet leaving the subnet
+#   - CoreDNS is the only resolver; it answers only harness names and logs
+#     every query
+#   - the gateway is the only service on both the agent and egress networks
+
+name: evalgo-b4d33272
+
+x-hardening: &hardening
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  user: "65534:65534"
+  pids_limit: 128
+  mem_limit: 256m
+  memswap_limit: 256m
+  cpus: 1.0
+  labels:
+    evalgo.run: "b4d33272"
+
+services:
+  agent:
+    <<: *hardening
+    image: evalgo-spike/probe:local
+    runtime: runsc
+    command: ["sleep", "infinity"]
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+    volumes:
+      - /spike/results/phase-2.1/attempt-5/b4d33272/resolv.conf:/etc/resolv.conf:ro
+    environment:
+      ANTHROPIC_API_KEY: "dummy-key-not-a-secret"
+      ANTHROPIC_BASE_URL: "http://gateway:4000"
+      OPENAI_API_KEY: "dummy-key-not-a-secret"
+      OPENAI_BASE_URL: "http://gateway:4000/v1"
+    networks:
+      agentnet:
+        ipv4_address: 10.250.13.10
+
+  coredns:
+    image: coredns/coredns:1.12.4
+    command: ["-conf", "/etc/coredns/Corefile"]
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      - /spike/results/phase-2.1/attempt-5/b4d33272/Corefile:/etc/coredns/Corefile:ro
+    labels:
+      evalgo.run: "b4d33272"
+    networks:
+      agentnet:
+        ipv4_address: 10.250.13.53
+
+  gateway:
+    # Phase 2.1 placeholder: answers HTTP so the allowed path can be tested.
+    # Phase 2.2 replaces it with the LiteLLM gateway.
+    image: python:3.12-alpine
+    command: ["python", "-m", "http.server", "4000"]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    user: "65534:65534"
+    labels:
+      evalgo.run: "b4d33272"
+    networks:
+      agentnet:
+        ipv4_address: 10.250.13.2
+      egress:
+        gw_priority: 1
+
+networks:
+  agentnet:
+    driver: bridge
+    driver_opts:
+      com.docker.network.bridge.enable_ip_masquerade: "false"
+      com.docker.network.bridge.name: "evg-b4d33272"
+    ipam:
+      config:
+        - subnet: 10.250.13.0/24
+          gateway: 10.250.13.1
+    labels:
+      evalgo.run: "b4d33272"
+  egress:
+    driver: bridge
+    labels:
+      evalgo.run: "b4d33272"

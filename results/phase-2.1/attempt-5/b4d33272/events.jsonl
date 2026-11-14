@@ -1,0 +1,3 @@
+{"ts": 1794671286.5082793, "run": "b4d33272", "event": "boundary_ready", "subnet": "10.250.13.0/24", "nflog_group": 113}
+{"ts": 1794671287.950181, "run": "b4d33272", "event": "started"}
+{"ts": 1794671290.1398456, "run": "b4d33272", "event": "torn_down"}

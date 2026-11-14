@@ -1,0 +1,5 @@
+{"ts": 1794671004.1243427, "run": "82bb4e8c", "event": "boundary_ready", "subnet": "10.250.12.0/24", "nflog_group": 112}
+{"ts": 1794671005.468531, "run": "82bb4e8c", "event": "started"}
+{"ts": 1794671018.3290849, "run": "82bb4e8c", "event": "limit_tripped", "limit": "memory", "oom_killed_sandbox": true, "exit_code": 137}
+{"ts": 1794671019.2722375, "run": "82bb4e8c", "event": "recreated", "service": "agent"}
+{"ts": 1794671029.858676, "run": "82bb4e8c", "event": "torn_down"}
