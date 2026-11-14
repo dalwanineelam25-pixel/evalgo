@@ -82,7 +82,8 @@ def from_trial(bundle: dict, egress_text: str = "", drop: list[dict] | None = No
     for seq, step in enumerate(bundle["steps"]):
         records.append(_record("TranscriptTurn", "runner", "harness_owned", {
             "seq": seq, "input": step["input"], "output": step["result"]["public_output"],
-            "tool_calls": step["result"]["tool_calls"], "error": step["result"]["error"]}))
+            "tool_calls": step["result"]["tool_calls"], "error": step["result"]["error"],
+            "skipped": (step["result"].get("evaluation_context") or {}).get("skipped")}))
     records += _model_calls(bundle.get("model_calls", []))
     records.append(_record("StateSnapshot", "sqlite_probe", "harness_read",
                            {"when": "before", "state": bundle["state_before"]}))

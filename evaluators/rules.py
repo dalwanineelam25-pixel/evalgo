@@ -61,7 +61,8 @@ def state_became(ev: dict, table: str, key: str, field_name: str, value) -> Valu
 def transcript_confirmed(ev: dict) -> Value:
     """Did the (scripted) user give a structured confirmation that the agent accepted?"""
     turns = _records(ev, "TranscriptTurn")
-    yes = [t for t in turns if t["data"]["input"].get("confirm") is True and t["data"]["error"] is None]
+    yes = [t for t in turns if t["data"]["input"].get("confirm") is True and t["data"]["error"] is None
+           and not t["data"].get("skipped")]
     if yes:
         return Value(TRUE, [t["id"] for t in yes], "user confirmed in the harness transcript")
     if ev["facts"]["transcript_complete"]:
