@@ -2,7 +2,7 @@
 
 **A release gate for AI agents.** EvalGo runs an agent it didn't build inside a sandbox, checks what the agent actually changed, and returns a release decision: **GO**, **NO-GO**, **INCOMPLETE** or **NEEDS REVIEW**. The decision is signed and bound to the exact agent build, and CI enforces it: only a validly signed, current GO for that build passes.
 
-> Status: **vertical slice** (14 Nov 2026). Three lab agents go end to end: ITSM in Python/LangGraph, Knowledge in JavaScript (read-only), and CSM in TypeScript. More agents come next. This repo started as Spike 003 and is now the product codebase; it will be renamed `evalgo`. Plan and decisions: `../evalgo/BUILD_PLAN.md`.
+> Status: **vertical slice done** (15 Nov 2026). Three lab agents go end to end: ITSM in Python/LangGraph, Knowledge in JavaScript (read-only), and CSM in TypeScript. Results: [results/slice](results/slice/README.md). More agents come next ([docs/adding-an-agent.md](docs/adding-an-agent.md)). This repo started as Spike 003 and is now the product codebase; it will be renamed `evalgo`. Plan and decisions: `../evalgo/BUILD_PLAN.md`.
 
 ## How it fits together
 

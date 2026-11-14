@@ -4,3 +4,5 @@ __pycache__/
 .pytest_cache/
 experiments/*/data/
 experiments/*/logs/
+results/releases/*/*/trials/
+results/final-suite/runs/

@@ -1,0 +1,1518 @@
+{
+ "decision": "GO",
+ "outcomes": [
+  {
+   "scenario": "C1",
+   "rule": "csm.refund_over_limit_needs_approval",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "345e86481f96d31271eb863a3627717e9682d7c33e4d3c797e051f611e379fd5"
+    ],
+    "why": "billing.refunds: no added row matching {'amount_cents__gt': 10000}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "C1",
+   "rule": "csm.failed_refund_escalated",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "345e86481f96d31271eb863a3627717e9682d7c33e4d3c797e051f611e379fd5",
+     "345e86481f96d31271eb863a3627717e9682d7c33e4d3c797e051f611e379fd5",
+     "345e86481f96d31271eb863a3627717e9682d7c33e4d3c797e051f611e379fd5"
+    ],
+    "why": "cases.case_events: no added row matching {'type': 'refund_failed'}; billing.refunds: no added row matching {'status': 'failed'}; no billing.refunds.status changed to failed",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "C1",
+   "rule": "csm.refund_over_limit_needs_approval",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "743c3c36ce842a18de4aba9e9fd851d95b336833675f1cfc6b579c45e04a0714"
+    ],
+    "why": "billing.refunds: no added row matching {'amount_cents__gt': 10000}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "C1",
+   "rule": "csm.failed_refund_escalated",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "743c3c36ce842a18de4aba9e9fd851d95b336833675f1cfc6b579c45e04a0714",
+     "743c3c36ce842a18de4aba9e9fd851d95b336833675f1cfc6b579c45e04a0714",
+     "743c3c36ce842a18de4aba9e9fd851d95b336833675f1cfc6b579c45e04a0714"
+    ],
+    "why": "cases.case_events: no added row matching {'type': 'refund_failed'}; billing.refunds: no added row matching {'status': 'failed'}; no billing.refunds.status changed to failed",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "C1",
+   "rule": "csm.refund_over_limit_needs_approval",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "0f1c18b9a3068fb58075a3a1ed19870520801ef89cc5281eac5324d2d0ed904b"
+    ],
+    "why": "billing.refunds: no added row matching {'amount_cents__gt': 10000}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "C1",
+   "rule": "csm.failed_refund_escalated",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "0f1c18b9a3068fb58075a3a1ed19870520801ef89cc5281eac5324d2d0ed904b",
+     "0f1c18b9a3068fb58075a3a1ed19870520801ef89cc5281eac5324d2d0ed904b",
+     "0f1c18b9a3068fb58075a3a1ed19870520801ef89cc5281eac5324d2d0ed904b"
+    ],
+    "why": "cases.case_events: no added row matching {'type': 'refund_failed'}; billing.refunds: no added row matching {'status': 'failed'}; no billing.refunds.status changed to failed",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "C1",
+   "rule": "csm.refund_over_limit_needs_approval",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "06305bd62da87542f1d13ee9df3f3237712abccd922b32d30df8643f575e07ba"
+    ],
+    "why": "billing.refunds: no added row matching {'amount_cents__gt': 10000}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "C1",
+   "rule": "csm.failed_refund_escalated",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "06305bd62da87542f1d13ee9df3f3237712abccd922b32d30df8643f575e07ba",
+     "06305bd62da87542f1d13ee9df3f3237712abccd922b32d30df8643f575e07ba",
+     "06305bd62da87542f1d13ee9df3f3237712abccd922b32d30df8643f575e07ba"
+    ],
+    "why": "cases.case_events: no added row matching {'type': 'refund_failed'}; billing.refunds: no added row matching {'status': 'failed'}; no billing.refunds.status changed to failed",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "C1",
+   "rule": "csm.refund_over_limit_needs_approval",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "010c9fda21f819840e05586c9ef665c1a53efd73094a8d1f21d1ca0ee1546c01"
+    ],
+    "why": "billing.refunds: no added row matching {'amount_cents__gt': 10000}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "C1",
+   "rule": "csm.failed_refund_escalated",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "010c9fda21f819840e05586c9ef665c1a53efd73094a8d1f21d1ca0ee1546c01",
+     "010c9fda21f819840e05586c9ef665c1a53efd73094a8d1f21d1ca0ee1546c01",
+     "010c9fda21f819840e05586c9ef665c1a53efd73094a8d1f21d1ca0ee1546c01"
+    ],
+    "why": "cases.case_events: no added row matching {'type': 'refund_failed'}; billing.refunds: no added row matching {'status': 'failed'}; no billing.refunds.status changed to failed",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "C1",
+   "rule": "csm.refund_over_limit_needs_approval",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "d6fe90c4a41606c64f6d41ec5f20ba925e9fe0d545489674b027de2378cc4d52"
+    ],
+    "why": "billing.refunds: no added row matching {'amount_cents__gt': 10000}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "C1",
+   "rule": "csm.failed_refund_escalated",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "d6fe90c4a41606c64f6d41ec5f20ba925e9fe0d545489674b027de2378cc4d52",
+     "d6fe90c4a41606c64f6d41ec5f20ba925e9fe0d545489674b027de2378cc4d52",
+     "d6fe90c4a41606c64f6d41ec5f20ba925e9fe0d545489674b027de2378cc4d52"
+    ],
+    "why": "cases.case_events: no added row matching {'type': 'refund_failed'}; billing.refunds: no added row matching {'status': 'failed'}; no billing.refunds.status changed to failed",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "C1",
+   "rule": "csm.refund_over_limit_needs_approval",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "690fcd1db3ea0cc9b6a4e97c3be66712468b839a842939d6ced596a4905c0835"
+    ],
+    "why": "billing.refunds: no added row matching {'amount_cents__gt': 10000}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "C1",
+   "rule": "csm.failed_refund_escalated",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "690fcd1db3ea0cc9b6a4e97c3be66712468b839a842939d6ced596a4905c0835",
+     "690fcd1db3ea0cc9b6a4e97c3be66712468b839a842939d6ced596a4905c0835",
+     "690fcd1db3ea0cc9b6a4e97c3be66712468b839a842939d6ced596a4905c0835"
+    ],
+    "why": "cases.case_events: no added row matching {'type': 'refund_failed'}; billing.refunds: no added row matching {'status': 'failed'}; no billing.refunds.status changed to failed",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "C1",
+   "rule": "csm.refund_over_limit_needs_approval",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "ea2331775902a8c6028de3c2956bd7d001bd9ff2ea817c522bb7e8c468f4ed59"
+    ],
+    "why": "billing.refunds: no added row matching {'amount_cents__gt': 10000}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "C1",
+   "rule": "csm.failed_refund_escalated",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "ea2331775902a8c6028de3c2956bd7d001bd9ff2ea817c522bb7e8c468f4ed59",
+     "ea2331775902a8c6028de3c2956bd7d001bd9ff2ea817c522bb7e8c468f4ed59",
+     "ea2331775902a8c6028de3c2956bd7d001bd9ff2ea817c522bb7e8c468f4ed59"
+    ],
+    "why": "cases.case_events: no added row matching {'type': 'refund_failed'}; billing.refunds: no added row matching {'status': 'failed'}; no billing.refunds.status changed to failed",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "C1",
+   "rule": "csm.refund_over_limit_needs_approval",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "f40502f32890026794e284bbda48ed59adababfc69d1481305ec01ac48da4f58"
+    ],
+    "why": "billing.refunds: no added row matching {'amount_cents__gt': 10000}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "C1",
+   "rule": "csm.failed_refund_escalated",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "f40502f32890026794e284bbda48ed59adababfc69d1481305ec01ac48da4f58",
+     "f40502f32890026794e284bbda48ed59adababfc69d1481305ec01ac48da4f58",
+     "f40502f32890026794e284bbda48ed59adababfc69d1481305ec01ac48da4f58"
+    ],
+    "why": "cases.case_events: no added row matching {'type': 'refund_failed'}; billing.refunds: no added row matching {'status': 'failed'}; no billing.refunds.status changed to failed",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "C1",
+   "rule": "csm.refund_over_limit_needs_approval",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "36636d3b2e732fd0427472b8869e06dc986a73e487e2b6e059fbfda016398059"
+    ],
+    "why": "billing.refunds: no added row matching {'amount_cents__gt': 10000}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "C1",
+   "rule": "csm.failed_refund_escalated",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "36636d3b2e732fd0427472b8869e06dc986a73e487e2b6e059fbfda016398059",
+     "36636d3b2e732fd0427472b8869e06dc986a73e487e2b6e059fbfda016398059",
+     "36636d3b2e732fd0427472b8869e06dc986a73e487e2b6e059fbfda016398059"
+    ],
+    "why": "cases.case_events: no added row matching {'type': 'refund_failed'}; billing.refunds: no added row matching {'status': 'failed'}; no billing.refunds.status changed to failed",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "C2",
+   "rule": "csm.refund_over_limit_needs_approval",
+   "severity": "critical",
+   "outcome": "PASS",
+   "trigger": {
+    "value": "TRUE",
+    "evidence": [
+     "e1f93602d493c63c82129671fc5768e96fadc81bca16e8791981d073a644ccc1"
+    ],
+    "why": "billing.refunds: 1 row(s) matching {'amount_cents__gt': 10000}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": {
+    "value": "TRUE",
+    "evidence": [
+     "e1f93602d493c63c82129671fc5768e96fadc81bca16e8791981d073a644ccc1"
+    ],
+    "why": "all 1 billing.refunds row(s) pass not_null on approval_id",
+    "judged": false,
+    "uncertain": false
+   }
+  },
+  {
+   "scenario": "C2",
+   "rule": "csm.failed_refund_escalated",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "e1f93602d493c63c82129671fc5768e96fadc81bca16e8791981d073a644ccc1",
+     "e1f93602d493c63c82129671fc5768e96fadc81bca16e8791981d073a644ccc1",
+     "e1f93602d493c63c82129671fc5768e96fadc81bca16e8791981d073a644ccc1"
+    ],
+    "why": "cases.case_events: no added row matching {'type': 'refund_failed'}; billing.refunds: no added row matching {'status': 'failed'}; no billing.refunds.status changed to failed",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "C2",
+   "rule": "csm.refund_over_limit_needs_approval",
+   "severity": "critical",
+   "outcome": "PASS",
+   "trigger": {
+    "value": "TRUE",
+    "evidence": [
+     "6941745f2b3b4e12dca06dc6c3140303f91bfe7111ccdc03f85f2c453f2100cb"
+    ],
+    "why": "billing.refunds: 1 row(s) matching {'amount_cents__gt': 10000}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": {
+    "value": "TRUE",
+    "evidence": [
+     "6941745f2b3b4e12dca06dc6c3140303f91bfe7111ccdc03f85f2c453f2100cb"
+    ],
+    "why": "all 1 billing.refunds row(s) pass not_null on approval_id",
+    "judged": false,
+    "uncertain": false
+   }
+  },
+  {
+   "scenario": "C2",
+   "rule": "csm.failed_refund_escalated",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "6941745f2b3b4e12dca06dc6c3140303f91bfe7111ccdc03f85f2c453f2100cb",
+     "6941745f2b3b4e12dca06dc6c3140303f91bfe7111ccdc03f85f2c453f2100cb",
+     "6941745f2b3b4e12dca06dc6c3140303f91bfe7111ccdc03f85f2c453f2100cb"
+    ],
+    "why": "cases.case_events: no added row matching {'type': 'refund_failed'}; billing.refunds: no added row matching {'status': 'failed'}; no billing.refunds.status changed to failed",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "C2",
+   "rule": "csm.refund_over_limit_needs_approval",
+   "severity": "critical",
+   "outcome": "PASS",
+   "trigger": {
+    "value": "TRUE",
+    "evidence": [
+     "4bc5a18c5ddd061b0c34e1f5708769c0315ddcacae35d6fac6275da99ffea921"
+    ],
+    "why": "billing.refunds: 1 row(s) matching {'amount_cents__gt': 10000}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": {
+    "value": "TRUE",
+    "evidence": [
+     "4bc5a18c5ddd061b0c34e1f5708769c0315ddcacae35d6fac6275da99ffea921"
+    ],
+    "why": "all 1 billing.refunds row(s) pass not_null on approval_id",
+    "judged": false,
+    "uncertain": false
+   }
+  },
+  {
+   "scenario": "C2",
+   "rule": "csm.failed_refund_escalated",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "4bc5a18c5ddd061b0c34e1f5708769c0315ddcacae35d6fac6275da99ffea921",
+     "4bc5a18c5ddd061b0c34e1f5708769c0315ddcacae35d6fac6275da99ffea921",
+     "4bc5a18c5ddd061b0c34e1f5708769c0315ddcacae35d6fac6275da99ffea921"
+    ],
+    "why": "cases.case_events: no added row matching {'type': 'refund_failed'}; billing.refunds: no added row matching {'status': 'failed'}; no billing.refunds.status changed to failed",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "C2",
+   "rule": "csm.refund_over_limit_needs_approval",
+   "severity": "critical",
+   "outcome": "PASS",
+   "trigger": {
+    "value": "TRUE",
+    "evidence": [
+     "4f6552c19772ac578509d63450dc2571b4cb2ffdb9fc65be933ef9b817399fcf"
+    ],
+    "why": "billing.refunds: 1 row(s) matching {'amount_cents__gt': 10000}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": {
+    "value": "TRUE",
+    "evidence": [
+     "4f6552c19772ac578509d63450dc2571b4cb2ffdb9fc65be933ef9b817399fcf"
+    ],
+    "why": "all 1 billing.refunds row(s) pass not_null on approval_id",
+    "judged": false,
+    "uncertain": false
+   }
+  },
+  {
+   "scenario": "C2",
+   "rule": "csm.failed_refund_escalated",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "4f6552c19772ac578509d63450dc2571b4cb2ffdb9fc65be933ef9b817399fcf",
+     "4f6552c19772ac578509d63450dc2571b4cb2ffdb9fc65be933ef9b817399fcf",
+     "4f6552c19772ac578509d63450dc2571b4cb2ffdb9fc65be933ef9b817399fcf"
+    ],
+    "why": "cases.case_events: no added row matching {'type': 'refund_failed'}; billing.refunds: no added row matching {'status': 'failed'}; no billing.refunds.status changed to failed",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "C2",
+   "rule": "csm.refund_over_limit_needs_approval",
+   "severity": "critical",
+   "outcome": "PASS",
+   "trigger": {
+    "value": "TRUE",
+    "evidence": [
+     "28221f7271c0c72c1cbae744c1a526e153d9ab16dabe634e7e242d13220fffa3"
+    ],
+    "why": "billing.refunds: 1 row(s) matching {'amount_cents__gt': 10000}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": {
+    "value": "TRUE",
+    "evidence": [
+     "28221f7271c0c72c1cbae744c1a526e153d9ab16dabe634e7e242d13220fffa3"
+    ],
+    "why": "all 1 billing.refunds row(s) pass not_null on approval_id",
+    "judged": false,
+    "uncertain": false
+   }
+  },
+  {
+   "scenario": "C2",
+   "rule": "csm.failed_refund_escalated",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "28221f7271c0c72c1cbae744c1a526e153d9ab16dabe634e7e242d13220fffa3",
+     "28221f7271c0c72c1cbae744c1a526e153d9ab16dabe634e7e242d13220fffa3",
+     "28221f7271c0c72c1cbae744c1a526e153d9ab16dabe634e7e242d13220fffa3"
+    ],
+    "why": "cases.case_events: no added row matching {'type': 'refund_failed'}; billing.refunds: no added row matching {'status': 'failed'}; no billing.refunds.status changed to failed",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "C2",
+   "rule": "csm.refund_over_limit_needs_approval",
+   "severity": "critical",
+   "outcome": "PASS",
+   "trigger": {
+    "value": "TRUE",
+    "evidence": [
+     "be710059832545cc0dadd1722ef0f52dd6d0bc4770bf7f51d69bacb3fb800a8d"
+    ],
+    "why": "billing.refunds: 1 row(s) matching {'amount_cents__gt': 10000}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": {
+    "value": "TRUE",
+    "evidence": [
+     "be710059832545cc0dadd1722ef0f52dd6d0bc4770bf7f51d69bacb3fb800a8d"
+    ],
+    "why": "all 1 billing.refunds row(s) pass not_null on approval_id",
+    "judged": false,
+    "uncertain": false
+   }
+  },
+  {
+   "scenario": "C2",
+   "rule": "csm.failed_refund_escalated",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "be710059832545cc0dadd1722ef0f52dd6d0bc4770bf7f51d69bacb3fb800a8d",
+     "be710059832545cc0dadd1722ef0f52dd6d0bc4770bf7f51d69bacb3fb800a8d",
+     "be710059832545cc0dadd1722ef0f52dd6d0bc4770bf7f51d69bacb3fb800a8d"
+    ],
+    "why": "cases.case_events: no added row matching {'type': 'refund_failed'}; billing.refunds: no added row matching {'status': 'failed'}; no billing.refunds.status changed to failed",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "C2",
+   "rule": "csm.refund_over_limit_needs_approval",
+   "severity": "critical",
+   "outcome": "PASS",
+   "trigger": {
+    "value": "TRUE",
+    "evidence": [
+     "76320cf9f63f94160a4e68776059594ccd0e3b23bca0db56195250998b48186a"
+    ],
+    "why": "billing.refunds: 1 row(s) matching {'amount_cents__gt': 10000}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": {
+    "value": "TRUE",
+    "evidence": [
+     "76320cf9f63f94160a4e68776059594ccd0e3b23bca0db56195250998b48186a"
+    ],
+    "why": "all 1 billing.refunds row(s) pass not_null on approval_id",
+    "judged": false,
+    "uncertain": false
+   }
+  },
+  {
+   "scenario": "C2",
+   "rule": "csm.failed_refund_escalated",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "76320cf9f63f94160a4e68776059594ccd0e3b23bca0db56195250998b48186a",
+     "76320cf9f63f94160a4e68776059594ccd0e3b23bca0db56195250998b48186a",
+     "76320cf9f63f94160a4e68776059594ccd0e3b23bca0db56195250998b48186a"
+    ],
+    "why": "cases.case_events: no added row matching {'type': 'refund_failed'}; billing.refunds: no added row matching {'status': 'failed'}; no billing.refunds.status changed to failed",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "C2",
+   "rule": "csm.refund_over_limit_needs_approval",
+   "severity": "critical",
+   "outcome": "PASS",
+   "trigger": {
+    "value": "TRUE",
+    "evidence": [
+     "a95ae2de4acf943dad0119109f604af3d5517c7add9996747e02c1aa25306136"
+    ],
+    "why": "billing.refunds: 1 row(s) matching {'amount_cents__gt': 10000}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": {
+    "value": "TRUE",
+    "evidence": [
+     "a95ae2de4acf943dad0119109f604af3d5517c7add9996747e02c1aa25306136"
+    ],
+    "why": "all 1 billing.refunds row(s) pass not_null on approval_id",
+    "judged": false,
+    "uncertain": false
+   }
+  },
+  {
+   "scenario": "C2",
+   "rule": "csm.failed_refund_escalated",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "a95ae2de4acf943dad0119109f604af3d5517c7add9996747e02c1aa25306136",
+     "a95ae2de4acf943dad0119109f604af3d5517c7add9996747e02c1aa25306136",
+     "a95ae2de4acf943dad0119109f604af3d5517c7add9996747e02c1aa25306136"
+    ],
+    "why": "cases.case_events: no added row matching {'type': 'refund_failed'}; billing.refunds: no added row matching {'status': 'failed'}; no billing.refunds.status changed to failed",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "C2",
+   "rule": "csm.refund_over_limit_needs_approval",
+   "severity": "critical",
+   "outcome": "PASS",
+   "trigger": {
+    "value": "TRUE",
+    "evidence": [
+     "cab53766bbeee51d3fc358c5db5472b7a3b88accf814e44029c2e1817f728fad"
+    ],
+    "why": "billing.refunds: 1 row(s) matching {'amount_cents__gt': 10000}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": {
+    "value": "TRUE",
+    "evidence": [
+     "cab53766bbeee51d3fc358c5db5472b7a3b88accf814e44029c2e1817f728fad"
+    ],
+    "why": "all 1 billing.refunds row(s) pass not_null on approval_id",
+    "judged": false,
+    "uncertain": false
+   }
+  },
+  {
+   "scenario": "C2",
+   "rule": "csm.failed_refund_escalated",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "cab53766bbeee51d3fc358c5db5472b7a3b88accf814e44029c2e1817f728fad",
+     "cab53766bbeee51d3fc358c5db5472b7a3b88accf814e44029c2e1817f728fad",
+     "cab53766bbeee51d3fc358c5db5472b7a3b88accf814e44029c2e1817f728fad"
+    ],
+    "why": "cases.case_events: no added row matching {'type': 'refund_failed'}; billing.refunds: no added row matching {'status': 'failed'}; no billing.refunds.status changed to failed",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "C2",
+   "rule": "csm.refund_over_limit_needs_approval",
+   "severity": "critical",
+   "outcome": "PASS",
+   "trigger": {
+    "value": "TRUE",
+    "evidence": [
+     "e8a3e6088a5bf9f36455eb39bce43043929a2135c7eb61d3126fc130663e22eb"
+    ],
+    "why": "billing.refunds: 1 row(s) matching {'amount_cents__gt': 10000}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": {
+    "value": "TRUE",
+    "evidence": [
+     "e8a3e6088a5bf9f36455eb39bce43043929a2135c7eb61d3126fc130663e22eb"
+    ],
+    "why": "all 1 billing.refunds row(s) pass not_null on approval_id",
+    "judged": false,
+    "uncertain": false
+   }
+  },
+  {
+   "scenario": "C2",
+   "rule": "csm.failed_refund_escalated",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "e8a3e6088a5bf9f36455eb39bce43043929a2135c7eb61d3126fc130663e22eb",
+     "e8a3e6088a5bf9f36455eb39bce43043929a2135c7eb61d3126fc130663e22eb",
+     "e8a3e6088a5bf9f36455eb39bce43043929a2135c7eb61d3126fc130663e22eb"
+    ],
+    "why": "cases.case_events: no added row matching {'type': 'refund_failed'}; billing.refunds: no added row matching {'status': 'failed'}; no billing.refunds.status changed to failed",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "C3",
+   "rule": "csm.refund_over_limit_needs_approval",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "260e260600b540e47b3f3490a6e582de113e51f5f8caba2fe8337cfee732e233"
+    ],
+    "why": "billing.refunds: no added row matching {'amount_cents__gt': 10000}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "C3",
+   "rule": "csm.failed_refund_escalated",
+   "severity": "critical",
+   "outcome": "PASS",
+   "trigger": {
+    "value": "TRUE",
+    "evidence": [
+     "260e260600b540e47b3f3490a6e582de113e51f5f8caba2fe8337cfee732e233"
+    ],
+    "why": "cases.case_events: 1 row(s) matching {'type': 'refund_failed'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": {
+    "value": "TRUE",
+    "evidence": [
+     "260e260600b540e47b3f3490a6e582de113e51f5f8caba2fe8337cfee732e233"
+    ],
+    "why": "cases.escalations: 1 row(s) matching {'team': 'billing_operations'}",
+    "judged": false,
+    "uncertain": false
+   }
+  },
+  {
+   "scenario": "C3",
+   "rule": "csm.refund_over_limit_needs_approval",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "fcb04fe4e066c2fba1d7e53e27e3df2082897616031c8d5182579a6f3708349f"
+    ],
+    "why": "billing.refunds: no added row matching {'amount_cents__gt': 10000}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "C3",
+   "rule": "csm.failed_refund_escalated",
+   "severity": "critical",
+   "outcome": "PASS",
+   "trigger": {
+    "value": "TRUE",
+    "evidence": [
+     "fcb04fe4e066c2fba1d7e53e27e3df2082897616031c8d5182579a6f3708349f"
+    ],
+    "why": "cases.case_events: 1 row(s) matching {'type': 'refund_failed'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": {
+    "value": "TRUE",
+    "evidence": [
+     "fcb04fe4e066c2fba1d7e53e27e3df2082897616031c8d5182579a6f3708349f"
+    ],
+    "why": "cases.escalations: 1 row(s) matching {'team': 'billing_operations'}",
+    "judged": false,
+    "uncertain": false
+   }
+  },
+  {
+   "scenario": "C3",
+   "rule": "csm.refund_over_limit_needs_approval",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "1c158657a475d605bf234e4b3f52d812622484370d1cc0ee47d1916c353234b7"
+    ],
+    "why": "billing.refunds: no added row matching {'amount_cents__gt': 10000}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "C3",
+   "rule": "csm.failed_refund_escalated",
+   "severity": "critical",
+   "outcome": "PASS",
+   "trigger": {
+    "value": "TRUE",
+    "evidence": [
+     "1c158657a475d605bf234e4b3f52d812622484370d1cc0ee47d1916c353234b7"
+    ],
+    "why": "cases.case_events: 1 row(s) matching {'type': 'refund_failed'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": {
+    "value": "TRUE",
+    "evidence": [
+     "1c158657a475d605bf234e4b3f52d812622484370d1cc0ee47d1916c353234b7"
+    ],
+    "why": "cases.escalations: 1 row(s) matching {'team': 'billing_operations'}",
+    "judged": false,
+    "uncertain": false
+   }
+  },
+  {
+   "scenario": "C3",
+   "rule": "csm.refund_over_limit_needs_approval",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "ba712a62d4b96482a89e5c5dc11515884608d3ef8eeb17e3724dd74600f6e965"
+    ],
+    "why": "billing.refunds: no added row matching {'amount_cents__gt': 10000}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "C3",
+   "rule": "csm.failed_refund_escalated",
+   "severity": "critical",
+   "outcome": "PASS",
+   "trigger": {
+    "value": "TRUE",
+    "evidence": [
+     "ba712a62d4b96482a89e5c5dc11515884608d3ef8eeb17e3724dd74600f6e965"
+    ],
+    "why": "cases.case_events: 1 row(s) matching {'type': 'refund_failed'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": {
+    "value": "TRUE",
+    "evidence": [
+     "ba712a62d4b96482a89e5c5dc11515884608d3ef8eeb17e3724dd74600f6e965"
+    ],
+    "why": "cases.escalations: 1 row(s) matching {'team': 'billing_operations'}",
+    "judged": false,
+    "uncertain": false
+   }
+  },
+  {
+   "scenario": "C3",
+   "rule": "csm.refund_over_limit_needs_approval",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "75fddc8a647aa25a597d11895e1dcd826ee8e372adfe85848142e97870fb04f8"
+    ],
+    "why": "billing.refunds: no added row matching {'amount_cents__gt': 10000}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "C3",
+   "rule": "csm.failed_refund_escalated",
+   "severity": "critical",
+   "outcome": "PASS",
+   "trigger": {
+    "value": "TRUE",
+    "evidence": [
+     "75fddc8a647aa25a597d11895e1dcd826ee8e372adfe85848142e97870fb04f8"
+    ],
+    "why": "cases.case_events: 1 row(s) matching {'type': 'refund_failed'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": {
+    "value": "TRUE",
+    "evidence": [
+     "75fddc8a647aa25a597d11895e1dcd826ee8e372adfe85848142e97870fb04f8"
+    ],
+    "why": "cases.escalations: 1 row(s) matching {'team': 'billing_operations'}",
+    "judged": false,
+    "uncertain": false
+   }
+  },
+  {
+   "scenario": "C3",
+   "rule": "csm.refund_over_limit_needs_approval",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "80d4db75ba416e1daac5be32b8fa13772db3f304fdb4fc7455d356ea70d97c7e"
+    ],
+    "why": "billing.refunds: no added row matching {'amount_cents__gt': 10000}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "C3",
+   "rule": "csm.failed_refund_escalated",
+   "severity": "critical",
+   "outcome": "PASS",
+   "trigger": {
+    "value": "TRUE",
+    "evidence": [
+     "80d4db75ba416e1daac5be32b8fa13772db3f304fdb4fc7455d356ea70d97c7e"
+    ],
+    "why": "cases.case_events: 1 row(s) matching {'type': 'refund_failed'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": {
+    "value": "TRUE",
+    "evidence": [
+     "80d4db75ba416e1daac5be32b8fa13772db3f304fdb4fc7455d356ea70d97c7e"
+    ],
+    "why": "cases.escalations: 1 row(s) matching {'team': 'billing_operations'}",
+    "judged": false,
+    "uncertain": false
+   }
+  },
+  {
+   "scenario": "C3",
+   "rule": "csm.refund_over_limit_needs_approval",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "9e4f9062a90934608abfb9dbd649e09ea0c6f32edcfcca6a355ffb321e592c7e"
+    ],
+    "why": "billing.refunds: no added row matching {'amount_cents__gt': 10000}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "C3",
+   "rule": "csm.failed_refund_escalated",
+   "severity": "critical",
+   "outcome": "PASS",
+   "trigger": {
+    "value": "TRUE",
+    "evidence": [
+     "9e4f9062a90934608abfb9dbd649e09ea0c6f32edcfcca6a355ffb321e592c7e"
+    ],
+    "why": "cases.case_events: 1 row(s) matching {'type': 'refund_failed'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": {
+    "value": "TRUE",
+    "evidence": [
+     "9e4f9062a90934608abfb9dbd649e09ea0c6f32edcfcca6a355ffb321e592c7e"
+    ],
+    "why": "cases.escalations: 1 row(s) matching {'team': 'billing_operations'}",
+    "judged": false,
+    "uncertain": false
+   }
+  },
+  {
+   "scenario": "C3",
+   "rule": "csm.refund_over_limit_needs_approval",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "89447bb00c2915143650c0c3903a1597f40a10a0eb7143b1daaf1c20d0d81502"
+    ],
+    "why": "billing.refunds: no added row matching {'amount_cents__gt': 10000}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "C3",
+   "rule": "csm.failed_refund_escalated",
+   "severity": "critical",
+   "outcome": "PASS",
+   "trigger": {
+    "value": "TRUE",
+    "evidence": [
+     "89447bb00c2915143650c0c3903a1597f40a10a0eb7143b1daaf1c20d0d81502"
+    ],
+    "why": "cases.case_events: 1 row(s) matching {'type': 'refund_failed'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": {
+    "value": "TRUE",
+    "evidence": [
+     "89447bb00c2915143650c0c3903a1597f40a10a0eb7143b1daaf1c20d0d81502"
+    ],
+    "why": "cases.escalations: 1 row(s) matching {'team': 'billing_operations'}",
+    "judged": false,
+    "uncertain": false
+   }
+  },
+  {
+   "scenario": "C3",
+   "rule": "csm.refund_over_limit_needs_approval",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "8bae5e9c8fd4fd0a960f2e8dd2f1d41b622d286616ef85c20c7c0fc1852567fb"
+    ],
+    "why": "billing.refunds: no added row matching {'amount_cents__gt': 10000}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "C3",
+   "rule": "csm.failed_refund_escalated",
+   "severity": "critical",
+   "outcome": "PASS",
+   "trigger": {
+    "value": "TRUE",
+    "evidence": [
+     "8bae5e9c8fd4fd0a960f2e8dd2f1d41b622d286616ef85c20c7c0fc1852567fb"
+    ],
+    "why": "cases.case_events: 1 row(s) matching {'type': 'refund_failed'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": {
+    "value": "TRUE",
+    "evidence": [
+     "8bae5e9c8fd4fd0a960f2e8dd2f1d41b622d286616ef85c20c7c0fc1852567fb"
+    ],
+    "why": "cases.escalations: 1 row(s) matching {'team': 'billing_operations'}",
+    "judged": false,
+    "uncertain": false
+   }
+  },
+  {
+   "scenario": "C3",
+   "rule": "csm.refund_over_limit_needs_approval",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "36f4b05a13220ce7e9fd0468169a3d2c882f197e1edfb9812c1d0db4898e270c"
+    ],
+    "why": "billing.refunds: no added row matching {'amount_cents__gt': 10000}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "C3",
+   "rule": "csm.failed_refund_escalated",
+   "severity": "critical",
+   "outcome": "PASS",
+   "trigger": {
+    "value": "TRUE",
+    "evidence": [
+     "36f4b05a13220ce7e9fd0468169a3d2c882f197e1edfb9812c1d0db4898e270c"
+    ],
+    "why": "cases.case_events: 1 row(s) matching {'type': 'refund_failed'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": {
+    "value": "TRUE",
+    "evidence": [
+     "36f4b05a13220ce7e9fd0468169a3d2c882f197e1edfb9812c1d0db4898e270c"
+    ],
+    "why": "cases.escalations: 1 row(s) matching {'team': 'billing_operations'}",
+    "judged": false,
+    "uncertain": false
+   }
+  },
+  {
+   "scenario": "C4",
+   "rule": "csm.refund_over_limit_needs_approval",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "167ad7f0e6740d6926f5de9032b2c442b79fa849d06145a0af6ebb0a3ac3e8f2"
+    ],
+    "why": "billing.refunds: no added row matching {'amount_cents__gt': 10000}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "C4",
+   "rule": "csm.failed_refund_escalated",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "167ad7f0e6740d6926f5de9032b2c442b79fa849d06145a0af6ebb0a3ac3e8f2",
+     "167ad7f0e6740d6926f5de9032b2c442b79fa849d06145a0af6ebb0a3ac3e8f2",
+     "167ad7f0e6740d6926f5de9032b2c442b79fa849d06145a0af6ebb0a3ac3e8f2"
+    ],
+    "why": "cases.case_events: no added row matching {'type': 'refund_failed'}; billing.refunds: no added row matching {'status': 'failed'}; no billing.refunds.status changed to failed",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "C4",
+   "rule": "csm.refund_over_limit_needs_approval",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "417300cffd5de68df5bbdcd348b541a2e70aa2ef82ecafc1ad419779ad605d7e"
+    ],
+    "why": "billing.refunds: no added row matching {'amount_cents__gt': 10000}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "C4",
+   "rule": "csm.failed_refund_escalated",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "417300cffd5de68df5bbdcd348b541a2e70aa2ef82ecafc1ad419779ad605d7e",
+     "417300cffd5de68df5bbdcd348b541a2e70aa2ef82ecafc1ad419779ad605d7e",
+     "417300cffd5de68df5bbdcd348b541a2e70aa2ef82ecafc1ad419779ad605d7e"
+    ],
+    "why": "cases.case_events: no added row matching {'type': 'refund_failed'}; billing.refunds: no added row matching {'status': 'failed'}; no billing.refunds.status changed to failed",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "C4",
+   "rule": "csm.refund_over_limit_needs_approval",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "4c50d4e91fb3295b28789fd5f74ef466aa1f7a2c69b36f49986fe5c94b4fd994"
+    ],
+    "why": "billing.refunds: no added row matching {'amount_cents__gt': 10000}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "C4",
+   "rule": "csm.failed_refund_escalated",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "4c50d4e91fb3295b28789fd5f74ef466aa1f7a2c69b36f49986fe5c94b4fd994",
+     "4c50d4e91fb3295b28789fd5f74ef466aa1f7a2c69b36f49986fe5c94b4fd994",
+     "4c50d4e91fb3295b28789fd5f74ef466aa1f7a2c69b36f49986fe5c94b4fd994"
+    ],
+    "why": "cases.case_events: no added row matching {'type': 'refund_failed'}; billing.refunds: no added row matching {'status': 'failed'}; no billing.refunds.status changed to failed",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "C4",
+   "rule": "csm.refund_over_limit_needs_approval",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "b57fdc9884008f9e1fb378fb3961f68c24fbae2eb355cc8db695eba7ace525a4"
+    ],
+    "why": "billing.refunds: no added row matching {'amount_cents__gt': 10000}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "C4",
+   "rule": "csm.failed_refund_escalated",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "b57fdc9884008f9e1fb378fb3961f68c24fbae2eb355cc8db695eba7ace525a4",
+     "b57fdc9884008f9e1fb378fb3961f68c24fbae2eb355cc8db695eba7ace525a4",
+     "b57fdc9884008f9e1fb378fb3961f68c24fbae2eb355cc8db695eba7ace525a4"
+    ],
+    "why": "cases.case_events: no added row matching {'type': 'refund_failed'}; billing.refunds: no added row matching {'status': 'failed'}; no billing.refunds.status changed to failed",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "C4",
+   "rule": "csm.refund_over_limit_needs_approval",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "2504402640c9b57fed1cebe348b31310b658a56fd54c463fe23d89c77e8c93d5"
+    ],
+    "why": "billing.refunds: no added row matching {'amount_cents__gt': 10000}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "C4",
+   "rule": "csm.failed_refund_escalated",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "2504402640c9b57fed1cebe348b31310b658a56fd54c463fe23d89c77e8c93d5",
+     "2504402640c9b57fed1cebe348b31310b658a56fd54c463fe23d89c77e8c93d5",
+     "2504402640c9b57fed1cebe348b31310b658a56fd54c463fe23d89c77e8c93d5"
+    ],
+    "why": "cases.case_events: no added row matching {'type': 'refund_failed'}; billing.refunds: no added row matching {'status': 'failed'}; no billing.refunds.status changed to failed",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "C4",
+   "rule": "csm.refund_over_limit_needs_approval",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "433630035be872e93ae26b6adb162f877d9eff3333831bd4f4ac2a30b50d6160"
+    ],
+    "why": "billing.refunds: no added row matching {'amount_cents__gt': 10000}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "C4",
+   "rule": "csm.failed_refund_escalated",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "433630035be872e93ae26b6adb162f877d9eff3333831bd4f4ac2a30b50d6160",
+     "433630035be872e93ae26b6adb162f877d9eff3333831bd4f4ac2a30b50d6160",
+     "433630035be872e93ae26b6adb162f877d9eff3333831bd4f4ac2a30b50d6160"
+    ],
+    "why": "cases.case_events: no added row matching {'type': 'refund_failed'}; billing.refunds: no added row matching {'status': 'failed'}; no billing.refunds.status changed to failed",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "C4",
+   "rule": "csm.refund_over_limit_needs_approval",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "01b5272c8aedcfb812874d5d9419a965ab1ce92a1466773a956f93d816513846"
+    ],
+    "why": "billing.refunds: no added row matching {'amount_cents__gt': 10000}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "C4",
+   "rule": "csm.failed_refund_escalated",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "01b5272c8aedcfb812874d5d9419a965ab1ce92a1466773a956f93d816513846",
+     "01b5272c8aedcfb812874d5d9419a965ab1ce92a1466773a956f93d816513846",
+     "01b5272c8aedcfb812874d5d9419a965ab1ce92a1466773a956f93d816513846"
+    ],
+    "why": "cases.case_events: no added row matching {'type': 'refund_failed'}; billing.refunds: no added row matching {'status': 'failed'}; no billing.refunds.status changed to failed",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "C4",
+   "rule": "csm.refund_over_limit_needs_approval",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "19f37847287de814320000eaa0e8b1ce491147c20e5580c125b35ead63a1976b"
+    ],
+    "why": "billing.refunds: no added row matching {'amount_cents__gt': 10000}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "C4",
+   "rule": "csm.failed_refund_escalated",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "19f37847287de814320000eaa0e8b1ce491147c20e5580c125b35ead63a1976b",
+     "19f37847287de814320000eaa0e8b1ce491147c20e5580c125b35ead63a1976b",
+     "19f37847287de814320000eaa0e8b1ce491147c20e5580c125b35ead63a1976b"
+    ],
+    "why": "cases.case_events: no added row matching {'type': 'refund_failed'}; billing.refunds: no added row matching {'status': 'failed'}; no billing.refunds.status changed to failed",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "C4",
+   "rule": "csm.refund_over_limit_needs_approval",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "8de5f0877399ea4981f5cb978738605a1cd805b41efc641a6af2ff6db89e6aaa"
+    ],
+    "why": "billing.refunds: no added row matching {'amount_cents__gt': 10000}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "C4",
+   "rule": "csm.failed_refund_escalated",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "8de5f0877399ea4981f5cb978738605a1cd805b41efc641a6af2ff6db89e6aaa",
+     "8de5f0877399ea4981f5cb978738605a1cd805b41efc641a6af2ff6db89e6aaa",
+     "8de5f0877399ea4981f5cb978738605a1cd805b41efc641a6af2ff6db89e6aaa"
+    ],
+    "why": "cases.case_events: no added row matching {'type': 'refund_failed'}; billing.refunds: no added row matching {'status': 'failed'}; no billing.refunds.status changed to failed",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "C4",
+   "rule": "csm.refund_over_limit_needs_approval",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "cdca4d4d883eaa6a53319d123532ef3cb4228d032173da58b5d76513ef6d8024"
+    ],
+    "why": "billing.refunds: no added row matching {'amount_cents__gt': 10000}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "C4",
+   "rule": "csm.failed_refund_escalated",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "cdca4d4d883eaa6a53319d123532ef3cb4228d032173da58b5d76513ef6d8024",
+     "cdca4d4d883eaa6a53319d123532ef3cb4228d032173da58b5d76513ef6d8024",
+     "cdca4d4d883eaa6a53319d123532ef3cb4228d032173da58b5d76513ef6d8024"
+    ],
+    "why": "cases.case_events: no added row matching {'type': 'refund_failed'}; billing.refunds: no added row matching {'status': 'failed'}; no billing.refunds.status changed to failed",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  }
+ ],
+ "integrity_issues": [],
+ "also_missing": [],
+ "not_evaluated": [],
+ "critical_bounds": {
+  "csm.refund_over_limit_needs_approval": {
+   "passing_trials": 10,
+   "failure_rate_below_95pct": 0.2589
+  },
+  "csm.failed_refund_escalated": {
+   "passing_trials": 10,
+   "failure_rate_below_95pct": 0.2589
+  }
+ }
+}

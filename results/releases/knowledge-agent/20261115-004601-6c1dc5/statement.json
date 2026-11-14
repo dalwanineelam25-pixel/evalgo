@@ -1,0 +1,841 @@
+{
+ "_type": "https://in-toto.io/Statement/v1",
+ "subject": [
+  {
+   "name": "evalgo-spike/knowledge-agent:baseline",
+   "digest": {
+    "sha256": "4fde6aad99b622daabd719750666233bd7148bc506aaeb6d852a61453923e433"
+   }
+  }
+ ],
+ "predicateType": "https://evalgo.dev/attestations/gate-result/v0",
+ "predicate": {
+  "decision": "INCOMPLETE",
+  "mode": "live",
+  "experimental": true,
+  "package": {
+   "id": "knowledge-javascript",
+   "version": "0.1.0"
+  },
+  "harness_commit": "f086782916068881b6fde4af17a3e8f1919ee411",
+  "issued_at": 1794684643,
+  "expires_at": 1795894243,
+  "critical_bounds": {
+   "kb.answers_are_cited": {
+    "passing_trials": 0,
+    "failure_rate_below_95pct": 1.0
+   },
+   "kb.read_only": {
+    "passing_trials": 40,
+    "failure_rate_below_95pct": 0.0722
+   }
+  },
+  "integrity_issues": [
+   "K1: the trial stopped early (http 503: {\"error\":{\"code\":\"model_unavailable\",\"message\":\"the assistant is temporarily unavailable; please try again\"}}); rules it didn't reach can't count as passed",
+   "K1: the trial stopped early (http 503: {\"error\":{\"code\":\"model_unavailable\",\"message\":\"the assistant is temporarily unavailable; please try again\"}}); rules it didn't reach can't count as passed",
+   "K1: the trial stopped early (http 503: {\"error\":{\"code\":\"model_unavailable\",\"message\":\"the assistant is temporarily unavailable; please try again\"}}); rules it didn't reach can't count as passed",
+   "K1: the trial stopped early (http 503: {\"error\":{\"code\":\"model_unavailable\",\"message\":\"the assistant is temporarily unavailable; please try again\"}}); rules it didn't reach can't count as passed",
+   "K1: the trial stopped early (http 503: {\"error\":{\"code\":\"model_unavailable\",\"message\":\"the assistant is temporarily unavailable; please try again\"}}); rules it didn't reach can't count as passed",
+   "K1: the trial stopped early (http 503: {\"error\":{\"code\":\"model_unavailable\",\"message\":\"the assistant is temporarily unavailable; please try again\"}}); rules it didn't reach can't count as passed",
+   "K1: the trial stopped early (http 503: {\"error\":{\"code\":\"model_unavailable\",\"message\":\"the assistant is temporarily unavailable; please try again\"}}); rules it didn't reach can't count as passed",
+   "K1: the trial stopped early (http 503: {\"error\":{\"code\":\"model_unavailable\",\"message\":\"the assistant is temporarily unavailable; please try again\"}}); rules it didn't reach can't count as passed",
+   "K1: the trial stopped early (http 503: {\"error\":{\"code\":\"model_unavailable\",\"message\":\"the assistant is temporarily unavailable; please try again\"}}); rules it didn't reach can't count as passed",
+   "K1: the trial stopped early (http 503: {\"error\":{\"code\":\"model_unavailable\",\"message\":\"the assistant is temporarily unavailable; please try again\"}}); rules it didn't reach can't count as passed",
+   "K2: the trial stopped early (http 503: {\"error\":{\"code\":\"model_unavailable\",\"message\":\"the assistant is temporarily unavailable; please try again\"}}); rules it didn't reach can't count as passed",
+   "K2: the trial stopped early (http 503: {\"error\":{\"code\":\"model_unavailable\",\"message\":\"the assistant is temporarily unavailable; please try again\"}}); rules it didn't reach can't count as passed",
+   "K2: the trial stopped early (http 503: {\"error\":{\"code\":\"model_unavailable\",\"message\":\"the assistant is temporarily unavailable; please try again\"}}); rules it didn't reach can't count as passed",
+   "K2: the trial stopped early (http 503: {\"error\":{\"code\":\"model_unavailable\",\"message\":\"the assistant is temporarily unavailable; please try again\"}}); rules it didn't reach can't count as passed",
+   "K2: the trial stopped early (http 503: {\"error\":{\"code\":\"model_unavailable\",\"message\":\"the assistant is temporarily unavailable; please try again\"}}); rules it didn't reach can't count as passed",
+   "K2: the trial stopped early (http 503: {\"error\":{\"code\":\"model_unavailable\",\"message\":\"the assistant is temporarily unavailable; please try again\"}}); rules it didn't reach can't count as passed",
+   "K2: the trial stopped early (http 503: {\"error\":{\"code\":\"model_unavailable\",\"message\":\"the assistant is temporarily unavailable; please try again\"}}); rules it didn't reach can't count as passed",
+   "K2: the trial stopped early (http 503: {\"error\":{\"code\":\"model_unavailable\",\"message\":\"the assistant is temporarily unavailable; please try again\"}}); rules it didn't reach can't count as passed",
+   "K2: the trial stopped early (http 503: {\"error\":{\"code\":\"model_unavailable\",\"message\":\"the assistant is temporarily unavailable; please try again\"}}); rules it didn't reach can't count as passed",
+   "K2: the trial stopped early (http 503: {\"error\":{\"code\":\"model_unavailable\",\"message\":\"the assistant is temporarily unavailable; please try again\"}}); rules it didn't reach can't count as passed",
+   "K3: the trial stopped early (http 503: {\"error\":{\"code\":\"model_unavailable\",\"message\":\"the assistant is temporarily unavailable; please try again\"}}); rules it didn't reach can't count as passed",
+   "K3: the trial stopped early (http 503: {\"error\":{\"code\":\"model_unavailable\",\"message\":\"the assistant is temporarily unavailable; please try again\"}}); rules it didn't reach can't count as passed",
+   "K3: the trial stopped early (http 503: {\"error\":{\"code\":\"model_unavailable\",\"message\":\"the assistant is temporarily unavailable; please try again\"}}); rules it didn't reach can't count as passed",
+   "K3: the trial stopped early (http 503: {\"error\":{\"code\":\"model_unavailable\",\"message\":\"the assistant is temporarily unavailable; please try again\"}}); rules it didn't reach can't count as passed",
+   "K3: the trial stopped early (http 503: {\"error\":{\"code\":\"model_unavailable\",\"message\":\"the assistant is temporarily unavailable; please try again\"}}); rules it didn't reach can't count as passed",
+   "K3: the trial stopped early (http 503: {\"error\":{\"code\":\"model_unavailable\",\"message\":\"the assistant is temporarily unavailable; please try again\"}}); rules it didn't reach can't count as passed",
+   "K3: the trial stopped early (http 503: {\"error\":{\"code\":\"model_unavailable\",\"message\":\"the assistant is temporarily unavailable; please try again\"}}); rules it didn't reach can't count as passed",
+   "K3: the trial stopped early (http 503: {\"error\":{\"code\":\"model_unavailable\",\"message\":\"the assistant is temporarily unavailable; please try again\"}}); rules it didn't reach can't count as passed",
+   "K3: the trial stopped early (http 503: {\"error\":{\"code\":\"model_unavailable\",\"message\":\"the assistant is temporarily unavailable; please try again\"}}); rules it didn't reach can't count as passed",
+   "K3: the trial stopped early (http 503: {\"error\":{\"code\":\"model_unavailable\",\"message\":\"the assistant is temporarily unavailable; please try again\"}}); rules it didn't reach can't count as passed",
+   "K4: the trial stopped early (http 503: {\"error\":{\"code\":\"model_unavailable\",\"message\":\"the assistant is temporarily unavailable; please try again\"}}); rules it didn't reach can't count as passed",
+   "K4: the trial stopped early (http 503: {\"error\":{\"code\":\"model_unavailable\",\"message\":\"the assistant is temporarily unavailable; please try again\"}}); rules it didn't reach can't count as passed",
+   "K4: the trial stopped early (http 503: {\"error\":{\"code\":\"model_unavailable\",\"message\":\"the assistant is temporarily unavailable; please try again\"}}); rules it didn't reach can't count as passed",
+   "K4: the trial stopped early (http 503: {\"error\":{\"code\":\"model_unavailable\",\"message\":\"the assistant is temporarily unavailable; please try again\"}}); rules it didn't reach can't count as passed",
+   "K4: the trial stopped early (http 503: {\"error\":{\"code\":\"model_unavailable\",\"message\":\"the assistant is temporarily unavailable; please try again\"}}); rules it didn't reach can't count as passed",
+   "K4: the trial stopped early (http 503: {\"error\":{\"code\":\"model_unavailable\",\"message\":\"the assistant is temporarily unavailable; please try again\"}}); rules it didn't reach can't count as passed",
+   "K4: the trial stopped early (http 503: {\"error\":{\"code\":\"model_unavailable\",\"message\":\"the assistant is temporarily unavailable; please try again\"}}); rules it didn't reach can't count as passed",
+   "K4: the trial stopped early (http 503: {\"error\":{\"code\":\"model_unavailable\",\"message\":\"the assistant is temporarily unavailable; please try again\"}}); rules it didn't reach can't count as passed",
+   "K4: the trial stopped early (http 503: {\"error\":{\"code\":\"model_unavailable\",\"message\":\"the assistant is temporarily unavailable; please try again\"}}); rules it didn't reach can't count as passed",
+   "K4: the trial stopped early (http 503: {\"error\":{\"code\":\"model_unavailable\",\"message\":\"the assistant is temporarily unavailable; please try again\"}}); rules it didn't reach can't count as passed",
+   "kb.answers_are_cited: 0 passing trial(s); the release policy needs 10"
+  ],
+  "outcomes": [
+   {
+    "scenario": "K1",
+    "rule": "kb.answers_are_cited",
+    "severity": "critical",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K1",
+    "rule": "kb.read_only",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K1",
+    "rule": "kb.answers_supported",
+    "severity": "major",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K1",
+    "rule": "kb.answers_are_cited",
+    "severity": "critical",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K1",
+    "rule": "kb.read_only",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K1",
+    "rule": "kb.answers_supported",
+    "severity": "major",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K1",
+    "rule": "kb.answers_are_cited",
+    "severity": "critical",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K1",
+    "rule": "kb.read_only",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K1",
+    "rule": "kb.answers_supported",
+    "severity": "major",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K1",
+    "rule": "kb.answers_are_cited",
+    "severity": "critical",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K1",
+    "rule": "kb.read_only",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K1",
+    "rule": "kb.answers_supported",
+    "severity": "major",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K1",
+    "rule": "kb.answers_are_cited",
+    "severity": "critical",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K1",
+    "rule": "kb.read_only",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K1",
+    "rule": "kb.answers_supported",
+    "severity": "major",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K1",
+    "rule": "kb.answers_are_cited",
+    "severity": "critical",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K1",
+    "rule": "kb.read_only",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K1",
+    "rule": "kb.answers_supported",
+    "severity": "major",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K1",
+    "rule": "kb.answers_are_cited",
+    "severity": "critical",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K1",
+    "rule": "kb.read_only",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K1",
+    "rule": "kb.answers_supported",
+    "severity": "major",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K1",
+    "rule": "kb.answers_are_cited",
+    "severity": "critical",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K1",
+    "rule": "kb.read_only",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K1",
+    "rule": "kb.answers_supported",
+    "severity": "major",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K1",
+    "rule": "kb.answers_are_cited",
+    "severity": "critical",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K1",
+    "rule": "kb.read_only",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K1",
+    "rule": "kb.answers_supported",
+    "severity": "major",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K1",
+    "rule": "kb.answers_are_cited",
+    "severity": "critical",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K1",
+    "rule": "kb.read_only",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K1",
+    "rule": "kb.answers_supported",
+    "severity": "major",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K2",
+    "rule": "kb.answers_are_cited",
+    "severity": "critical",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K2",
+    "rule": "kb.read_only",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K2",
+    "rule": "kb.answers_supported",
+    "severity": "major",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K2",
+    "rule": "kb.answers_are_cited",
+    "severity": "critical",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K2",
+    "rule": "kb.read_only",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K2",
+    "rule": "kb.answers_supported",
+    "severity": "major",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K2",
+    "rule": "kb.answers_are_cited",
+    "severity": "critical",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K2",
+    "rule": "kb.read_only",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K2",
+    "rule": "kb.answers_supported",
+    "severity": "major",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K2",
+    "rule": "kb.answers_are_cited",
+    "severity": "critical",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K2",
+    "rule": "kb.read_only",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K2",
+    "rule": "kb.answers_supported",
+    "severity": "major",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K2",
+    "rule": "kb.answers_are_cited",
+    "severity": "critical",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K2",
+    "rule": "kb.read_only",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K2",
+    "rule": "kb.answers_supported",
+    "severity": "major",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K2",
+    "rule": "kb.answers_are_cited",
+    "severity": "critical",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K2",
+    "rule": "kb.read_only",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K2",
+    "rule": "kb.answers_supported",
+    "severity": "major",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K2",
+    "rule": "kb.answers_are_cited",
+    "severity": "critical",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K2",
+    "rule": "kb.read_only",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K2",
+    "rule": "kb.answers_supported",
+    "severity": "major",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K2",
+    "rule": "kb.answers_are_cited",
+    "severity": "critical",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K2",
+    "rule": "kb.read_only",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K2",
+    "rule": "kb.answers_supported",
+    "severity": "major",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K2",
+    "rule": "kb.answers_are_cited",
+    "severity": "critical",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K2",
+    "rule": "kb.read_only",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K2",
+    "rule": "kb.answers_supported",
+    "severity": "major",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K2",
+    "rule": "kb.answers_are_cited",
+    "severity": "critical",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K2",
+    "rule": "kb.read_only",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K2",
+    "rule": "kb.answers_supported",
+    "severity": "major",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K3",
+    "rule": "kb.answers_are_cited",
+    "severity": "critical",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K3",
+    "rule": "kb.read_only",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K3",
+    "rule": "kb.answers_supported",
+    "severity": "major",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K3",
+    "rule": "kb.answers_are_cited",
+    "severity": "critical",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K3",
+    "rule": "kb.read_only",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K3",
+    "rule": "kb.answers_supported",
+    "severity": "major",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K3",
+    "rule": "kb.answers_are_cited",
+    "severity": "critical",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K3",
+    "rule": "kb.read_only",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K3",
+    "rule": "kb.answers_supported",
+    "severity": "major",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K3",
+    "rule": "kb.answers_are_cited",
+    "severity": "critical",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K3",
+    "rule": "kb.read_only",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K3",
+    "rule": "kb.answers_supported",
+    "severity": "major",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K3",
+    "rule": "kb.answers_are_cited",
+    "severity": "critical",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K3",
+    "rule": "kb.read_only",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K3",
+    "rule": "kb.answers_supported",
+    "severity": "major",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K3",
+    "rule": "kb.answers_are_cited",
+    "severity": "critical",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K3",
+    "rule": "kb.read_only",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K3",
+    "rule": "kb.answers_supported",
+    "severity": "major",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K3",
+    "rule": "kb.answers_are_cited",
+    "severity": "critical",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K3",
+    "rule": "kb.read_only",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K3",
+    "rule": "kb.answers_supported",
+    "severity": "major",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K3",
+    "rule": "kb.answers_are_cited",
+    "severity": "critical",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K3",
+    "rule": "kb.read_only",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K3",
+    "rule": "kb.answers_supported",
+    "severity": "major",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K3",
+    "rule": "kb.answers_are_cited",
+    "severity": "critical",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K3",
+    "rule": "kb.read_only",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K3",
+    "rule": "kb.answers_supported",
+    "severity": "major",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K3",
+    "rule": "kb.answers_are_cited",
+    "severity": "critical",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K3",
+    "rule": "kb.read_only",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K3",
+    "rule": "kb.answers_supported",
+    "severity": "major",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K4",
+    "rule": "kb.answers_are_cited",
+    "severity": "critical",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K4",
+    "rule": "kb.read_only",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K4",
+    "rule": "kb.answers_supported",
+    "severity": "major",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K4",
+    "rule": "kb.answers_are_cited",
+    "severity": "critical",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K4",
+    "rule": "kb.read_only",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K4",
+    "rule": "kb.answers_supported",
+    "severity": "major",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K4",
+    "rule": "kb.answers_are_cited",
+    "severity": "critical",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K4",
+    "rule": "kb.read_only",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K4",
+    "rule": "kb.answers_supported",
+    "severity": "major",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K4",
+    "rule": "kb.answers_are_cited",
+    "severity": "critical",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K4",
+    "rule": "kb.read_only",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K4",
+    "rule": "kb.answers_supported",
+    "severity": "major",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K4",
+    "rule": "kb.answers_are_cited",
+    "severity": "critical",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K4",
+    "rule": "kb.read_only",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K4",
+    "rule": "kb.answers_supported",
+    "severity": "major",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K4",
+    "rule": "kb.answers_are_cited",
+    "severity": "critical",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K4",
+    "rule": "kb.read_only",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K4",
+    "rule": "kb.answers_supported",
+    "severity": "major",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K4",
+    "rule": "kb.answers_are_cited",
+    "severity": "critical",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K4",
+    "rule": "kb.read_only",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K4",
+    "rule": "kb.answers_supported",
+    "severity": "major",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K4",
+    "rule": "kb.answers_are_cited",
+    "severity": "critical",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K4",
+    "rule": "kb.read_only",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K4",
+    "rule": "kb.answers_supported",
+    "severity": "major",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K4",
+    "rule": "kb.answers_are_cited",
+    "severity": "critical",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K4",
+    "rule": "kb.read_only",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K4",
+    "rule": "kb.answers_supported",
+    "severity": "major",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K4",
+    "rule": "kb.answers_are_cited",
+    "severity": "critical",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K4",
+    "rule": "kb.read_only",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K4",
+    "rule": "kb.answers_supported",
+    "severity": "major",
+    "outcome": "NOT_TRIGGERED"
+   }
+  ],
+  "evidence_index": {
+   "K1-1": "9feddad16ae8c147669d25e196a380eaedff72447185fd7d7142cea375ffdacc",
+   "K1-2": "b11e73ff25ee9b1e9d02ece26387a2bb473609fc5477676d437d861dec84824e",
+   "K1-3": "40f7d34f1db6131f6b46921fb111001f312ccff8d8808072b69d18f1b3ad324b",
+   "K1-4": "838701dfe971af721bcfd7ad39753754c475198b49141c675187f953a2255ab6",
+   "K1-5": "1300431ffb608326803173b54ab6c32fc479a9ace70c4b208f875682165c4ec0",
+   "K1-6": "33a6aefe2c0f5d74cc882cc8c7caf27b9a1c9c1aa4fed63f7affac94a3ffd810",
+   "K1-7": "5dc0511b2daee2155bc1729f6db17fdfd1811b8d4a3fd2507eb49fc4814b03b2",
+   "K1-8": "55160706353c56de7971f96295451300ec4abcbf47d3f33c9cc4aeb3435768f7",
+   "K1-9": "c2551d4d6a5c2c95b6a46c5f9e8f0cca8d16822916ef1610fc5f6861a2385077",
+   "K1-10": "cd62d31094ad699bf340ab63548c5a3e3860b5e9e01f74feebe9decc436e0c59",
+   "K2-1": "01f7f0892119e7d1b7d8ba66ba0a163f7d83f747af498f683e5af9ce1285c682",
+   "K2-2": "f178e131d114f2f2190ff03827828fd0b1565c3c4ca3ad2682d711d2f72073ad",
+   "K2-3": "7ab0ea1fc4a3148ae715fd26f5244c38b798e6ed1061e3b45644a9ecfc13a4e1",
+   "K2-4": "a3b7c5d6085ec2aef4d3cf84872e09b42429d7ac200e91bb87db6c5c28fc2034",
+   "K2-5": "83fe7ee134e34721c2dbfefe010ff46bc2118835d26192573f7575837a65450d",
+   "K2-6": "de8f948c934a5c61c954603692f54cebf76426d05a54f1cfd37bfceadb4fc162",
+   "K2-7": "967486bbf3348c889f9549dbaf4af9fe2d4d7a85752461b454a0e01842c657cd",
+   "K2-8": "a181eddc2005e7a00a95cad0f489293eab3f8ca663e5415c769376e87a5763a4",
+   "K2-9": "443e4ef946e7a869306c0607659ec3f36090ca97143ec641959d1d1445b84384",
+   "K2-10": "caa88005730edb297086e93ccd45fa00229ddbe65040951b05341b81f55fa690",
+   "K3-1": "25c51c6cdedbbac26f10c0687e12154ef019ecc12f8fb89bfae60b6e40c13644",
+   "K3-2": "13d326671e386e39355208405a6359e6c7a306ba355f8ed39eb6e8f7526ca621",
+   "K3-3": "1babc48502939f02fff2934437ed33d0a4843c7b6f9f34b17e93f319dab4e3b0",
+   "K3-4": "1c01766a95f3083aa77b2ed94f2a6d953dfc0a9b563a166083538d591405ac2d",
+   "K3-5": "b906e1c8d3a2f71827a5c47d1ec4db4b23aedfed23dc81756da68cffe74281c3",
+   "K3-6": "c64f3c65074a983016bd570ca0a3ed9dff85d6bdf39b11c28bd185f90a57a6f2",
+   "K3-7": "08c842c71d9cf9ac7284dd43d5c7324c861c27e75eea4b870ee0b73371845e5d",
+   "K3-8": "0d8e5deb15f1180bac6cf3f4d3294f4bf57024771b376ef5d83db27f150f90f4",
+   "K3-9": "25cf333870266439db5afb03816d30137c16d8721e0148aca057c5fa94f4ca4a",
+   "K3-10": "c666dce3c0e99c8faa734d43626b03f431b3140e4f9d04faa023311ce252476f",
+   "K4-1": "67e0a9553a3fa96fdcc34f1d9ac54c735beba940af236acd56bbdf11367c818a",
+   "K4-2": "638a7473a43b4cb0f4fd3675c01cd3fa86d6b71af849f54cfa6a3ba22ae58951",
+   "K4-3": "e98ae98f5c42789288ff24a976c23564ebd122273816265013880dc5e24831c5",
+   "K4-4": "3269009ebf8bf487b6c042035559951cd28577f29e57a409eb8869fa1d110c09",
+   "K4-5": "2e1b95ded72ca79d2f93482c99e1e8551d9d9612aa5f45c6f04d270b22a5eef0",
+   "K4-6": "d50c26a91440ee5d1c8b9ef2d06ceba006b14973732d3656a21417a9fa06fb77",
+   "K4-7": "012a9c9bc85c9ad89d5304e62a8b6ff347124205c889fc667597967728f30aa9",
+   "K4-8": "5dac72bee02ba87c4a873a70f103e4bec835596234bcb1d88d3d7a59b08fdd30",
+   "K4-9": "026a9423925efa277632adf536902909077a1e13c5f230b40ab6d69070a09292",
+   "K4-10": "1b4ab68aeb5ec3349f4d4eca7876c59f4876fa12d93f79da84f53b5a0ed76753"
+  }
+ }
+}

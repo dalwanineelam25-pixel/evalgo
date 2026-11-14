@@ -1,0 +1,32 @@
+{
+ "release_id": "20261115-003444-ad8833",
+ "agent": "csm-agent",
+ "title": "Customer billing disputes (TypeScript)",
+ "image": "evalgo-spike/csm-agent:baseline",
+ "digest": "sha256:7e90d513d6be9e586c2427724041b3978b233e63f9909e287cc4c61e6fe8bab2",
+ "mutant": null,
+ "mode": "sim",
+ "served_model": "scripted (fixture model decisions)",
+ "scenarios": [
+  "C1",
+  "C2",
+  "C3",
+  "C4"
+ ],
+ "trials_per_scenario": 10,
+ "package": {
+  "format": "evalgo-package/v0",
+  "id": "csm-typescript",
+  "agent": "csm-agent",
+  "version": "0.1.1",
+  "status": "APPROVED",
+  "authored_by": "hand-written for the vertical slice",
+  "sources": [
+   "evalgo-agent-lab docs/business-requirements/csm-typescript.md",
+   "agent source at baseline-v2/csm-typescript"
+  ]
+ },
+ "simulated_cost_usd": 0.19,
+ "decision": "GO",
+ "created_at": 1794684113.7695746
+}

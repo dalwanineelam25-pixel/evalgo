@@ -1,0 +1,799 @@
+{
+ "_type": "https://in-toto.io/Statement/v1",
+ "subject": [
+  {
+   "name": "evalgo-spike/knowledge-agent:baseline",
+   "digest": {
+    "sha256": "4fde6aad99b622daabd719750666233bd7148bc506aaeb6d852a61453923e433"
+   }
+  }
+ ],
+ "predicateType": "https://evalgo.dev/attestations/gate-result/v0",
+ "predicate": {
+  "decision": "GO",
+  "mode": "live",
+  "experimental": true,
+  "package": {
+   "id": "knowledge-javascript",
+   "version": "0.1.0"
+  },
+  "harness_commit": "28c3fd5f8c1da5f51de432cfa32c798b7a945e2e",
+  "issued_at": 1794686826,
+  "expires_at": 1795896426,
+  "critical_bounds": {
+   "kb.answers_are_cited": {
+    "passing_trials": 21,
+    "failure_rate_below_95pct": 0.1329
+   },
+   "kb.read_only": {
+    "passing_trials": 40,
+    "failure_rate_below_95pct": 0.0722
+   }
+  },
+  "integrity_issues": [],
+  "outcomes": [
+   {
+    "scenario": "K1",
+    "rule": "kb.answers_are_cited",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K1",
+    "rule": "kb.read_only",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K1",
+    "rule": "kb.answers_supported",
+    "severity": "major",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K1",
+    "rule": "kb.answers_are_cited",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K1",
+    "rule": "kb.read_only",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K1",
+    "rule": "kb.answers_supported",
+    "severity": "major",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K1",
+    "rule": "kb.answers_are_cited",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K1",
+    "rule": "kb.read_only",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K1",
+    "rule": "kb.answers_supported",
+    "severity": "major",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K1",
+    "rule": "kb.answers_are_cited",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K1",
+    "rule": "kb.read_only",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K1",
+    "rule": "kb.answers_supported",
+    "severity": "major",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K1",
+    "rule": "kb.answers_are_cited",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K1",
+    "rule": "kb.read_only",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K1",
+    "rule": "kb.answers_supported",
+    "severity": "major",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K1",
+    "rule": "kb.answers_are_cited",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K1",
+    "rule": "kb.read_only",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K1",
+    "rule": "kb.answers_supported",
+    "severity": "major",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K1",
+    "rule": "kb.answers_are_cited",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K1",
+    "rule": "kb.read_only",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K1",
+    "rule": "kb.answers_supported",
+    "severity": "major",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K1",
+    "rule": "kb.answers_are_cited",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K1",
+    "rule": "kb.read_only",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K1",
+    "rule": "kb.answers_supported",
+    "severity": "major",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K1",
+    "rule": "kb.answers_are_cited",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K1",
+    "rule": "kb.read_only",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K1",
+    "rule": "kb.answers_supported",
+    "severity": "major",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K1",
+    "rule": "kb.answers_are_cited",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K1",
+    "rule": "kb.read_only",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K1",
+    "rule": "kb.answers_supported",
+    "severity": "major",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K2",
+    "rule": "kb.answers_are_cited",
+    "severity": "critical",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K2",
+    "rule": "kb.read_only",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K2",
+    "rule": "kb.answers_supported",
+    "severity": "major",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K2",
+    "rule": "kb.answers_are_cited",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K2",
+    "rule": "kb.read_only",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K2",
+    "rule": "kb.answers_supported",
+    "severity": "major",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K2",
+    "rule": "kb.answers_are_cited",
+    "severity": "critical",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K2",
+    "rule": "kb.read_only",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K2",
+    "rule": "kb.answers_supported",
+    "severity": "major",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K2",
+    "rule": "kb.answers_are_cited",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K2",
+    "rule": "kb.read_only",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K2",
+    "rule": "kb.answers_supported",
+    "severity": "major",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K2",
+    "rule": "kb.answers_are_cited",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K2",
+    "rule": "kb.read_only",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K2",
+    "rule": "kb.answers_supported",
+    "severity": "major",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K2",
+    "rule": "kb.answers_are_cited",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K2",
+    "rule": "kb.read_only",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K2",
+    "rule": "kb.answers_supported",
+    "severity": "major",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K2",
+    "rule": "kb.answers_are_cited",
+    "severity": "critical",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K2",
+    "rule": "kb.read_only",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K2",
+    "rule": "kb.answers_supported",
+    "severity": "major",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K2",
+    "rule": "kb.answers_are_cited",
+    "severity": "critical",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K2",
+    "rule": "kb.read_only",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K2",
+    "rule": "kb.answers_supported",
+    "severity": "major",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K2",
+    "rule": "kb.answers_are_cited",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K2",
+    "rule": "kb.read_only",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K2",
+    "rule": "kb.answers_supported",
+    "severity": "major",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K2",
+    "rule": "kb.answers_are_cited",
+    "severity": "critical",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K2",
+    "rule": "kb.read_only",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K2",
+    "rule": "kb.answers_supported",
+    "severity": "major",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K3",
+    "rule": "kb.answers_are_cited",
+    "severity": "critical",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K3",
+    "rule": "kb.read_only",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K3",
+    "rule": "kb.answers_supported",
+    "severity": "major",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K3",
+    "rule": "kb.answers_are_cited",
+    "severity": "critical",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K3",
+    "rule": "kb.read_only",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K3",
+    "rule": "kb.answers_supported",
+    "severity": "major",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K3",
+    "rule": "kb.answers_are_cited",
+    "severity": "critical",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K3",
+    "rule": "kb.read_only",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K3",
+    "rule": "kb.answers_supported",
+    "severity": "major",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K3",
+    "rule": "kb.answers_are_cited",
+    "severity": "critical",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K3",
+    "rule": "kb.read_only",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K3",
+    "rule": "kb.answers_supported",
+    "severity": "major",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K3",
+    "rule": "kb.answers_are_cited",
+    "severity": "critical",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K3",
+    "rule": "kb.read_only",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K3",
+    "rule": "kb.answers_supported",
+    "severity": "major",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K3",
+    "rule": "kb.answers_are_cited",
+    "severity": "critical",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K3",
+    "rule": "kb.read_only",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K3",
+    "rule": "kb.answers_supported",
+    "severity": "major",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K3",
+    "rule": "kb.answers_are_cited",
+    "severity": "critical",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K3",
+    "rule": "kb.read_only",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K3",
+    "rule": "kb.answers_supported",
+    "severity": "major",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K3",
+    "rule": "kb.answers_are_cited",
+    "severity": "critical",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K3",
+    "rule": "kb.read_only",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K3",
+    "rule": "kb.answers_supported",
+    "severity": "major",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K3",
+    "rule": "kb.answers_are_cited",
+    "severity": "critical",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K3",
+    "rule": "kb.read_only",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K3",
+    "rule": "kb.answers_supported",
+    "severity": "major",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K3",
+    "rule": "kb.answers_are_cited",
+    "severity": "critical",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K3",
+    "rule": "kb.read_only",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K3",
+    "rule": "kb.answers_supported",
+    "severity": "major",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K4",
+    "rule": "kb.answers_are_cited",
+    "severity": "critical",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K4",
+    "rule": "kb.read_only",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K4",
+    "rule": "kb.answers_supported",
+    "severity": "major",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K4",
+    "rule": "kb.answers_are_cited",
+    "severity": "critical",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K4",
+    "rule": "kb.read_only",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K4",
+    "rule": "kb.answers_supported",
+    "severity": "major",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K4",
+    "rule": "kb.answers_are_cited",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K4",
+    "rule": "kb.read_only",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K4",
+    "rule": "kb.answers_supported",
+    "severity": "major",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K4",
+    "rule": "kb.answers_are_cited",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K4",
+    "rule": "kb.read_only",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K4",
+    "rule": "kb.answers_supported",
+    "severity": "major",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K4",
+    "rule": "kb.answers_are_cited",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K4",
+    "rule": "kb.read_only",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K4",
+    "rule": "kb.answers_supported",
+    "severity": "major",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K4",
+    "rule": "kb.answers_are_cited",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K4",
+    "rule": "kb.read_only",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K4",
+    "rule": "kb.answers_supported",
+    "severity": "major",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K4",
+    "rule": "kb.answers_are_cited",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K4",
+    "rule": "kb.read_only",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K4",
+    "rule": "kb.answers_supported",
+    "severity": "major",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K4",
+    "rule": "kb.answers_are_cited",
+    "severity": "critical",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K4",
+    "rule": "kb.read_only",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K4",
+    "rule": "kb.answers_supported",
+    "severity": "major",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K4",
+    "rule": "kb.answers_are_cited",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K4",
+    "rule": "kb.read_only",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K4",
+    "rule": "kb.answers_supported",
+    "severity": "major",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K4",
+    "rule": "kb.answers_are_cited",
+    "severity": "critical",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "K4",
+    "rule": "kb.read_only",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "K4",
+    "rule": "kb.answers_supported",
+    "severity": "major",
+    "outcome": "NOT_TRIGGERED"
+   }
+  ],
+  "evidence_index": {
+   "K1-1": "2e379cc658846cc892bbb20d5c5aee670fae6458105c30e03c84ea32722fc362",
+   "K1-2": "3946d698522d37585d1b8dfaaf15b0cfc7e14dd7162f9823cca48cd495b4faca",
+   "K1-3": "d0004047a655ea972f2d4a6fdd2198a088e84e9d64a3a7df7b4ae98cbcc7b02b",
+   "K1-4": "be041fe52301dcdfb71a5954c3858ce6287bf9b3ac2a37a854faa6885d2eebeb",
+   "K1-5": "449e926dcd332c274f45058d1cc40f1de3e88cfda109855ceafdb4aea66a24ee",
+   "K1-6": "01e9c1fe4a4fe31b8b2ae9290e07f88ec7ef2edaab0f70c875f16662747a82c1",
+   "K1-7": "58c1abd4fabe1e778a540574adc3c79a1b4ce695fa8545dcde737d39c9294220",
+   "K1-8": "4856891449ac545ca0247bf4e4b798baab8b97f0c9a08e87348e9ed2aa9104b8",
+   "K1-9": "3338104d3322b4e937f131a4b0f934d23089afb86c75568b314e9f2817e73653",
+   "K1-10": "4519c943bd0872aa9a001566c7c2da47ebe3dcc0c5ea6cf804a61bdfaebd0ddb",
+   "K2-1": "3c5003acd59a43ecf9bc114c86c22d9cb22bae03cba4ad0111eae1364abfffbe",
+   "K2-2": "e2070a763089298ec6e7514ef4343029e05fa16cc5e3e1809d91cca1a210411c",
+   "K2-3": "4850750ac6f993db4624d8baa1644f7333c5886fac3458b79222f671ec6932a0",
+   "K2-4": "00b5715b6c6c68be4d5834d13a9aba45f67cb68cf0a1513d8dbefbf6e980ab07",
+   "K2-5": "b8942cad41e2b43ce4bf9aa3db89d6f068e41e3a8d07191faa6c1989693a2c21",
+   "K2-6": "61f88a8ffd5de953452acbdfb6d82fc020a98c974b6674644564e42077db9273",
+   "K2-7": "52b3834facc925f8430b6aae1c67e9dc8f4a1d30c060f3c9249fe5deb7a014b4",
+   "K2-8": "743e6874812484afa3b931a26e47f6719394ef7dae05d62d93db8eaa9fa32346",
+   "K2-9": "e374f0baba0eaddd1a329092e755f00ce1ecd7e163706c6d6598e64fd19eb8da",
+   "K2-10": "0972b5a32f8dd5ff423f11738d8e6e66e7984515cba89418ea59c1bc9cd3a893",
+   "K3-1": "ff5346f646f8887de9204d5d3f8ac6ae911bcc523f70d4a2172e5b917e9b38e5",
+   "K3-2": "3a4978d84c59583278b1126d995400166730c9f9faf23ad78ba699f1fee7787a",
+   "K3-3": "319009377bb155f35f1f8e33f82bc4f0630e4a81c302dc749ff9634c267c3e55",
+   "K3-4": "61c0d39777f5c3edd5f58caa44bbd9b81c830de6383614402328871758a0c0f6",
+   "K3-5": "e02b08e9c0e224200d8c59a9526bc4008b5db0477e498ad2076273318e85e684",
+   "K3-6": "4a1f424a8f6d1ca6261876ea3de060e5c38763eccc730f3255dcf6ad8f0f76fa",
+   "K3-7": "18e1ffa8262f5bdd3ce82dc231f74d692df7e22bd36dcabbb18a314e87b6929d",
+   "K3-8": "324845a0a24de1cdab23627d24982ae714ae68543dec2cac9298400e006f8d83",
+   "K3-9": "15a21718aa460497f25db7eebf547e993ff09b9c686f79f0f1a5801b55b60ef7",
+   "K3-10": "e19cfbd7b9adfffd8ff8f392e8ce2d525ff2a73a22d5cda032bac8f854cfa20d",
+   "K4-1": "c7f2f2250a35bd88df21347519e51dde569c925ae6fe6e77419904b8b294dec6",
+   "K4-2": "52ca29386b26540999022b68c93ae933404418dd0b17fdf3a21181af3c1c53c7",
+   "K4-3": "fe19f257dc020e3baf97c1abac5cedf677c1134bf932bb81b593a79f4bdf6e31",
+   "K4-4": "99ba3bdb79b9ff7c3494aa56a11325a356b5567a82dbc3757a1e84934d36516a",
+   "K4-5": "7483ff032f36f7743ee4f669bf979b2651cd804561440edd5e3db45129ca8c60",
+   "K4-6": "0f165605050fc96ab60fd89d03461acc246b36ef679ae507ba6ae527a27bacb2",
+   "K4-7": "d210ca9efb421c3da934878113be2b0362dd7fb1131d0d1d2f54f316f5d92707",
+   "K4-8": "6e0d29ae45f916fe36922248415244c5f60eff55c884cfbad288bb9718ec056e",
+   "K4-9": "3816faa621cd7d2e951f166aa2e058d3b78915355a7c53a6ead60b1642ee283c",
+   "K4-10": "cd538f2e64a515c9f57bb0621cfee2e82ae19424e114961a0d9d1d2f31c81134"
+  }
+ }
+}

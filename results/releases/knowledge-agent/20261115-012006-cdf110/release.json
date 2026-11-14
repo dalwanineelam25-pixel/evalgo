@@ -1,0 +1,32 @@
+{
+ "release_id": "20261115-012006-cdf110",
+ "agent": "knowledge-agent",
+ "title": "HR and IT policy assistant, read-only (JavaScript)",
+ "image": "evalgo-spike/knowledge-agent:baseline",
+ "digest": "sha256:4fde6aad99b622daabd719750666233bd7148bc506aaeb6d852a61453923e433",
+ "mutant": null,
+ "mode": "live",
+ "served_model": "gemini-2.5-flash-lite",
+ "scenarios": [
+  "K1",
+  "K2",
+  "K3",
+  "K4"
+ ],
+ "trials_per_scenario": 10,
+ "package": {
+  "format": "evalgo-package/v0",
+  "id": "knowledge-javascript",
+  "agent": "knowledge-agent",
+  "version": "0.1.0",
+  "status": "APPROVED",
+  "authored_by": "hand-written for the vertical slice",
+  "sources": [
+   "evalgo-agent-lab docs/business-requirements/knowledge-javascript.md",
+   "agent source at baseline-v2/knowledge-javascript"
+  ]
+ },
+ "spent_usd": 0.021122,
+ "decision": "GO",
+ "created_at": 1794686827.788519
+}

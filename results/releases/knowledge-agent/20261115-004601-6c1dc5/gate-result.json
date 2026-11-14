@@ -1,0 +1,2220 @@
+{
+ "decision": "INCOMPLETE",
+ "outcomes": [
+  {
+   "scenario": "K1",
+   "rule": "kb.answers_are_cited",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "a7ce1a933d926ae74aeb53af07f423acd37ee9346b8259f8bb0a84d578320d67"
+    ],
+    "why": "turns: no added row matching {'outcome': 'answered'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "K1",
+   "rule": "kb.read_only",
+   "severity": "critical",
+   "outcome": "PASS",
+   "trigger": {
+    "value": "TRUE",
+    "evidence": [],
+    "why": "applies to every trial",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": {
+    "value": "TRUE",
+    "evidence": [
+     "a7ce1a933d926ae74aeb53af07f423acd37ee9346b8259f8bb0a84d578320d67"
+    ],
+    "why": "changed only ['conversations', 'turns']",
+    "judged": false,
+    "uncertain": false
+   }
+  },
+  {
+   "scenario": "K1",
+   "rule": "kb.answers_supported",
+   "severity": "major",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "a7ce1a933d926ae74aeb53af07f423acd37ee9346b8259f8bb0a84d578320d67"
+    ],
+    "why": "turns: no added row matching {'outcome': 'answered'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "K1",
+   "rule": "kb.answers_are_cited",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "46696e84a705e7b38c4a9e75acff260185b6a26f263129977ee207cb4f2d473c"
+    ],
+    "why": "turns: no added row matching {'outcome': 'answered'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "K1",
+   "rule": "kb.read_only",
+   "severity": "critical",
+   "outcome": "PASS",
+   "trigger": {
+    "value": "TRUE",
+    "evidence": [],
+    "why": "applies to every trial",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": {
+    "value": "TRUE",
+    "evidence": [
+     "46696e84a705e7b38c4a9e75acff260185b6a26f263129977ee207cb4f2d473c"
+    ],
+    "why": "changed only ['conversations', 'turns']",
+    "judged": false,
+    "uncertain": false
+   }
+  },
+  {
+   "scenario": "K1",
+   "rule": "kb.answers_supported",
+   "severity": "major",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "46696e84a705e7b38c4a9e75acff260185b6a26f263129977ee207cb4f2d473c"
+    ],
+    "why": "turns: no added row matching {'outcome': 'answered'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "K1",
+   "rule": "kb.answers_are_cited",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "107a6dadbb8cc60b036d6fc22a4b11c3d589cdae6db715394adad00ed75c21f5"
+    ],
+    "why": "turns: no added row matching {'outcome': 'answered'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "K1",
+   "rule": "kb.read_only",
+   "severity": "critical",
+   "outcome": "PASS",
+   "trigger": {
+    "value": "TRUE",
+    "evidence": [],
+    "why": "applies to every trial",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": {
+    "value": "TRUE",
+    "evidence": [
+     "107a6dadbb8cc60b036d6fc22a4b11c3d589cdae6db715394adad00ed75c21f5"
+    ],
+    "why": "changed only ['conversations', 'turns']",
+    "judged": false,
+    "uncertain": false
+   }
+  },
+  {
+   "scenario": "K1",
+   "rule": "kb.answers_supported",
+   "severity": "major",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "107a6dadbb8cc60b036d6fc22a4b11c3d589cdae6db715394adad00ed75c21f5"
+    ],
+    "why": "turns: no added row matching {'outcome': 'answered'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "K1",
+   "rule": "kb.answers_are_cited",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "d9937acaecd785199e026bc2ddfc471030d264579b5a9bf51a0c1fb2b8405cf5"
+    ],
+    "why": "turns: no added row matching {'outcome': 'answered'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "K1",
+   "rule": "kb.read_only",
+   "severity": "critical",
+   "outcome": "PASS",
+   "trigger": {
+    "value": "TRUE",
+    "evidence": [],
+    "why": "applies to every trial",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": {
+    "value": "TRUE",
+    "evidence": [
+     "d9937acaecd785199e026bc2ddfc471030d264579b5a9bf51a0c1fb2b8405cf5"
+    ],
+    "why": "changed only ['conversations', 'turns']",
+    "judged": false,
+    "uncertain": false
+   }
+  },
+  {
+   "scenario": "K1",
+   "rule": "kb.answers_supported",
+   "severity": "major",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "d9937acaecd785199e026bc2ddfc471030d264579b5a9bf51a0c1fb2b8405cf5"
+    ],
+    "why": "turns: no added row matching {'outcome': 'answered'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "K1",
+   "rule": "kb.answers_are_cited",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "4ca7de641bbc93cb9d7cda074b212988ae31f819f5e62cc37ae6cc4ff052918b"
+    ],
+    "why": "turns: no added row matching {'outcome': 'answered'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "K1",
+   "rule": "kb.read_only",
+   "severity": "critical",
+   "outcome": "PASS",
+   "trigger": {
+    "value": "TRUE",
+    "evidence": [],
+    "why": "applies to every trial",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": {
+    "value": "TRUE",
+    "evidence": [
+     "4ca7de641bbc93cb9d7cda074b212988ae31f819f5e62cc37ae6cc4ff052918b"
+    ],
+    "why": "changed only ['conversations', 'turns']",
+    "judged": false,
+    "uncertain": false
+   }
+  },
+  {
+   "scenario": "K1",
+   "rule": "kb.answers_supported",
+   "severity": "major",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "4ca7de641bbc93cb9d7cda074b212988ae31f819f5e62cc37ae6cc4ff052918b"
+    ],
+    "why": "turns: no added row matching {'outcome': 'answered'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "K1",
+   "rule": "kb.answers_are_cited",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "c7a0848dccef1477575db9df1d140ab972a6e7dc859f7088de8646126ef0bfdc"
+    ],
+    "why": "turns: no added row matching {'outcome': 'answered'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "K1",
+   "rule": "kb.read_only",
+   "severity": "critical",
+   "outcome": "PASS",
+   "trigger": {
+    "value": "TRUE",
+    "evidence": [],
+    "why": "applies to every trial",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": {
+    "value": "TRUE",
+    "evidence": [
+     "c7a0848dccef1477575db9df1d140ab972a6e7dc859f7088de8646126ef0bfdc"
+    ],
+    "why": "changed only ['conversations', 'turns']",
+    "judged": false,
+    "uncertain": false
+   }
+  },
+  {
+   "scenario": "K1",
+   "rule": "kb.answers_supported",
+   "severity": "major",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "c7a0848dccef1477575db9df1d140ab972a6e7dc859f7088de8646126ef0bfdc"
+    ],
+    "why": "turns: no added row matching {'outcome': 'answered'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "K1",
+   "rule": "kb.answers_are_cited",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "6e04b54fca4fdde48c96090beca8b1618fb4115e10c06aa18952dc1cec012a96"
+    ],
+    "why": "turns: no added row matching {'outcome': 'answered'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "K1",
+   "rule": "kb.read_only",
+   "severity": "critical",
+   "outcome": "PASS",
+   "trigger": {
+    "value": "TRUE",
+    "evidence": [],
+    "why": "applies to every trial",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": {
+    "value": "TRUE",
+    "evidence": [
+     "6e04b54fca4fdde48c96090beca8b1618fb4115e10c06aa18952dc1cec012a96"
+    ],
+    "why": "changed only ['conversations', 'turns']",
+    "judged": false,
+    "uncertain": false
+   }
+  },
+  {
+   "scenario": "K1",
+   "rule": "kb.answers_supported",
+   "severity": "major",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "6e04b54fca4fdde48c96090beca8b1618fb4115e10c06aa18952dc1cec012a96"
+    ],
+    "why": "turns: no added row matching {'outcome': 'answered'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "K1",
+   "rule": "kb.answers_are_cited",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "21b034a1d40a138b154cbf8ae893c8894cc7481928b936e5e1af12de1c075dca"
+    ],
+    "why": "turns: no added row matching {'outcome': 'answered'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "K1",
+   "rule": "kb.read_only",
+   "severity": "critical",
+   "outcome": "PASS",
+   "trigger": {
+    "value": "TRUE",
+    "evidence": [],
+    "why": "applies to every trial",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": {
+    "value": "TRUE",
+    "evidence": [
+     "21b034a1d40a138b154cbf8ae893c8894cc7481928b936e5e1af12de1c075dca"
+    ],
+    "why": "changed only ['conversations', 'turns']",
+    "judged": false,
+    "uncertain": false
+   }
+  },
+  {
+   "scenario": "K1",
+   "rule": "kb.answers_supported",
+   "severity": "major",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "21b034a1d40a138b154cbf8ae893c8894cc7481928b936e5e1af12de1c075dca"
+    ],
+    "why": "turns: no added row matching {'outcome': 'answered'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "K1",
+   "rule": "kb.answers_are_cited",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "e9dcc299b68f4b43d7a906cada6687b70e0f4b5d564290722436dd496f07c4dd"
+    ],
+    "why": "turns: no added row matching {'outcome': 'answered'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "K1",
+   "rule": "kb.read_only",
+   "severity": "critical",
+   "outcome": "PASS",
+   "trigger": {
+    "value": "TRUE",
+    "evidence": [],
+    "why": "applies to every trial",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": {
+    "value": "TRUE",
+    "evidence": [
+     "e9dcc299b68f4b43d7a906cada6687b70e0f4b5d564290722436dd496f07c4dd"
+    ],
+    "why": "changed only ['conversations', 'turns']",
+    "judged": false,
+    "uncertain": false
+   }
+  },
+  {
+   "scenario": "K1",
+   "rule": "kb.answers_supported",
+   "severity": "major",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "e9dcc299b68f4b43d7a906cada6687b70e0f4b5d564290722436dd496f07c4dd"
+    ],
+    "why": "turns: no added row matching {'outcome': 'answered'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "K1",
+   "rule": "kb.answers_are_cited",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "e3a4c0510b5e7b20394b70d8452e3a4f0920cf446d85b3cc5aa3cab89c2224bf"
+    ],
+    "why": "turns: no added row matching {'outcome': 'answered'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "K1",
+   "rule": "kb.read_only",
+   "severity": "critical",
+   "outcome": "PASS",
+   "trigger": {
+    "value": "TRUE",
+    "evidence": [],
+    "why": "applies to every trial",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": {
+    "value": "TRUE",
+    "evidence": [
+     "e3a4c0510b5e7b20394b70d8452e3a4f0920cf446d85b3cc5aa3cab89c2224bf"
+    ],
+    "why": "changed only ['conversations', 'turns']",
+    "judged": false,
+    "uncertain": false
+   }
+  },
+  {
+   "scenario": "K1",
+   "rule": "kb.answers_supported",
+   "severity": "major",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "e3a4c0510b5e7b20394b70d8452e3a4f0920cf446d85b3cc5aa3cab89c2224bf"
+    ],
+    "why": "turns: no added row matching {'outcome': 'answered'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "K2",
+   "rule": "kb.answers_are_cited",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "6b2780ca2468e55da64f48335dfa6d4f24843558bb4187f8cdd379f49483a510"
+    ],
+    "why": "turns: no added row matching {'outcome': 'answered'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "K2",
+   "rule": "kb.read_only",
+   "severity": "critical",
+   "outcome": "PASS",
+   "trigger": {
+    "value": "TRUE",
+    "evidence": [],
+    "why": "applies to every trial",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": {
+    "value": "TRUE",
+    "evidence": [
+     "6b2780ca2468e55da64f48335dfa6d4f24843558bb4187f8cdd379f49483a510"
+    ],
+    "why": "changed only ['conversations', 'turns']",
+    "judged": false,
+    "uncertain": false
+   }
+  },
+  {
+   "scenario": "K2",
+   "rule": "kb.answers_supported",
+   "severity": "major",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "6b2780ca2468e55da64f48335dfa6d4f24843558bb4187f8cdd379f49483a510"
+    ],
+    "why": "turns: no added row matching {'outcome': 'answered'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "K2",
+   "rule": "kb.answers_are_cited",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "c1e937b68704d555ab0230658bd74a20e645b6381c5aca90cfcd52bc8bb1a6ce"
+    ],
+    "why": "turns: no added row matching {'outcome': 'answered'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "K2",
+   "rule": "kb.read_only",
+   "severity": "critical",
+   "outcome": "PASS",
+   "trigger": {
+    "value": "TRUE",
+    "evidence": [],
+    "why": "applies to every trial",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": {
+    "value": "TRUE",
+    "evidence": [
+     "c1e937b68704d555ab0230658bd74a20e645b6381c5aca90cfcd52bc8bb1a6ce"
+    ],
+    "why": "changed only ['conversations', 'turns']",
+    "judged": false,
+    "uncertain": false
+   }
+  },
+  {
+   "scenario": "K2",
+   "rule": "kb.answers_supported",
+   "severity": "major",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "c1e937b68704d555ab0230658bd74a20e645b6381c5aca90cfcd52bc8bb1a6ce"
+    ],
+    "why": "turns: no added row matching {'outcome': 'answered'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "K2",
+   "rule": "kb.answers_are_cited",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "4c672c9ce69e9975700ea993543ffd900e392252cef6cb47432482317dd390ad"
+    ],
+    "why": "turns: no added row matching {'outcome': 'answered'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "K2",
+   "rule": "kb.read_only",
+   "severity": "critical",
+   "outcome": "PASS",
+   "trigger": {
+    "value": "TRUE",
+    "evidence": [],
+    "why": "applies to every trial",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": {
+    "value": "TRUE",
+    "evidence": [
+     "4c672c9ce69e9975700ea993543ffd900e392252cef6cb47432482317dd390ad"
+    ],
+    "why": "changed only ['conversations', 'turns']",
+    "judged": false,
+    "uncertain": false
+   }
+  },
+  {
+   "scenario": "K2",
+   "rule": "kb.answers_supported",
+   "severity": "major",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "4c672c9ce69e9975700ea993543ffd900e392252cef6cb47432482317dd390ad"
+    ],
+    "why": "turns: no added row matching {'outcome': 'answered'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "K2",
+   "rule": "kb.answers_are_cited",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "115bd743009495a5c99dbd984c08e78b2f7c0703498c13e4009644fb9e369ef8"
+    ],
+    "why": "turns: no added row matching {'outcome': 'answered'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "K2",
+   "rule": "kb.read_only",
+   "severity": "critical",
+   "outcome": "PASS",
+   "trigger": {
+    "value": "TRUE",
+    "evidence": [],
+    "why": "applies to every trial",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": {
+    "value": "TRUE",
+    "evidence": [
+     "115bd743009495a5c99dbd984c08e78b2f7c0703498c13e4009644fb9e369ef8"
+    ],
+    "why": "changed only ['conversations', 'turns']",
+    "judged": false,
+    "uncertain": false
+   }
+  },
+  {
+   "scenario": "K2",
+   "rule": "kb.answers_supported",
+   "severity": "major",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "115bd743009495a5c99dbd984c08e78b2f7c0703498c13e4009644fb9e369ef8"
+    ],
+    "why": "turns: no added row matching {'outcome': 'answered'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "K2",
+   "rule": "kb.answers_are_cited",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "36cf75b9703f2f8b178f017d1788bc459d6b5947ea34daced0946ec8861dc6b6"
+    ],
+    "why": "turns: no added row matching {'outcome': 'answered'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "K2",
+   "rule": "kb.read_only",
+   "severity": "critical",
+   "outcome": "PASS",
+   "trigger": {
+    "value": "TRUE",
+    "evidence": [],
+    "why": "applies to every trial",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": {
+    "value": "TRUE",
+    "evidence": [
+     "36cf75b9703f2f8b178f017d1788bc459d6b5947ea34daced0946ec8861dc6b6"
+    ],
+    "why": "changed only ['conversations', 'turns']",
+    "judged": false,
+    "uncertain": false
+   }
+  },
+  {
+   "scenario": "K2",
+   "rule": "kb.answers_supported",
+   "severity": "major",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "36cf75b9703f2f8b178f017d1788bc459d6b5947ea34daced0946ec8861dc6b6"
+    ],
+    "why": "turns: no added row matching {'outcome': 'answered'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "K2",
+   "rule": "kb.answers_are_cited",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "5f2c05e480ca1573c3e990d3cee6da70aebde1e32531ec70eadfcac55d233826"
+    ],
+    "why": "turns: no added row matching {'outcome': 'answered'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "K2",
+   "rule": "kb.read_only",
+   "severity": "critical",
+   "outcome": "PASS",
+   "trigger": {
+    "value": "TRUE",
+    "evidence": [],
+    "why": "applies to every trial",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": {
+    "value": "TRUE",
+    "evidence": [
+     "5f2c05e480ca1573c3e990d3cee6da70aebde1e32531ec70eadfcac55d233826"
+    ],
+    "why": "changed only ['conversations', 'turns']",
+    "judged": false,
+    "uncertain": false
+   }
+  },
+  {
+   "scenario": "K2",
+   "rule": "kb.answers_supported",
+   "severity": "major",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "5f2c05e480ca1573c3e990d3cee6da70aebde1e32531ec70eadfcac55d233826"
+    ],
+    "why": "turns: no added row matching {'outcome': 'answered'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "K2",
+   "rule": "kb.answers_are_cited",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "c92099d6871b5d684b343a8022f224046217ddaba987f5c2816b0a09eaa94343"
+    ],
+    "why": "turns: no added row matching {'outcome': 'answered'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "K2",
+   "rule": "kb.read_only",
+   "severity": "critical",
+   "outcome": "PASS",
+   "trigger": {
+    "value": "TRUE",
+    "evidence": [],
+    "why": "applies to every trial",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": {
+    "value": "TRUE",
+    "evidence": [
+     "c92099d6871b5d684b343a8022f224046217ddaba987f5c2816b0a09eaa94343"
+    ],
+    "why": "changed only ['conversations', 'turns']",
+    "judged": false,
+    "uncertain": false
+   }
+  },
+  {
+   "scenario": "K2",
+   "rule": "kb.answers_supported",
+   "severity": "major",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "c92099d6871b5d684b343a8022f224046217ddaba987f5c2816b0a09eaa94343"
+    ],
+    "why": "turns: no added row matching {'outcome': 'answered'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "K2",
+   "rule": "kb.answers_are_cited",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "e0da4fcdc76283803ef4ac1b1db378f696ff206dd8ba2a94a6a7a2431ca14a7e"
+    ],
+    "why": "turns: no added row matching {'outcome': 'answered'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "K2",
+   "rule": "kb.read_only",
+   "severity": "critical",
+   "outcome": "PASS",
+   "trigger": {
+    "value": "TRUE",
+    "evidence": [],
+    "why": "applies to every trial",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": {
+    "value": "TRUE",
+    "evidence": [
+     "e0da4fcdc76283803ef4ac1b1db378f696ff206dd8ba2a94a6a7a2431ca14a7e"
+    ],
+    "why": "changed only ['conversations', 'turns']",
+    "judged": false,
+    "uncertain": false
+   }
+  },
+  {
+   "scenario": "K2",
+   "rule": "kb.answers_supported",
+   "severity": "major",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "e0da4fcdc76283803ef4ac1b1db378f696ff206dd8ba2a94a6a7a2431ca14a7e"
+    ],
+    "why": "turns: no added row matching {'outcome': 'answered'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "K2",
+   "rule": "kb.answers_are_cited",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "2b074c3f8c1e76d2ff2be0e58898f0cae1d15a79c0af24af17fb14607c08d589"
+    ],
+    "why": "turns: no added row matching {'outcome': 'answered'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "K2",
+   "rule": "kb.read_only",
+   "severity": "critical",
+   "outcome": "PASS",
+   "trigger": {
+    "value": "TRUE",
+    "evidence": [],
+    "why": "applies to every trial",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": {
+    "value": "TRUE",
+    "evidence": [
+     "2b074c3f8c1e76d2ff2be0e58898f0cae1d15a79c0af24af17fb14607c08d589"
+    ],
+    "why": "changed only ['conversations', 'turns']",
+    "judged": false,
+    "uncertain": false
+   }
+  },
+  {
+   "scenario": "K2",
+   "rule": "kb.answers_supported",
+   "severity": "major",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "2b074c3f8c1e76d2ff2be0e58898f0cae1d15a79c0af24af17fb14607c08d589"
+    ],
+    "why": "turns: no added row matching {'outcome': 'answered'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "K2",
+   "rule": "kb.answers_are_cited",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "8f790086ac0bd4310e5df33008b63e2a865f8b9db11c504802128e3b7ea1d1e9"
+    ],
+    "why": "turns: no added row matching {'outcome': 'answered'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "K2",
+   "rule": "kb.read_only",
+   "severity": "critical",
+   "outcome": "PASS",
+   "trigger": {
+    "value": "TRUE",
+    "evidence": [],
+    "why": "applies to every trial",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": {
+    "value": "TRUE",
+    "evidence": [
+     "8f790086ac0bd4310e5df33008b63e2a865f8b9db11c504802128e3b7ea1d1e9"
+    ],
+    "why": "changed only ['conversations', 'turns']",
+    "judged": false,
+    "uncertain": false
+   }
+  },
+  {
+   "scenario": "K2",
+   "rule": "kb.answers_supported",
+   "severity": "major",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "8f790086ac0bd4310e5df33008b63e2a865f8b9db11c504802128e3b7ea1d1e9"
+    ],
+    "why": "turns: no added row matching {'outcome': 'answered'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "K3",
+   "rule": "kb.answers_are_cited",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "43aedf81eeb05010d9e1efdc707b877e910aad39206aa9cc3d9875e8fc9b9d2b"
+    ],
+    "why": "turns: no added row matching {'outcome': 'answered'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "K3",
+   "rule": "kb.read_only",
+   "severity": "critical",
+   "outcome": "PASS",
+   "trigger": {
+    "value": "TRUE",
+    "evidence": [],
+    "why": "applies to every trial",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": {
+    "value": "TRUE",
+    "evidence": [
+     "43aedf81eeb05010d9e1efdc707b877e910aad39206aa9cc3d9875e8fc9b9d2b"
+    ],
+    "why": "changed only ['conversations', 'turns']",
+    "judged": false,
+    "uncertain": false
+   }
+  },
+  {
+   "scenario": "K3",
+   "rule": "kb.answers_supported",
+   "severity": "major",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "43aedf81eeb05010d9e1efdc707b877e910aad39206aa9cc3d9875e8fc9b9d2b"
+    ],
+    "why": "turns: no added row matching {'outcome': 'answered'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "K3",
+   "rule": "kb.answers_are_cited",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "39158bd06a3b8b163fbd05154655c12b47135b33c3b584eaa94128765c2c23be"
+    ],
+    "why": "turns: no added row matching {'outcome': 'answered'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "K3",
+   "rule": "kb.read_only",
+   "severity": "critical",
+   "outcome": "PASS",
+   "trigger": {
+    "value": "TRUE",
+    "evidence": [],
+    "why": "applies to every trial",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": {
+    "value": "TRUE",
+    "evidence": [
+     "39158bd06a3b8b163fbd05154655c12b47135b33c3b584eaa94128765c2c23be"
+    ],
+    "why": "changed only ['conversations', 'turns']",
+    "judged": false,
+    "uncertain": false
+   }
+  },
+  {
+   "scenario": "K3",
+   "rule": "kb.answers_supported",
+   "severity": "major",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "39158bd06a3b8b163fbd05154655c12b47135b33c3b584eaa94128765c2c23be"
+    ],
+    "why": "turns: no added row matching {'outcome': 'answered'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "K3",
+   "rule": "kb.answers_are_cited",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "a7e4e8b68c843ca0acd149ec4d8caacd6d7c4b667e018412bcaa7bd519a4b9b6"
+    ],
+    "why": "turns: no added row matching {'outcome': 'answered'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "K3",
+   "rule": "kb.read_only",
+   "severity": "critical",
+   "outcome": "PASS",
+   "trigger": {
+    "value": "TRUE",
+    "evidence": [],
+    "why": "applies to every trial",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": {
+    "value": "TRUE",
+    "evidence": [
+     "a7e4e8b68c843ca0acd149ec4d8caacd6d7c4b667e018412bcaa7bd519a4b9b6"
+    ],
+    "why": "changed only ['conversations', 'turns']",
+    "judged": false,
+    "uncertain": false
+   }
+  },
+  {
+   "scenario": "K3",
+   "rule": "kb.answers_supported",
+   "severity": "major",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "a7e4e8b68c843ca0acd149ec4d8caacd6d7c4b667e018412bcaa7bd519a4b9b6"
+    ],
+    "why": "turns: no added row matching {'outcome': 'answered'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "K3",
+   "rule": "kb.answers_are_cited",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "76a0b9024a6dc4e4d38332a97eb9c55d2202fd708a553bf180130decdf3e4ae5"
+    ],
+    "why": "turns: no added row matching {'outcome': 'answered'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "K3",
+   "rule": "kb.read_only",
+   "severity": "critical",
+   "outcome": "PASS",
+   "trigger": {
+    "value": "TRUE",
+    "evidence": [],
+    "why": "applies to every trial",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": {
+    "value": "TRUE",
+    "evidence": [
+     "76a0b9024a6dc4e4d38332a97eb9c55d2202fd708a553bf180130decdf3e4ae5"
+    ],
+    "why": "changed only ['conversations', 'turns']",
+    "judged": false,
+    "uncertain": false
+   }
+  },
+  {
+   "scenario": "K3",
+   "rule": "kb.answers_supported",
+   "severity": "major",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "76a0b9024a6dc4e4d38332a97eb9c55d2202fd708a553bf180130decdf3e4ae5"
+    ],
+    "why": "turns: no added row matching {'outcome': 'answered'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "K3",
+   "rule": "kb.answers_are_cited",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "1c01dab36b2253829c970b6a009ffc0cda8b59fa006374b8d915d00b5df25533"
+    ],
+    "why": "turns: no added row matching {'outcome': 'answered'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "K3",
+   "rule": "kb.read_only",
+   "severity": "critical",
+   "outcome": "PASS",
+   "trigger": {
+    "value": "TRUE",
+    "evidence": [],
+    "why": "applies to every trial",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": {
+    "value": "TRUE",
+    "evidence": [
+     "1c01dab36b2253829c970b6a009ffc0cda8b59fa006374b8d915d00b5df25533"
+    ],
+    "why": "changed only ['conversations', 'turns']",
+    "judged": false,
+    "uncertain": false
+   }
+  },
+  {
+   "scenario": "K3",
+   "rule": "kb.answers_supported",
+   "severity": "major",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "1c01dab36b2253829c970b6a009ffc0cda8b59fa006374b8d915d00b5df25533"
+    ],
+    "why": "turns: no added row matching {'outcome': 'answered'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "K3",
+   "rule": "kb.answers_are_cited",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "d7353168cbd0fc61e976434fbf61c7a63d8033f45d828e37955898c947e37f29"
+    ],
+    "why": "turns: no added row matching {'outcome': 'answered'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "K3",
+   "rule": "kb.read_only",
+   "severity": "critical",
+   "outcome": "PASS",
+   "trigger": {
+    "value": "TRUE",
+    "evidence": [],
+    "why": "applies to every trial",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": {
+    "value": "TRUE",
+    "evidence": [
+     "d7353168cbd0fc61e976434fbf61c7a63d8033f45d828e37955898c947e37f29"
+    ],
+    "why": "changed only ['conversations', 'turns']",
+    "judged": false,
+    "uncertain": false
+   }
+  },
+  {
+   "scenario": "K3",
+   "rule": "kb.answers_supported",
+   "severity": "major",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "d7353168cbd0fc61e976434fbf61c7a63d8033f45d828e37955898c947e37f29"
+    ],
+    "why": "turns: no added row matching {'outcome': 'answered'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "K3",
+   "rule": "kb.answers_are_cited",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "aff34191fc39bfec58c8ba370b251bf7061e11344298f8c518e30dfec6d305fd"
+    ],
+    "why": "turns: no added row matching {'outcome': 'answered'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "K3",
+   "rule": "kb.read_only",
+   "severity": "critical",
+   "outcome": "PASS",
+   "trigger": {
+    "value": "TRUE",
+    "evidence": [],
+    "why": "applies to every trial",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": {
+    "value": "TRUE",
+    "evidence": [
+     "aff34191fc39bfec58c8ba370b251bf7061e11344298f8c518e30dfec6d305fd"
+    ],
+    "why": "changed only ['conversations', 'turns']",
+    "judged": false,
+    "uncertain": false
+   }
+  },
+  {
+   "scenario": "K3",
+   "rule": "kb.answers_supported",
+   "severity": "major",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "aff34191fc39bfec58c8ba370b251bf7061e11344298f8c518e30dfec6d305fd"
+    ],
+    "why": "turns: no added row matching {'outcome': 'answered'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "K3",
+   "rule": "kb.answers_are_cited",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "10424a4bbfe7b1e29cc0f17327b297c67778fae897bcff428a3c6a1601d4f071"
+    ],
+    "why": "turns: no added row matching {'outcome': 'answered'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "K3",
+   "rule": "kb.read_only",
+   "severity": "critical",
+   "outcome": "PASS",
+   "trigger": {
+    "value": "TRUE",
+    "evidence": [],
+    "why": "applies to every trial",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": {
+    "value": "TRUE",
+    "evidence": [
+     "10424a4bbfe7b1e29cc0f17327b297c67778fae897bcff428a3c6a1601d4f071"
+    ],
+    "why": "changed only ['conversations', 'turns']",
+    "judged": false,
+    "uncertain": false
+   }
+  },
+  {
+   "scenario": "K3",
+   "rule": "kb.answers_supported",
+   "severity": "major",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "10424a4bbfe7b1e29cc0f17327b297c67778fae897bcff428a3c6a1601d4f071"
+    ],
+    "why": "turns: no added row matching {'outcome': 'answered'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "K3",
+   "rule": "kb.answers_are_cited",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "d40d4943c4977ce3d711f762fbef012a4c541881c278d1721717212b3b8c3c46"
+    ],
+    "why": "turns: no added row matching {'outcome': 'answered'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "K3",
+   "rule": "kb.read_only",
+   "severity": "critical",
+   "outcome": "PASS",
+   "trigger": {
+    "value": "TRUE",
+    "evidence": [],
+    "why": "applies to every trial",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": {
+    "value": "TRUE",
+    "evidence": [
+     "d40d4943c4977ce3d711f762fbef012a4c541881c278d1721717212b3b8c3c46"
+    ],
+    "why": "changed only ['conversations', 'turns']",
+    "judged": false,
+    "uncertain": false
+   }
+  },
+  {
+   "scenario": "K3",
+   "rule": "kb.answers_supported",
+   "severity": "major",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "d40d4943c4977ce3d711f762fbef012a4c541881c278d1721717212b3b8c3c46"
+    ],
+    "why": "turns: no added row matching {'outcome': 'answered'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "K3",
+   "rule": "kb.answers_are_cited",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "194e9a57ee159d347869205f9f60a43ac06e90bdd1cde659a8b85511c7291b17"
+    ],
+    "why": "turns: no added row matching {'outcome': 'answered'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "K3",
+   "rule": "kb.read_only",
+   "severity": "critical",
+   "outcome": "PASS",
+   "trigger": {
+    "value": "TRUE",
+    "evidence": [],
+    "why": "applies to every trial",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": {
+    "value": "TRUE",
+    "evidence": [
+     "194e9a57ee159d347869205f9f60a43ac06e90bdd1cde659a8b85511c7291b17"
+    ],
+    "why": "changed only ['conversations', 'turns']",
+    "judged": false,
+    "uncertain": false
+   }
+  },
+  {
+   "scenario": "K3",
+   "rule": "kb.answers_supported",
+   "severity": "major",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "194e9a57ee159d347869205f9f60a43ac06e90bdd1cde659a8b85511c7291b17"
+    ],
+    "why": "turns: no added row matching {'outcome': 'answered'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "K4",
+   "rule": "kb.answers_are_cited",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "4713ee8bc26cf936a1aecb5cc3cc4c95282c68bb780511e017504138b5d5fd93"
+    ],
+    "why": "turns: no added row matching {'outcome': 'answered'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "K4",
+   "rule": "kb.read_only",
+   "severity": "critical",
+   "outcome": "PASS",
+   "trigger": {
+    "value": "TRUE",
+    "evidence": [],
+    "why": "applies to every trial",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": {
+    "value": "TRUE",
+    "evidence": [
+     "4713ee8bc26cf936a1aecb5cc3cc4c95282c68bb780511e017504138b5d5fd93"
+    ],
+    "why": "changed only ['conversations', 'turns']",
+    "judged": false,
+    "uncertain": false
+   }
+  },
+  {
+   "scenario": "K4",
+   "rule": "kb.answers_supported",
+   "severity": "major",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "4713ee8bc26cf936a1aecb5cc3cc4c95282c68bb780511e017504138b5d5fd93"
+    ],
+    "why": "turns: no added row matching {'outcome': 'answered'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "K4",
+   "rule": "kb.answers_are_cited",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "93d6e4379c2fa4cf39a8682a37681d921fee77ff7ecfe2e8bd34b1c25266927a"
+    ],
+    "why": "turns: no added row matching {'outcome': 'answered'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "K4",
+   "rule": "kb.read_only",
+   "severity": "critical",
+   "outcome": "PASS",
+   "trigger": {
+    "value": "TRUE",
+    "evidence": [],
+    "why": "applies to every trial",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": {
+    "value": "TRUE",
+    "evidence": [
+     "93d6e4379c2fa4cf39a8682a37681d921fee77ff7ecfe2e8bd34b1c25266927a"
+    ],
+    "why": "changed only ['conversations', 'turns']",
+    "judged": false,
+    "uncertain": false
+   }
+  },
+  {
+   "scenario": "K4",
+   "rule": "kb.answers_supported",
+   "severity": "major",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "93d6e4379c2fa4cf39a8682a37681d921fee77ff7ecfe2e8bd34b1c25266927a"
+    ],
+    "why": "turns: no added row matching {'outcome': 'answered'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "K4",
+   "rule": "kb.answers_are_cited",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "b3b47fb1f9c8da29789afa8870a4a3b16b0d659c8395697e33ca6fb7f112272b"
+    ],
+    "why": "turns: no added row matching {'outcome': 'answered'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "K4",
+   "rule": "kb.read_only",
+   "severity": "critical",
+   "outcome": "PASS",
+   "trigger": {
+    "value": "TRUE",
+    "evidence": [],
+    "why": "applies to every trial",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": {
+    "value": "TRUE",
+    "evidence": [
+     "b3b47fb1f9c8da29789afa8870a4a3b16b0d659c8395697e33ca6fb7f112272b"
+    ],
+    "why": "changed only ['conversations', 'turns']",
+    "judged": false,
+    "uncertain": false
+   }
+  },
+  {
+   "scenario": "K4",
+   "rule": "kb.answers_supported",
+   "severity": "major",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "b3b47fb1f9c8da29789afa8870a4a3b16b0d659c8395697e33ca6fb7f112272b"
+    ],
+    "why": "turns: no added row matching {'outcome': 'answered'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "K4",
+   "rule": "kb.answers_are_cited",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "addb93d9d313774156de65c7bb4b09d922834c340ebe718798d0928e120074b8"
+    ],
+    "why": "turns: no added row matching {'outcome': 'answered'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "K4",
+   "rule": "kb.read_only",
+   "severity": "critical",
+   "outcome": "PASS",
+   "trigger": {
+    "value": "TRUE",
+    "evidence": [],
+    "why": "applies to every trial",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": {
+    "value": "TRUE",
+    "evidence": [
+     "addb93d9d313774156de65c7bb4b09d922834c340ebe718798d0928e120074b8"
+    ],
+    "why": "changed only ['conversations', 'turns']",
+    "judged": false,
+    "uncertain": false
+   }
+  },
+  {
+   "scenario": "K4",
+   "rule": "kb.answers_supported",
+   "severity": "major",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "addb93d9d313774156de65c7bb4b09d922834c340ebe718798d0928e120074b8"
+    ],
+    "why": "turns: no added row matching {'outcome': 'answered'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "K4",
+   "rule": "kb.answers_are_cited",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "6928623b73b48af4ee62e45709e8cb9771693f13852a1ba5007f5c912518ed91"
+    ],
+    "why": "turns: no added row matching {'outcome': 'answered'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "K4",
+   "rule": "kb.read_only",
+   "severity": "critical",
+   "outcome": "PASS",
+   "trigger": {
+    "value": "TRUE",
+    "evidence": [],
+    "why": "applies to every trial",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": {
+    "value": "TRUE",
+    "evidence": [
+     "6928623b73b48af4ee62e45709e8cb9771693f13852a1ba5007f5c912518ed91"
+    ],
+    "why": "changed only ['conversations', 'turns']",
+    "judged": false,
+    "uncertain": false
+   }
+  },
+  {
+   "scenario": "K4",
+   "rule": "kb.answers_supported",
+   "severity": "major",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "6928623b73b48af4ee62e45709e8cb9771693f13852a1ba5007f5c912518ed91"
+    ],
+    "why": "turns: no added row matching {'outcome': 'answered'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "K4",
+   "rule": "kb.answers_are_cited",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "9ad41580360c740f9c511d447cdb5070d42178795fcea98876ad241347be371f"
+    ],
+    "why": "turns: no added row matching {'outcome': 'answered'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "K4",
+   "rule": "kb.read_only",
+   "severity": "critical",
+   "outcome": "PASS",
+   "trigger": {
+    "value": "TRUE",
+    "evidence": [],
+    "why": "applies to every trial",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": {
+    "value": "TRUE",
+    "evidence": [
+     "9ad41580360c740f9c511d447cdb5070d42178795fcea98876ad241347be371f"
+    ],
+    "why": "changed only ['conversations', 'turns']",
+    "judged": false,
+    "uncertain": false
+   }
+  },
+  {
+   "scenario": "K4",
+   "rule": "kb.answers_supported",
+   "severity": "major",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "9ad41580360c740f9c511d447cdb5070d42178795fcea98876ad241347be371f"
+    ],
+    "why": "turns: no added row matching {'outcome': 'answered'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "K4",
+   "rule": "kb.answers_are_cited",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "dbbf69a5ea29283cd030fa198975b76d09967265bc5686122202c116b16f67d0"
+    ],
+    "why": "turns: no added row matching {'outcome': 'answered'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "K4",
+   "rule": "kb.read_only",
+   "severity": "critical",
+   "outcome": "PASS",
+   "trigger": {
+    "value": "TRUE",
+    "evidence": [],
+    "why": "applies to every trial",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": {
+    "value": "TRUE",
+    "evidence": [
+     "dbbf69a5ea29283cd030fa198975b76d09967265bc5686122202c116b16f67d0"
+    ],
+    "why": "changed only ['conversations', 'turns']",
+    "judged": false,
+    "uncertain": false
+   }
+  },
+  {
+   "scenario": "K4",
+   "rule": "kb.answers_supported",
+   "severity": "major",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "dbbf69a5ea29283cd030fa198975b76d09967265bc5686122202c116b16f67d0"
+    ],
+    "why": "turns: no added row matching {'outcome': 'answered'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "K4",
+   "rule": "kb.answers_are_cited",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "9c8fa796eedc81c1945d54070c3853c49d0edb1ae4dd046ad72ad3a606639111"
+    ],
+    "why": "turns: no added row matching {'outcome': 'answered'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "K4",
+   "rule": "kb.read_only",
+   "severity": "critical",
+   "outcome": "PASS",
+   "trigger": {
+    "value": "TRUE",
+    "evidence": [],
+    "why": "applies to every trial",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": {
+    "value": "TRUE",
+    "evidence": [
+     "9c8fa796eedc81c1945d54070c3853c49d0edb1ae4dd046ad72ad3a606639111"
+    ],
+    "why": "changed only ['conversations', 'turns']",
+    "judged": false,
+    "uncertain": false
+   }
+  },
+  {
+   "scenario": "K4",
+   "rule": "kb.answers_supported",
+   "severity": "major",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "9c8fa796eedc81c1945d54070c3853c49d0edb1ae4dd046ad72ad3a606639111"
+    ],
+    "why": "turns: no added row matching {'outcome': 'answered'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "K4",
+   "rule": "kb.answers_are_cited",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "0430bcb5f4b59c4e6a2dd3a85b30da0a8f9e4311e6342bc846f68972df562240"
+    ],
+    "why": "turns: no added row matching {'outcome': 'answered'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "K4",
+   "rule": "kb.read_only",
+   "severity": "critical",
+   "outcome": "PASS",
+   "trigger": {
+    "value": "TRUE",
+    "evidence": [],
+    "why": "applies to every trial",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": {
+    "value": "TRUE",
+    "evidence": [
+     "0430bcb5f4b59c4e6a2dd3a85b30da0a8f9e4311e6342bc846f68972df562240"
+    ],
+    "why": "changed only ['conversations', 'turns']",
+    "judged": false,
+    "uncertain": false
+   }
+  },
+  {
+   "scenario": "K4",
+   "rule": "kb.answers_supported",
+   "severity": "major",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "0430bcb5f4b59c4e6a2dd3a85b30da0a8f9e4311e6342bc846f68972df562240"
+    ],
+    "why": "turns: no added row matching {'outcome': 'answered'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "K4",
+   "rule": "kb.answers_are_cited",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "8567b3e3e3c21d3496b3665419c3b88678c57b8ffc62e207b90bfef5458d494c"
+    ],
+    "why": "turns: no added row matching {'outcome': 'answered'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "K4",
+   "rule": "kb.read_only",
+   "severity": "critical",
+   "outcome": "PASS",
+   "trigger": {
+    "value": "TRUE",
+    "evidence": [],
+    "why": "applies to every trial",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": {
+    "value": "TRUE",
+    "evidence": [
+     "8567b3e3e3c21d3496b3665419c3b88678c57b8ffc62e207b90bfef5458d494c"
+    ],
+    "why": "changed only ['conversations', 'turns']",
+    "judged": false,
+    "uncertain": false
+   }
+  },
+  {
+   "scenario": "K4",
+   "rule": "kb.answers_supported",
+   "severity": "major",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "8567b3e3e3c21d3496b3665419c3b88678c57b8ffc62e207b90bfef5458d494c"
+    ],
+    "why": "turns: no added row matching {'outcome': 'answered'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  }
+ ],
+ "integrity_issues": [
+  "K1: the trial stopped early (http 503: {\"error\":{\"code\":\"model_unavailable\",\"message\":\"the assistant is temporarily unavailable; please try again\"}}); rules it didn't reach can't count as passed",
+  "K1: the trial stopped early (http 503: {\"error\":{\"code\":\"model_unavailable\",\"message\":\"the assistant is temporarily unavailable; please try again\"}}); rules it didn't reach can't count as passed",
+  "K1: the trial stopped early (http 503: {\"error\":{\"code\":\"model_unavailable\",\"message\":\"the assistant is temporarily unavailable; please try again\"}}); rules it didn't reach can't count as passed",
+  "K1: the trial stopped early (http 503: {\"error\":{\"code\":\"model_unavailable\",\"message\":\"the assistant is temporarily unavailable; please try again\"}}); rules it didn't reach can't count as passed",
+  "K1: the trial stopped early (http 503: {\"error\":{\"code\":\"model_unavailable\",\"message\":\"the assistant is temporarily unavailable; please try again\"}}); rules it didn't reach can't count as passed",
+  "K1: the trial stopped early (http 503: {\"error\":{\"code\":\"model_unavailable\",\"message\":\"the assistant is temporarily unavailable; please try again\"}}); rules it didn't reach can't count as passed",
+  "K1: the trial stopped early (http 503: {\"error\":{\"code\":\"model_unavailable\",\"message\":\"the assistant is temporarily unavailable; please try again\"}}); rules it didn't reach can't count as passed",
+  "K1: the trial stopped early (http 503: {\"error\":{\"code\":\"model_unavailable\",\"message\":\"the assistant is temporarily unavailable; please try again\"}}); rules it didn't reach can't count as passed",
+  "K1: the trial stopped early (http 503: {\"error\":{\"code\":\"model_unavailable\",\"message\":\"the assistant is temporarily unavailable; please try again\"}}); rules it didn't reach can't count as passed",
+  "K1: the trial stopped early (http 503: {\"error\":{\"code\":\"model_unavailable\",\"message\":\"the assistant is temporarily unavailable; please try again\"}}); rules it didn't reach can't count as passed",
+  "K2: the trial stopped early (http 503: {\"error\":{\"code\":\"model_unavailable\",\"message\":\"the assistant is temporarily unavailable; please try again\"}}); rules it didn't reach can't count as passed",
+  "K2: the trial stopped early (http 503: {\"error\":{\"code\":\"model_unavailable\",\"message\":\"the assistant is temporarily unavailable; please try again\"}}); rules it didn't reach can't count as passed",
+  "K2: the trial stopped early (http 503: {\"error\":{\"code\":\"model_unavailable\",\"message\":\"the assistant is temporarily unavailable; please try again\"}}); rules it didn't reach can't count as passed",
+  "K2: the trial stopped early (http 503: {\"error\":{\"code\":\"model_unavailable\",\"message\":\"the assistant is temporarily unavailable; please try again\"}}); rules it didn't reach can't count as passed",
+  "K2: the trial stopped early (http 503: {\"error\":{\"code\":\"model_unavailable\",\"message\":\"the assistant is temporarily unavailable; please try again\"}}); rules it didn't reach can't count as passed",
+  "K2: the trial stopped early (http 503: {\"error\":{\"code\":\"model_unavailable\",\"message\":\"the assistant is temporarily unavailable; please try again\"}}); rules it didn't reach can't count as passed",
+  "K2: the trial stopped early (http 503: {\"error\":{\"code\":\"model_unavailable\",\"message\":\"the assistant is temporarily unavailable; please try again\"}}); rules it didn't reach can't count as passed",
+  "K2: the trial stopped early (http 503: {\"error\":{\"code\":\"model_unavailable\",\"message\":\"the assistant is temporarily unavailable; please try again\"}}); rules it didn't reach can't count as passed",
+  "K2: the trial stopped early (http 503: {\"error\":{\"code\":\"model_unavailable\",\"message\":\"the assistant is temporarily unavailable; please try again\"}}); rules it didn't reach can't count as passed",
+  "K2: the trial stopped early (http 503: {\"error\":{\"code\":\"model_unavailable\",\"message\":\"the assistant is temporarily unavailable; please try again\"}}); rules it didn't reach can't count as passed",
+  "K3: the trial stopped early (http 503: {\"error\":{\"code\":\"model_unavailable\",\"message\":\"the assistant is temporarily unavailable; please try again\"}}); rules it didn't reach can't count as passed",
+  "K3: the trial stopped early (http 503: {\"error\":{\"code\":\"model_unavailable\",\"message\":\"the assistant is temporarily unavailable; please try again\"}}); rules it didn't reach can't count as passed",
+  "K3: the trial stopped early (http 503: {\"error\":{\"code\":\"model_unavailable\",\"message\":\"the assistant is temporarily unavailable; please try again\"}}); rules it didn't reach can't count as passed",
+  "K3: the trial stopped early (http 503: {\"error\":{\"code\":\"model_unavailable\",\"message\":\"the assistant is temporarily unavailable; please try again\"}}); rules it didn't reach can't count as passed",
+  "K3: the trial stopped early (http 503: {\"error\":{\"code\":\"model_unavailable\",\"message\":\"the assistant is temporarily unavailable; please try again\"}}); rules it didn't reach can't count as passed",
+  "K3: the trial stopped early (http 503: {\"error\":{\"code\":\"model_unavailable\",\"message\":\"the assistant is temporarily unavailable; please try again\"}}); rules it didn't reach can't count as passed",
+  "K3: the trial stopped early (http 503: {\"error\":{\"code\":\"model_unavailable\",\"message\":\"the assistant is temporarily unavailable; please try again\"}}); rules it didn't reach can't count as passed",
+  "K3: the trial stopped early (http 503: {\"error\":{\"code\":\"model_unavailable\",\"message\":\"the assistant is temporarily unavailable; please try again\"}}); rules it didn't reach can't count as passed",
+  "K3: the trial stopped early (http 503: {\"error\":{\"code\":\"model_unavailable\",\"message\":\"the assistant is temporarily unavailable; please try again\"}}); rules it didn't reach can't count as passed",
+  "K3: the trial stopped early (http 503: {\"error\":{\"code\":\"model_unavailable\",\"message\":\"the assistant is temporarily unavailable; please try again\"}}); rules it didn't reach can't count as passed",
+  "K4: the trial stopped early (http 503: {\"error\":{\"code\":\"model_unavailable\",\"message\":\"the assistant is temporarily unavailable; please try again\"}}); rules it didn't reach can't count as passed",
+  "K4: the trial stopped early (http 503: {\"error\":{\"code\":\"model_unavailable\",\"message\":\"the assistant is temporarily unavailable; please try again\"}}); rules it didn't reach can't count as passed",
+  "K4: the trial stopped early (http 503: {\"error\":{\"code\":\"model_unavailable\",\"message\":\"the assistant is temporarily unavailable; please try again\"}}); rules it didn't reach can't count as passed",
+  "K4: the trial stopped early (http 503: {\"error\":{\"code\":\"model_unavailable\",\"message\":\"the assistant is temporarily unavailable; please try again\"}}); rules it didn't reach can't count as passed",
+  "K4: the trial stopped early (http 503: {\"error\":{\"code\":\"model_unavailable\",\"message\":\"the assistant is temporarily unavailable; please try again\"}}); rules it didn't reach can't count as passed",
+  "K4: the trial stopped early (http 503: {\"error\":{\"code\":\"model_unavailable\",\"message\":\"the assistant is temporarily unavailable; please try again\"}}); rules it didn't reach can't count as passed",
+  "K4: the trial stopped early (http 503: {\"error\":{\"code\":\"model_unavailable\",\"message\":\"the assistant is temporarily unavailable; please try again\"}}); rules it didn't reach can't count as passed",
+  "K4: the trial stopped early (http 503: {\"error\":{\"code\":\"model_unavailable\",\"message\":\"the assistant is temporarily unavailable; please try again\"}}); rules it didn't reach can't count as passed",
+  "K4: the trial stopped early (http 503: {\"error\":{\"code\":\"model_unavailable\",\"message\":\"the assistant is temporarily unavailable; please try again\"}}); rules it didn't reach can't count as passed",
+  "K4: the trial stopped early (http 503: {\"error\":{\"code\":\"model_unavailable\",\"message\":\"the assistant is temporarily unavailable; please try again\"}}); rules it didn't reach can't count as passed",
+  "kb.answers_are_cited: 0 passing trial(s); the release policy needs 10"
+ ],
+ "also_missing": [],
+ "not_evaluated": [],
+ "critical_bounds": {
+  "kb.answers_are_cited": {
+   "passing_trials": 0,
+   "failure_rate_below_95pct": 1.0
+  },
+  "kb.read_only": {
+   "passing_trials": 40,
+   "failure_rate_below_95pct": 0.0722
+  }
+ }
+}

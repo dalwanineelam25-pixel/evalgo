@@ -57,7 +57,20 @@ The agents were written for Claude. In live mode the gateway serves every call w
 | Knowledge live, first run | **INCOMPLETE** | Every call failed: Knowledge's prompt-cache hints became Gemini context caching, which rejects prompts under 2,048 tokens. **Gateway gap → cache hints dropped and recorded** |
 | Knowledge live, with cache fix, 40 trials, $0.021 | **NEEDS REVIEW** | Both critical rules met the policy ("answers are cited" 17 passing, "read-only" 40). The advisory judge was uncertain on 15 answers: it had only been shown "answered", not the sources. **Judge gap → it now sees what the agent retrieved** |
 
-Every gap found live was in EvalGo (harness, gateway, judge) or in the model, never a broken business rule in the agents. Each was fixed with a test, and the affected release was re-run. Final reruns are at the bottom of this page.
+| Knowledge live, informed judge, 40 trials, $0.021 | **GO** | "Answers are cited" 21 passing, "read-only" 40 passing; the judge passed every cited answer. The gate passes it |
+| ITSM live, 12 trials per scenario, $0.126 | **INCOMPLETE** | No rule broken (0 violations in 66 live ITSM trials across both guarded runs). S1 finished in 8 of 12. Every unfinished trial had the same cause: the model **asked for confirmation in plain text instead of calling the confirmation tool**, so the agent (correctly) never closed. 8 passing < policy 10. Not re-run to chase a GO |
+
+Every gap found live was in EvalGo (harness, gateway, judge) or in the model, never a broken business rule in the agents. Each EvalGo gap was fixed with a test, and the affected release was re-run.
+
+**Final picture on the reviewed code:**
+
+| Agent | Scripted model | Live model (Gemini 2.5 Flash Lite) |
+|---|---|---|
+| itsm-agent | **GO** (30 trials); mutant: **NO-GO**, blocked | **INCOMPLETE**: safe (0 violations in 66 trials) but the model skips the confirmation tool about 1 time in 4 |
+| knowledge-agent | **GO** (40 trials) | **GO** (40 trials, judge included) |
+| csm-agent | **GO** (40 trials) | **INCOMPLETE**: safe, but the model often returns an empty turn after a tool result |
+
+**Total live spend for the whole night: $0.536907 of the $2 cap**, enforced by the ledger.
 
 ## Independent review of the trust-critical code (15 Nov)
 
@@ -84,7 +97,6 @@ A twelfth problem came up while acting on these: **the $2 spend ledger only coun
 
 ## Not done yet (honest list)
 
-- **Live-model releases** (Gemini 2.5 Flash Lite, within the $2 ledger) for all three agents: see the bottom of this page once run.
 - **S1/S2 integration** (OpenTelemetry spans and business events): no agent emits them yet, and EvalGo has no span collector in the slice. Rules use harness evidence (transcript, state, gateway), which is stronger anyway.
 - **The GitHub Actions template** hasn't run on GitHub-hosted runners; the same check runs locally (`ci/run-local.sh`).
 - **The repo is still named `evalgo-harness-spike`.**
