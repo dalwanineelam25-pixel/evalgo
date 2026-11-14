@@ -45,7 +45,7 @@ class ITSMDriver:
             out = subprocess.run(cmd, input=json.dumps(body) if body is not None else "",
                                  capture_output=True, text=True, timeout=self.step_timeout + 15)
         except subprocess.TimeoutExpired:
-            raise sandbox.StepTimeout(f"agent step exceeded {self.step_timeout}s")
+            raise sandbox.StepTimeout(f"agent step exceeded {self.step_timeout}s") from None
         result = json.loads(out.stdout or '{"status": 0, "body": "no output"}')
         return result["status"], result["body"]
 

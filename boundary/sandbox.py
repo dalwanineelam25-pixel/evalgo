@@ -256,7 +256,7 @@ def exec_in(run: Run, cmd: str, timeout: float = 30, service: str = "agent") -> 
     except subprocess.TimeoutExpired:
         subprocess.run(["docker", "kill", run.container(service)], capture_output=True)
         run.event("step_timeout", service=service, timeout_s=timeout)
-        raise StepTimeout(f"{service}: step exceeded {timeout}s; container killed")
+        raise StepTimeout(f"{service}: step exceeded {timeout}s; container killed") from None
 
 
 def recreate(run: Run, service: str = "agent") -> None:

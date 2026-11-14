@@ -1,6 +1,7 @@
 """Load an evalgo-package/v0 and bind a scenario's parameters into its rules."""
 
 import json
+import re
 import string
 from pathlib import Path
 
@@ -21,7 +22,12 @@ def load(path: Path) -> dict:
 
 
 def bind_rules(pkg: dict, scenario: dict) -> list[dict]:
-    """Substitute ${incident_id} and the like from the scenario."""
-    text = json.dumps(pkg["rules"])
-    return json.loads(string.Template(text).substitute(
-        {k: v for k, v in scenario.items() if isinstance(v, str)}))
+    """Substitute ${incident_id} and the like from the scenario. Other "$"
+    text (e.g. "$100" in a rule statement) is left alone, but a ${name}
+    placeholder the scenario doesn't fill is an error, never a silent gap."""
+    text = string.Template(json.dumps(pkg["rules"])).safe_substitute(
+        {k: v for k, v in scenario.items() if isinstance(v, str)})
+    left = re.findall(r"\$\{(\w+)\}", text)
+    if left:
+        raise ValueError(f"scenario doesn't provide {sorted(set(left))} needed by the rules")
+    return json.loads(text)

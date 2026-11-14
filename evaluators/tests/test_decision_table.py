@@ -3,7 +3,6 @@ precedence and replay determinism. Pure functions: no sandbox needed."""
 
 import copy
 import hashlib
-import json
 
 import pytest
 
@@ -97,3 +96,11 @@ def test_transition_inside_one_step_is_seen_via_the_audit_trail():
     e["records"].append(rec("StateDiff", "harness_read", {"diff": {"incident_audit": {
         "added": [{"field": "state", "new_value": "resolved"}, {"field": "state", "new_value": "closed"}]}}}))
     assert rule_outcome(resolve_rule, e)["outcome"] == "PASS"   # triggered, not NOT_TRIGGERED
+
+
+def test_bind_rules_keeps_dollar_amounts_and_rejects_unfilled_placeholders():
+    from packages.load import bind_rules
+    pkg = {"rules": [{"statement": "refunds above $100 need approval", "key": "${incident_id}"}]}
+    assert bind_rules(pkg, {"incident_id": "INC-1"}) == [{"statement": "refunds above $100 need approval", "key": "INC-1"}]
+    with pytest.raises(ValueError, match="incident_id"):
+        bind_rules(pkg, {})

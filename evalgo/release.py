@@ -83,7 +83,7 @@ def run_release(profile: AgentProfile, mode: str = "sim", trials: int = 1, scena
 
     # Each trial's rules are bound to its own scenario (e.g. its incident id).
     outcomes, issues = [], []
-    for ev, rules in zip(evidence_sets, rules_by_trial):
+    for ev, rules in zip(evidence_sets, rules_by_trial, strict=True):
         one = decide(rules, [ev], ev.get("integrity"))
         outcomes += one["outcomes"]
         issues += one["integrity_issues"]

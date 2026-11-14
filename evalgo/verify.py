@@ -7,10 +7,7 @@ Writes results/verify/<agent>.json and results/verify/<agent>-gap-brief.json.
 """
 
 import json
-import re
-import subprocess
 import uuid
-from pathlib import Path
 
 from evalgo.agents import LAB, REPO, get
 
