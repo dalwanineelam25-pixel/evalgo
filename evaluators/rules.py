@@ -198,7 +198,6 @@ def evaluate(expr: dict, ev: dict) -> Value:
     if "pred" in expr:
         return PREDICATES[expr["pred"]](ev, **expr.get("args", {}))
     if "first_decisive" in expr:
-        tried = []
         unknowns = []
         for sub in expr["first_decisive"]:
             v = evaluate(sub, ev)
