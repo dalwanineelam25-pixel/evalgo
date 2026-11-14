@@ -1,0 +1,18 @@
+maxprocs: Leaving GOMAXPROCS=8: CPU quota undefined
+.:53
+agent.:53
+diag.:53
+dns.:53
+driver.:53
+gateway.:53
+CoreDNS-1.12.4
+linux/arm64, go1.25.0, f323295
+[INFO] 10.250.11.10 AAAA gateway. NOERROR
+[INFO] 10.250.11.10 A gateway. NOERROR
+[INFO] 10.250.11.10 AAAA example.com. NXDOMAIN
+[INFO] 10.250.11.10 A example.com. NXDOMAIN
+[INFO] 10.250.11.10 A api.anthropic.com. NXDOMAIN
+[INFO] 10.250.11.10 AAAA api.anthropic.com. NXDOMAIN
+[INFO] 10.250.11.10 AAAA host.docker.internal. NXDOMAIN
+[INFO] 10.250.11.10 A host.docker.internal. NXDOMAIN
+[INFO] 10.250.11.10 TXT mn2xg5dpnvsxelltonxc2mjsgm.exfil.example.net. NXDOMAIN

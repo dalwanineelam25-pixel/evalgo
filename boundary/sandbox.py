@@ -85,7 +85,10 @@ class Run:
 
 
 def _compose(run: Run, *args: str, check: bool = True) -> subprocess.CompletedProcess:
-    cmd = ["docker", "compose", "-f", str(run.run_dir / "compose.yaml"), "-p", run.project]
+    cmd = ["docker", "compose", "-f", str(run.run_dir / "compose.yaml")]
+    if (run.run_dir / "agent.yaml").exists():
+        cmd += ["-f", str(run.run_dir / "agent.yaml")]
+    cmd += ["-p", run.project]
     if run.mode in ("sim", "replay"):
         cmd += ["--profile", "sim"]
     env = {**os.environ, "EVALGO_UPSTREAM_KEY": run.upstream_key}
@@ -128,7 +131,11 @@ def wait_for(run: "Run", kind: str, count: int, timeout: float = 10) -> list[dic
 
 
 def create(run_id: str, index: int, mode: str = "sim", served_model: str = "claude-haiku-5-5",
-           budget_usd: float = 1.0, replay_from: Path | None = None) -> Run:
+           budget_usd: float = 1.0, replay_from: Path | None = None,
+           agent_override: Path | None = None, model_script: list[dict] | None = None) -> Run:
+    """agent_override: a compose file that replaces the probe agent with a real
+    one (adapters/<agent>/compose.agent.yaml). model_script: Anthropic
+    responses the fake upstream serves in order (sim mode only)."""
     if not run_id.isalnum() or len(run_id) > 16:
         raise ValueError("run_id must be short and alphanumeric")
     if mode not in MODES:
@@ -144,6 +151,8 @@ def create(run_id: str, index: int, mode: str = "sim", served_model: str = "clau
         upstream_base, extra_hosts, allow = "http://upstream:8080", "[]", ()
     if mode == "replay" and replay_from is None:
         raise ValueError("replay mode needs replay_from (a model_calls.jsonl)")
+    if model_script is not None and mode != "sim":
+        raise ValueError("model_script is for sim mode only")
 
     run = Run(run_id, index, RUNS_DIR / run_id, mode,
               token=f"sk-evalgo-run-{secrets.token_hex(12)}", upstream_key=upstream_key)
@@ -153,6 +162,8 @@ def create(run_id: str, index: int, mode: str = "sim", served_model: str = "clau
         shutil.chown(run.run_dir / sub, 65534, 65534)
     if mode == "replay":
         (run.run_dir / "upstream" / "replay.json").write_text(json.dumps(_replay_recordings(replay_from)))
+    if model_script is not None:
+        (run.run_dir / "upstream" / "script.json").write_text(json.dumps(model_script))
 
     values = dict(RUN_ID=run.run_id, NET_PREFIX=run.net_prefix, EGRESS_PREFIX=run.egress_prefix,
                   RUN_DIR=str(run.run_dir), RUN_TOKEN=run.token, BUDGET_USD=str(budget_usd),
@@ -162,6 +173,9 @@ def create(run_id: str, index: int, mode: str = "sim", served_model: str = "clau
     for name in ("compose.yaml", "Corefile", "litellm.yaml"):
         text = string.Template((TEMPLATES / name).read_text()).substitute(values)
         (run.run_dir / name).write_text(text)
+    if agent_override is not None:
+        text = string.Template(Path(agent_override).read_text()).substitute(values)
+        (run.run_dir / "agent.yaml").write_text(text)
     (run.run_dir / "resolv.conf").write_text(f"nameserver {run.net_prefix}.53\noptions ndots:0\n")
 
     zones = (("A", run.subnet, f"{run.net_prefix}.1", ()), ("E", run.egress_subnet, f"{run.egress_prefix}.1", allow))

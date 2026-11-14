@@ -6,16 +6,20 @@ the API key header, never the key itself) and answers:
 
   - replay mode: the recorded response for the same request, or a 599 error
     when there is none (replay never invents an answer)
+  - script mode: the next response from script.json, in order; a 599 error
+    once the script is used up (a scripted model never improvises)
   - otherwise:   a fixed text reply
 """
 
 import hashlib
 import json
 import os
+import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 DATA = Path(os.environ.get("SIM_DATA", "/data"))
+SCRIPT_LOCK = threading.Lock()
 
 
 def request_key(body: dict) -> str:
@@ -67,6 +71,17 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(599, {"type": "error", "error": {
                     "type": "replay_miss", "message": "no recording for this request"}})
             return self._send(200, hit)
+        script_file = DATA / "script.json"
+        if script_file.exists():
+            with SCRIPT_LOCK:
+                served = int((DATA / "script_pos").read_text()) if (DATA / "script_pos").exists() else 0
+                script = json.loads(script_file.read_text())
+                if served >= len(script):
+                    return self._send(599, {"type": "error", "error": {
+                        "type": "script_exhausted", "message": f"script has {len(script)} turns"}})
+                (DATA / "script_pos").write_text(str(served + 1))
+            reply = dict(script[served], model=body.get("model"))
+            return self._send(200, reply)
         return self._send(200, canned(body))
 
     def log_message(self, *args):

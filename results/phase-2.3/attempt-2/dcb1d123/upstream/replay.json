@@ -1,0 +1,1 @@
+{"c4c00542cb9bcc79b62ae5fbd24dfafb8783cb3e606efb5373bd60f70927ca08": {"id": "msg_sim_0001", "type": "message", "role": "assistant", "model": "claude-haiku-5-5", "content": [{"type": "tool_use", "id": "toolu_sim_0001", "name": "search_kb", "input": {"query": "simulated"}}], "stop_reason": "tool_use", "stop_sequence": null, "usage": {"input_tokens": 1000, "output_tokens": 100}}}

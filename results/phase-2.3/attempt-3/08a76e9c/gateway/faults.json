@@ -1,0 +1,1 @@
+{"rules": [{"type": "http_500", "count": 1}, {"type": "timeout", "count": 1, "seconds": 3}, {"type": "malformed_tool_call", "count": 1}]}

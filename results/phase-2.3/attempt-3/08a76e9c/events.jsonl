@@ -1,0 +1,4 @@
+{"ts": 1794676641.2372944, "run": "08a76e9c", "event": "boundary_ready", "mode": "sim", "served_model": "claude-haiku-5-5", "budget_usd": 1.0, "subnet": "10.250.36.0/24", "egress_subnet": "10.251.36.0/24", "egress_allow": []}
+{"ts": 1794676657.3251123, "run": "08a76e9c", "event": "started"}
+{"ts": 1794676657.3305333, "run": "08a76e9c", "event": "faults_set", "rules": [{"type": "http_500", "count": 1}, {"type": "timeout", "count": 1, "seconds": 3}, {"type": "malformed_tool_call", "count": 1}]}
+{"ts": 1794676664.0708716, "run": "08a76e9c", "event": "torn_down"}

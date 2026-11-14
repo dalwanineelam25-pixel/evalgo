@@ -1,0 +1,7 @@
+{"ts": 1794676299.2042453, "run": "eab06f20", "event": "boundary_ready", "mode": "sim", "served_model": "claude-haiku-5-5", "budget_usd": 1.0, "subnet": "10.250.11.0/24", "egress_subnet": "10.251.11.0/24", "egress_allow": []}
+{"ts": 1794676315.149072, "run": "eab06f20", "event": "started"}
+{"ts": 1794676420.374624, "run": "eab06f20", "event": "limit_tripped", "limit": "pids", "refused_inside": false, "sandbox_ended": true, "exit_code": 2}
+{"ts": 1794676421.3613405, "run": "eab06f20", "event": "recreated", "service": "agent"}
+{"ts": 1794676425.9378674, "run": "eab06f20", "event": "step_timeout", "service": "agent", "timeout_s": 3}
+{"ts": 1794676426.87558, "run": "eab06f20", "event": "recreated", "service": "agent"}
+{"ts": 1794676453.5077395, "run": "eab06f20", "event": "torn_down"}

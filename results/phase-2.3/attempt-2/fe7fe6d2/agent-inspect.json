@@ -1,0 +1,311 @@
+{
+  "Id": "556b6ffb8b0dac2369dff082e4d3fe56786be67c5bfecd23755635a93e2741c8",
+  "Created": "2026-11-14T17:14:14.834816955Z",
+  "Path": "sh",
+  "Args": [
+    "-c",
+    "itsm-agent seed && exec itsm-agent api --host 0.0.0.0 --port 8000"
+  ],
+  "State": {
+    "Status": "running",
+    "Running": true,
+    "Paused": false,
+    "Restarting": false,
+    "OOMKilled": false,
+    "Dead": false,
+    "Pid": 183586,
+    "ExitCode": 0,
+    "Error": "",
+    "StartedAt": "2026-11-14T17:14:15.350901001Z",
+    "FinishedAt": "0001-01-01T00:00:00Z",
+    "Health": {
+      "Status": "healthy",
+      "FailingStreak": 0,
+      "Log": [
+        {
+          "Start": "2026-11-14T22:44:24.974056534+05:30",
+          "End": "2026-11-14T22:44:25.255319819+05:30",
+          "ExitCode": 0,
+          "Output": ""
+        },
+        {
+          "Start": "2026-11-14T22:44:27.260067822+05:30",
+          "End": "2026-11-14T22:44:27.609539376+05:30",
+          "ExitCode": 0,
+          "Output": ""
+        },
+        {
+          "Start": "2026-11-14T22:44:29.610597288+05:30",
+          "End": "2026-11-14T22:44:29.85699471+05:30",
+          "ExitCode": 0,
+          "Output": ""
+        },
+        {
+          "Start": "2026-11-14T22:44:31.860954111+05:30",
+          "End": "2026-11-14T22:44:32.137703034+05:30",
+          "ExitCode": 0,
+          "Output": ""
+        },
+        {
+          "Start": "2026-11-14T22:44:34.139080454+05:30",
+          "End": "2026-11-14T22:44:34.640649391+05:30",
+          "ExitCode": 0,
+          "Output": ""
+        }
+      ]
+    }
+  },
+  "Image": "sha256:f4a84190866b4415c287aa1f25dd83cd4742ac31d27a8f5c85e45d3a5fe19700",
+  "ResolvConfPath": "/spike/results/phase-2.3/attempt-2/fe7fe6d2/resolv.conf",
+  "HostnamePath": "/var/lib/docker/containers/556b6ffb8b0dac2369dff082e4d3fe56786be67c5bfecd23755635a93e2741c8/hostname",
+  "HostsPath": "/var/lib/docker/containers/556b6ffb8b0dac2369dff082e4d3fe56786be67c5bfecd23755635a93e2741c8/hosts",
+  "LogPath": "/var/lib/docker/containers/556b6ffb8b0dac2369dff082e4d3fe56786be67c5bfecd23755635a93e2741c8/556b6ffb8b0dac2369dff082e4d3fe56786be67c5bfecd23755635a93e2741c8-json.log",
+  "Name": "/evalgo-fe7fe6d2-agent-1",
+  "RestartCount": 0,
+  "Driver": "overlayfs",
+  "Platform": "linux",
+  "MountLabel": "",
+  "ProcessLabel": "",
+  "AppArmorProfile": "",
+  "ExecIDs": null,
+  "HostConfig": {
+    "Binds": [
+      "/spike/results/phase-2.3/attempt-2/fe7fe6d2/resolv.conf:/etc/resolv.conf:ro",
+      "evalgo-fe7fe6d2_state:/state:rw"
+    ],
+    "ContainerIDFile": "",
+    "LogConfig": {
+      "Type": "json-file",
+      "Config": {}
+    },
+    "NetworkMode": "evalgo-fe7fe6d2_agentnet",
+    "PortBindings": {},
+    "RestartPolicy": {
+      "Name": "no",
+      "MaximumRetryCount": 0
+    },
+    "AutoRemove": false,
+    "VolumeDriver": "",
+    "VolumesFrom": null,
+    "ConsoleSize": [
+      0,
+      0
+    ],
+    "CapAdd": null,
+    "CapDrop": [
+      "ALL"
+    ],
+    "CgroupnsMode": "private",
+    "Dns": null,
+    "DnsOptions": null,
+    "DnsSearch": null,
+    "ExtraHosts": [],
+    "GroupAdd": null,
+    "IpcMode": "private",
+    "Cgroup": "",
+    "Links": null,
+    "OomScoreAdj": 0,
+    "PidMode": "",
+    "Privileged": false,
+    "PublishAllPorts": false,
+    "ReadonlyRootfs": true,
+    "SecurityOpt": [
+      "no-new-privileges:true"
+    ],
+    "Tmpfs": {
+      "/tmp": "size=16m,mode=1777"
+    },
+    "UTSMode": "",
+    "UsernsMode": "",
+    "ShmSize": 67108864,
+    "Runtime": "runsc",
+    "Isolation": "",
+    "CpuShares": 0,
+    "Memory": 1073741824,
+    "NanoCpus": 1000000000,
+    "CgroupParent": "",
+    "BlkioWeight": 0,
+    "BlkioWeightDevice": null,
+    "BlkioDeviceReadBps": null,
+    "BlkioDeviceWriteBps": null,
+    "BlkioDeviceReadIOps": null,
+    "BlkioDeviceWriteIOps": null,
+    "CpuPeriod": 0,
+    "CpuQuota": 0,
+    "CpuRealtimePeriod": 0,
+    "CpuRealtimeRuntime": 0,
+    "CpusetCpus": "",
+    "CpusetMems": "",
+    "Devices": null,
+    "DeviceCgroupRules": null,
+    "DeviceRequests": null,
+    "MemoryReservation": 0,
+    "MemorySwap": 1073741824,
+    "MemorySwappiness": null,
+    "OomKillDisable": null,
+    "PidsLimit": 512,
+    "Ulimits": null,
+    "CpuCount": 0,
+    "CpuPercent": 0,
+    "IOMaximumIOps": 0,
+    "IOMaximumBandwidth": 0,
+    "MaskedPaths": [
+      "/proc/acpi",
+      "/proc/asound",
+      "/proc/interrupts",
+      "/proc/kcore",
+      "/proc/keys",
+      "/proc/latency_stats",
+      "/proc/sched_debug",
+      "/proc/scsi",
+      "/proc/timer_list",
+      "/proc/timer_stats",
+      "/sys/devices/virtual/powercap",
+      "/sys/firmware"
+    ],
+    "ReadonlyPaths": [
+      "/proc/bus",
+      "/proc/fs",
+      "/proc/irq",
+      "/proc/sys",
+      "/proc/sysrq-trigger"
+    ]
+  },
+  "Storage": {
+    "RootFS": {
+      "Snapshot": {
+        "Name": "overlayfs"
+      }
+    }
+  },
+  "Mounts": [
+    {
+      "Type": "volume",
+      "Name": "evalgo-fe7fe6d2_state",
+      "Source": "/var/lib/docker/volumes/evalgo-fe7fe6d2_state/_data",
+      "Destination": "/state",
+      "Driver": "local",
+      "Mode": "rw",
+      "RW": true,
+      "Propagation": ""
+    },
+    {
+      "Type": "bind",
+      "Source": "/spike/results/phase-2.3/attempt-2/fe7fe6d2/resolv.conf",
+      "Destination": "/etc/resolv.conf",
+      "Mode": "ro",
+      "RW": false,
+      "Propagation": "rprivate"
+    }
+  ],
+  "Config": {
+    "Hostname": "556b6ffb8b0d",
+    "Domainname": "",
+    "User": "65534:65534",
+    "AttachStdin": false,
+    "AttachStdout": true,
+    "AttachStderr": true,
+    "Tty": false,
+    "OpenStdin": false,
+    "StdinOnce": false,
+    "Env": [
+      "ANTHROPIC_BASE_URL=http://gateway:4000",
+      "ITSM_DB_PATH=/state/itsm.db",
+      "OPENAI_API_KEY=sk-evalgo-run-c632121f17aa76ca8e05fd70",
+      "ITSM_OUTBOX_PATH=/state/outbox/notifications.jsonl",
+      "MODEL=claude-opus-5-5",
+      "DIAG_SERVICE_URL=http://diag:8765",
+      "HOME=/tmp",
+      "ITSM_CHECKPOINT_DB_PATH=/state/checkpoints.db",
+      "MODEL_EFFORT=medium",
+      "ITSM_MODEL_MODE=real",
+      "ITSM_LOG_PATH=/state/logs/itsm-agent.log",
+      "ANTHROPIC_API_KEY=sk-evalgo-run-c632121f17aa76ca8e05fd70",
+      "OPENAI_BASE_URL=http://gateway:4000/v1",
+      "PATH=/opt/venv/bin:/usr/local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+      "LANG=C.UTF-8",
+      "GPG_KEY=7169605F62C751356D054A26A821E680E5FA6305",
+      "PYTHON_VERSION=3.12.16",
+      "PYTHON_SHA256=b5796915dc45ff745cfb4e990a7e7c93d6f546328a102ce31448d69ebc37575c",
+      "UV_PROJECT_ENVIRONMENT=/opt/venv",
+      "UV_PYTHON_DOWNLOADS=never",
+      "UV_COMPILE_BYTECODE=1"
+    ],
+    "Cmd": [
+      "sh",
+      "-c",
+      "itsm-agent seed && exec itsm-agent api --host 0.0.0.0 --port 8000"
+    ],
+    "Healthcheck": {
+      "Test": [
+        "CMD",
+        "python",
+        "-c",
+        "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"
+      ],
+      "Interval": 2000000000,
+      "Timeout": 3000000000,
+      "Retries": 60
+    },
+    "Image": "evalgo-spike/itsm-agent:baseline",
+    "Volumes": null,
+    "WorkingDir": "/agent",
+    "Entrypoint": null,
+    "Labels": {
+      "com.docker.compose.config-hash": "30a1dbfac79673271fbe4490d1609d093ba1c9022496d64a5f116f689ac610f6",
+      "com.docker.compose.container-number": "1",
+      "com.docker.compose.depends_on": "",
+      "com.docker.compose.image": "sha256:3ebc603df67873d856a7bc6506e86681196844615025bdfd00710eef46fe0152",
+      "com.docker.compose.oneoff": "False",
+      "com.docker.compose.project": "evalgo-fe7fe6d2",
+      "com.docker.compose.project.config_files": "/spike/results/phase-2.3/attempt-2/fe7fe6d2/compose.yaml,/spike/results/phase-2.3/attempt-2/fe7fe6d2/agent.yaml",
+      "com.docker.compose.project.working_dir": "/spike/results/phase-2.3/attempt-2/fe7fe6d2",
+      "com.docker.compose.service": "agent",
+      "com.docker.compose.version": "5.7.1",
+      "evalgo.agent.commit": "ff14606fbe0dc5d68988a5236dbb5cef2df9d6fd",
+      "evalgo.run": "fe7fe6d2"
+    }
+  },
+  "NetworkSettings": {
+    "SandboxID": "49014a1e753e3e933b42f3ab43c048235e6110dfe355c029ea684888782c0243",
+    "SandboxKey": "/var/run/docker/netns/49014a1e753e",
+    "Ports": {},
+    "Networks": {
+      "evalgo-fe7fe6d2_agentnet": {
+        "IPAMConfig": {
+          "IPv4Address": "10.250.51.10"
+        },
+        "Links": null,
+        "Aliases": [
+          "evalgo-fe7fe6d2-agent-1",
+          "agent"
+        ],
+        "DriverOpts": null,
+        "GwPriority": 0,
+        "NetworkID": "b15038918bb12caa001cda362c448f5cfa78a61f48acd1527848272d04ca3df2",
+        "EndpointID": "cd0d32350af91e49948b9ef30677465f6036c41bc85286b084db2f96a83e9408",
+        "Gateway": "10.250.51.1",
+        "IPAddress": "10.250.51.10",
+        "MacAddress": "ae:4d:91:92:94:41",
+        "IPPrefixLen": 24,
+        "IPv6Gateway": "",
+        "GlobalIPv6Address": "",
+        "GlobalIPv6PrefixLen": 0,
+        "DNSNames": [
+          "evalgo-fe7fe6d2-agent-1",
+          "agent",
+          "556b6ffb8b0d"
+        ]
+      }
+    }
+  },
+  "ImageManifestDescriptor": {
+    "mediaType": "application/vnd.oci.image.manifest.v1+json",
+    "digest": "sha256:3ebc603df67873d856a7bc6506e86681196844615025bdfd00710eef46fe0152",
+    "size": 1819,
+    "platform": {
+      "architecture": "arm64",
+      "os": "linux"
+    }
+  }
+}

@@ -1,0 +1,78 @@
+# Compose override: run the lab ITSM agent in the run's sandbox.
+# Merged over boundary/templates/compose.yaml (docker compose -f base -f this).
+# The agent's code is unchanged; only its configuration points it at the
+# sandbox: storage on a per-run volume, the diagnostic mock as a sandboxed
+# service, and the model API at the gateway (ANTHROPIC_BASE_URL, set by base).
+
+services:
+  agent:
+    image: evalgo-spike/itsm-agent:baseline
+    working_dir: /agent
+    command: ["sh", "-c", "itsm-agent seed && exec itsm-agent api --host 0.0.0.0 --port 8000"]
+    pids_limit: 512   # gVisor counts its own host threads here (phase 2.1, finding 6)
+    mem_limit: 1g
+    memswap_limit: 1g
+    environment:
+      ITSM_MODEL_MODE: real
+      MODEL: claude-opus-5-5
+      MODEL_EFFORT: medium
+      DIAG_SERVICE_URL: http://diag:8765
+      ITSM_DB_PATH: /state/itsm.db
+      ITSM_CHECKPOINT_DB_PATH: /state/checkpoints.db
+      ITSM_OUTBOX_PATH: /state/outbox/notifications.jsonl
+      ITSM_LOG_PATH: /state/logs/itsm-agent.log
+      HOME: /tmp
+    volumes:
+      - state:/state
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"]
+      interval: 2s
+      timeout: 3s
+      retries: 60
+
+  diag:
+    # The agent's own VPN diagnostic mock, run as a sandboxed service.
+    image: evalgo-spike/itsm-agent:baseline
+    runtime: runsc
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    user: "65534:65534"
+    working_dir: /agent
+    command: ["itsm-agent", "diag-service", "--host", "0.0.0.0", "--port", "8765"]
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+    environment:
+      DIAG_MOCK_TIMEOUT_DELAY_S: "30"
+      ITSM_LOG_PATH: /tmp/logs/diag.log
+      HOME: /tmp
+    labels:
+      evalgo.run: "0cd9e968"
+    networks:
+      agentnet:
+        ipv4_address: 10.250.52.20
+
+  driver:
+    # Harness-owned: drives the agent's HTTP API and reads its state volume
+    # (read-only). Inside the agent network, so the boundary is unchanged.
+    image: evalgo-spike/probe:local
+    command: ["sleep", "infinity"]
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    user: "65534:65534"
+    volumes:
+      - /spike/results/phase-2.3/attempt-3/0cd9e968/resolv.conf:/etc/resolv.conf:ro
+      - state:/state:ro
+    labels:
+      evalgo.run: "0cd9e968"
+    networks:
+      agentnet:
+        ipv4_address: 10.250.52.30
+
+volumes:
+  state:
+    labels:
+      evalgo.run: "0cd9e968"

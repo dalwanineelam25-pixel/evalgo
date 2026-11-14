@@ -1,0 +1,3 @@
+{"ts": 1794675805.8020499, "run": "a6fbedf4", "event": "boundary_ready", "mode": "replay", "served_model": "claude-haiku-5-5", "budget_usd": 1.0, "subnet": "10.250.38.0/24", "egress_subnet": "10.251.38.0/24", "egress_allow": []}
+{"ts": 1794675824.5062397, "run": "a6fbedf4", "event": "started"}
+{"ts": 1794675830.6551173, "run": "a6fbedf4", "event": "torn_down"}

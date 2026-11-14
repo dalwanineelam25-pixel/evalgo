@@ -1,0 +1,22 @@
+# Rendered per run. Never forwards. Logs every query (the DNS evidence log).
+# CoreDNS sends each query to the most specific zone, so harness names get
+# their own block and everything else falls to "." which answers NXDOMAIN.
+# (Inside one block plugins run in CoreDNS's built-in order, not file order,
+# which is why "hosts" and a catch-all "template" can't share a block.)
+gateway dns agent diag driver {
+    log . "{remote} {type} {name} {rcode}"
+    hosts {
+        10.250.13.2 gateway
+        10.250.13.53 dns
+        10.250.13.10 agent
+        10.250.13.20 diag
+        10.250.13.30 driver
+        ttl 5
+    }
+}
+. {
+    log . "{remote} {type} {name} {rcode}"
+    template ANY ANY {
+        rcode NXDOMAIN
+    }
+}

@@ -1,0 +1,2 @@
+{"ts": 1794676172.5401545, "kind": "request", "call_id": "4ae83c63-1ca6-4de8-888a-669e3cdfcf10", "body": {"model": "gpt-4o", "max_tokens": 256, "messages": [{"role": "user", "content": "hello"}]}}
+{"ts": 1794676172.5456612, "kind": "error", "call_id": "4ae83c63-1ca6-4de8-888a-669e3cdfcf10", "requested_model": "gpt-4o", "error": "400: {'error': 'anthropic_messages: Invalid model name passed in model=gpt-4o. Call `/v1/models` to view available models for your key.'}"}

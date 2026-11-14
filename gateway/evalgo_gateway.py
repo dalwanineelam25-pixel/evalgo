@@ -101,7 +101,10 @@ class EvalGoGateway(CustomLogger):
         self.faults = Faults(EVIDENCE / "faults.json")
 
     async def async_pre_call_hook(self, user_api_key_dict, cache, data, call_type):
-        body = (data.get("proxy_server_request") or {}).get("body")  # never the headers: they hold keys
+        # The agent's body only: never the headers (they hold keys), and minus
+        # the field LiteLLM adds to the same object before this hook runs.
+        body = dict((data.get("proxy_server_request") or {}).get("body") or {})
+        body.pop("litellm_metadata", None)
         _append("model_calls.jsonl", {"ts": time.time(), "kind": "request",
                                       "call_id": data.get("litellm_call_id"), "body": body})
         if self.budget.exhausted():

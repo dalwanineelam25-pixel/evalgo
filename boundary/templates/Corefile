@@ -3,11 +3,14 @@
 # their own block and everything else falls to "." which answers NXDOMAIN.
 # (Inside one block plugins run in CoreDNS's built-in order, not file order,
 # which is why "hosts" and a catch-all "template" can't share a block.)
-gateway dns {
+gateway dns agent diag driver {
     log . "{remote} {type} {name} {rcode}"
     hosts {
         ${NET_PREFIX}.2 gateway
         ${NET_PREFIX}.53 dns
+        ${NET_PREFIX}.10 agent
+        ${NET_PREFIX}.20 diag
+        ${NET_PREFIX}.30 driver
         ttl 5
     }
 }
