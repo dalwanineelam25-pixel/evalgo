@@ -1,51 +1,99 @@
-# evalgo-harness-spike
+# EvalGo
 
-Spike 003 for [EvalGo](../evalgo): can EvalGo safely run an AI agent it didn't build, check what the agent actually changed, and return a release decision that CI enforces?
+**A release gate for AI agents.** EvalGo runs an agent it didn't build inside a sandbox, checks what the agent actually changed, and returns a release decision: **GO**, **NO-GO**, **INCOMPLETE** or **NEEDS REVIEW**. The decision is signed and bound to the exact agent build, and CI enforces it: only a validly signed, current GO for that build passes.
 
-The plan is decision 003 v2 plus the TPM review in the EvalGo repo. It's built in gated phases (see EvalGo's `BUILD_PLAN.md`, Step 2). Spike-quality code, but the safety parts have tests and fail closed.
+> Status: **vertical slice** (14 Nov 2026). Three lab agents go end to end: ITSM in Python/LangGraph, Knowledge in JavaScript (read-only), and CSM in TypeScript. More agents come next. This repo started as Spike 003 and is now the product codebase; it will be renamed `evalgo`. Plan and decisions: `../evalgo/BUILD_PLAN.md`.
 
-## Status
+## How it fits together
 
-| Phase | Status | Evidence |
+```text
+ isolated Linux VM (untrusted side)                          host (trusted side)
+ ┌──────────────────────────────────────────────┐            ┌──────────────────────────────┐
+ │ per trial, a fresh sandbox:                  │  signed    │ evalgo check (CI gate)       │
+ │  agent (gVisor) ─ driver ─ fakes             │  results/  │ evalgo ingest → Postgres     │
+ │  CoreDNS (logs)   gateway (only model key,   │ ─────────▶ │ web app: Agents · Inbox ·    │
+ │  VM firewall      budget, faults, replay)    │            │          Library             │
+ │  (logs + drops every escape)                 │            └──────────────────────────────┘
+ │ evalgo run · verify · discover               │
+ └──────────────────────────────────────────────┘
+```
+
+- **The boundary:** gVisor sandboxes on an isolated OrbStack VM, with no Mac file sharing and no host network. A VM firewall logs and drops every packet leaving a run. CoreDNS logs every lookup. 14 escape tests prove it ([results/phase-2.1](results/phase-2.1/README.md)).
+- **The gateway** (LiteLLM, pinned and signature-checked) holds the only model key, enforces a hard budget, injects faults and replays recorded calls ([results/phase-2.2](results/phase-2.2/README.md)). Live runs use Gemini 2.5 Flash Lite, with a $2 total spend ledger (the owner's rule).
+- **Evaluation:** packages (`evalgo-package/v0`) hold rules as data. Rules are three-valued: TRUE, FALSE or UNKNOWN. A proven violation is **NO-GO** even if other evidence is missing; missing evidence is **INCOMPLETE**, never a silent pass. A GO needs 10 passing trials per critical rule.
+- **Signed results:** an in-toto Statement signed with cosign. Its subject is the agent image digest and it expires after 14 days. `evalgo check` passes only a valid, current GO for this exact build (an 11-case fail-closed matrix, `tests/test_check_matrix.py`).
+
+## Commands
+
+| Command | Where | What it does |
 |---|---|---|
-| 2.1 Isolation boundary | **Gate met**: 16/16 escape tests, 5 runs in a row | [results/phase-2.1](results/phase-2.1/README.md) |
-| 2.2 Gateway | **Gate met against a fake upstream**: 25/25 tests, 3 runs in a row; live calls wait on the API key | [results/phase-2.2](results/phase-2.2/README.md) |
-| 2.3 Driving the agent | **Gate met**: the unchanged lab ITSM agent runs S1 and S3 in the sandbox in real-model mode via a scripted upstream; 27/27, 3 runs | [results/phase-2.3](results/phase-2.3/README.md) |
-| 2.4 Evaluation | in progress: rules, decision table and package v0 written; 13 unit tests pass | — |
+| `evalgo run <agent> [--mode sim\|live] [--trials N]` | VM | Runs the agent's scenarios in fresh sandboxes, decides, signs the result |
+| `evalgo verify <agent>` | VM | Integration Spec S1–S8 report from a smoke run, plus a gap brief for the `/evalgo.integrate` skill |
+| `evalgo discover <agent>` | VM | The live model drafts an evaluation package from the agent's code and docs (DRAFT; confirm rules in the Inbox) |
+| `evalgo check <release> --candidate sha256:…` | host / CI | The release gate: exit 0 only for a signed, current GO for this build |
+| `evalgo ingest` | host | Loads signed results into Postgres, re-verifying every signature |
+| `evalgo serve` | host | The web app |
 
-## Setup (once)
+Agents onboarded: `itsm-agent`, `knowledge-agent`, `csm-agent` (see `evalgo/agents.py`). Onboarding an agent takes:
+- an adapter folder: image build from a baseline tag, a Compose override, and a driver;
+- a package;
+- scenarios.
 
-Everything runs inside an OrbStack *isolated* Linux machine. It has no Mac file sharing and no host network access, and only this repo and the agent lab are mounted:
+None of these touch the agent's code.
 
-```bash
-orb create --isolated --isolate-network \
-  --mount "$PWD":/spike --mount "$PWD/../evalgo-agent-lab":/lab \
-  ubuntu:noble evalgo-spike
-```
+## Install and run
 
-Then install Docker, gVisor `runsc`, tcpdump and pytest, and build the probe image. All of it comes from official apt repositories:
+1. **Host app and store:**
 
-```bash
-orb -m evalgo-spike -u root sh /spike/setup-vm.sh
-```
+   ```bash
+   docker compose -f deploy/compose.yaml up -d --build      # Postgres + web app on http://127.0.0.1:8080
+   ```
 
-## Run the boundary tests
+2. **Harness VM** (once). It's an isolated machine with only this repo and the agent lab mounted:
 
-```bash
-./run-boundary-tests.sh -v
-```
+   ```bash
+   orb create --isolated --isolate-network --mount "$PWD":/spike --mount "$PWD/../evalgo-agent-lab":/lab ubuntu:noble evalgo-spike
+   orb -m evalgo-spike -u root sh /spike/setup-vm.sh
+   ```
+
+   Signing key: generate it once inside the VM with cosign `generate-key-pair` into `/etc/evalgo/`. The public key goes in `keys/evalgo.pub`.
+
+   Live model key: put it in `/etc/evalgo/gemini.key`, root-only. It never enters a sandbox.
+
+3. **Evaluate an agent:**
+
+   ```bash
+   orb -m evalgo-spike -u root sh -c 'cd /spike && sh adapters/itsm_langgraph/build.sh'
+   orb -m evalgo-spike -u root env PYTHONPATH=/spike sh -c 'cd /spike && /opt/evalgo-venv/bin/python -m evalgo.cli run itsm-agent --trials 10'
+   docker compose -f deploy/compose.yaml exec app python -m evalgo.cli ingest
+   ci/run-local.sh results/releases/itsm-agent/<release-id>     # the CI gate, recorded in the app
+   ```
+
+## Tests
+
+| Suite | Where | Command |
+|---|---|---|
+| Boundary N1–N14, gateway G1–G11 | VM | `./run-boundary-tests.sh` |
+| ITSM trials, live verdicts S1/S3/S5/S6 | VM | `orb … pytest runner/tests` |
+| Decision table, replay determinism | VM or host | `pytest evaluators/tests` |
+| CI gate fail-closed matrix, store and web app | host | `uv run pytest tests` |
 
 ## Layout
 
 ```text
-boundary/   compose, CoreDNS and gateway templates, VM firewall rules, sandbox lifecycle, tests N1–N14 and G1–G9
-gateway/    EvalGo hooks for the LiteLLM gateway (budget, faults, evidence); fake upstream for tests and replay
-adapters/   one folder per agent: image build from a baseline tag, compose override, driver, script converter
-contract/   the agent-driver contract (start/step)
-probes/     state probes (SQLite) and the snapshot diff
-runner/     scripted trials and their evidence bundles
-experiments/ one-off probes behind design choices
-results/    evidence and write-up per phase
+evalgo/      CLI, release runner, signing, verify, discover, store, web app
+boundary/    sandbox lifecycle, VM firewall, compose/CoreDNS/gateway templates, escape tests
+gateway/     EvalGo hooks for LiteLLM (budget, faults, evidence); fake upstream for tests and replay
+adapters/    one folder per agent: image build from a baseline tag, compose override, driver
+packages/    evaluation packages (evalgo-package/v0) and scenarios
+evidence/    evidence records (typed, content-addressed, with completeness facts)
+evaluators/  three-valued rules and the sufficiency report
+gate/        release decision precedence
+probes/      state probes (SQLite) and diffs
+skills/      /evalgo.integrate: applies a gap brief in the agent's own repo
+ci/          GitHub Actions template and a local gate run
+deploy/      Docker Compose and Dockerfile for the app
+results/     evidence and write-ups per phase, signed releases, verify reports
 ```
 
 ## License

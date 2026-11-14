@@ -44,6 +44,7 @@ def main(argv=None) -> int:
 
     s = sub.add_parser("serve")
     s.add_argument("--port", type=int, default=8080)
+    s.add_argument("--host", default="127.0.0.1")
 
     sub.add_parser("ingest")
 
@@ -79,7 +80,7 @@ def main(argv=None) -> int:
     if args.cmd == "serve":
         import uvicorn
         from evalgo.web.app import app
-        uvicorn.run(app, host="127.0.0.1", port=args.port)
+        uvicorn.run(app, host=args.host, port=args.port)
         return 0
     if args.cmd == "ingest":
         from evalgo.store import ingest_all

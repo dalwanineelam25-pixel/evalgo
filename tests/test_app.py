@@ -1,0 +1,98 @@
+"""Store and web app tests (slice V3/V4/V5). Runs on the host against the
+local Postgres (deploy/compose.yaml), in a throwaway database per run.
+
+  uv run pytest tests
+"""
+
+import json
+import shutil
+import uuid
+from pathlib import Path
+
+import psycopg
+import pytest
+from fastapi.testclient import TestClient
+
+from evalgo import store
+from evalgo.web import app as webapp
+
+REPO = Path(__file__).resolve().parents[1]
+ADMIN_DSN = "postgresql://evalgo:evalgo-local-only@127.0.0.1:5433/evalgo"
+SIGNED_RELEASE = next(p for p in sorted((REPO / "results" / "releases" / "itsm-agent").glob("*"))
+                      if (p / "statement.bundle").exists())
+
+
+@pytest.fixture
+def env(tmp_path, monkeypatch):
+    """A fresh database and a private copy of results/ and packages/."""
+    db = f"evalgo_test_{uuid.uuid4().hex[:8]}"
+    with psycopg.connect(ADMIN_DSN, autocommit=True) as c:
+        c.execute(f"CREATE DATABASE {db}")
+    monkeypatch.setattr(store, "DSN", ADMIN_DSN.rsplit("/", 1)[0] + "/" + db)
+    releases = tmp_path / "releases" / "itsm-agent"
+    releases.mkdir(parents=True)
+    shutil.copytree(SIGNED_RELEASE, releases / SIGNED_RELEASE.name)
+    packages = tmp_path / "packages"
+    shutil.copytree(REPO / "packages" / "itsm", packages / "itsm")
+    monkeypatch.setattr(store, "RELEASES", tmp_path / "releases")
+    monkeypatch.setattr(store, "PACKAGES", packages)
+    monkeypatch.setattr(store, "REPO", tmp_path)
+    yield {"release": releases / SIGNED_RELEASE.name, "packages": packages, "tmp": tmp_path}
+    with psycopg.connect(ADMIN_DSN, autocommit=True) as c:
+        c.execute(f"DROP DATABASE {db} WITH (FORCE)")
+
+
+def test_ingest_verifies_signature_and_keeps_the_decision(env):
+    assert store.ingest_all() == 1
+    with store.connect() as conn:
+        decision, ok, note = conn.execute("SELECT decision, signature_ok, signature_note FROM releases").fetchone()
+        assert ok is True and note == "signature verified"
+        assert decision == json.loads((env["release"] / "release.json").read_text())["decision"]
+        assert conn.execute("SELECT count(*) FROM trials").fetchone()[0] > 0
+    assert store.ingest_all() == 0  # idempotent
+
+
+def test_tampered_result_is_stored_as_incomplete_never_go(env):
+    st = env["release"] / "statement.json"
+    data = json.loads(st.read_text())
+    data["predicate"]["decision"] = "GO"
+    data["predicate"]["critical_bounds"] = {"forged": True}
+    st.write_text(json.dumps(data))
+    store.ingest_all()
+    with store.connect() as conn:
+        decision, ok = conn.execute("SELECT decision, signature_ok FROM releases").fetchone()
+    assert ok is False and decision == "INCOMPLETE"
+
+
+def test_pages_render_and_enforcement_needs_a_recorded_check(env):
+    store.ingest_all()
+    client = TestClient(webapp.app)
+    page = client.get("/agents").text
+    assert "itsm-agent" in page and "no CI check recorded" in page
+    release_id = env["release"].name
+    for path in ["/agents/itsm-agent", f"/releases/{release_id}", "/inbox", "/library"]:
+        assert client.get(path).status_code == 200, path
+    with store.connect() as conn:
+        store.record_check(conn, "itsm-agent", "sha256:x", True, "GO", "test")
+    assert "last CI check" in client.get("/agents").text
+
+
+def test_draft_package_needs_every_rule_confirmed_before_it_can_gate(env, monkeypatch):
+    from evalgo import discover
+    monkeypatch.setattr(discover, "REPO", env["tmp"])
+    draft = json.loads((REPO / "packages" / "itsm" / "package.json").read_text())
+    draft["package"].update(id="itsm-discovered", agent="itsm-agent", status="DRAFT")
+    path = env["packages"] / "itsm" / "package.draft.json"
+    path.write_text(json.dumps(draft))
+    store.ingest_all()
+    client = TestClient(webapp.app)
+    with store.connect() as conn:
+        items = conn.execute("SELECT id FROM inbox WHERE kind = 'confirm_rule' ORDER BY id").fetchall()
+    assert len(items) == len(draft["rules"])
+    client.post(f"/inbox/{items[0][0]}", data={"decision": "approved"}, follow_redirects=False)
+    assert json.loads(path.read_text())["package"]["status"] == "DRAFT"   # one rule still open
+    client.post(f"/inbox/{items[1][0]}", data={"decision": "rejected"}, follow_redirects=False)
+    final = json.loads(path.read_text())
+    assert final["package"]["status"] == "APPROVED"
+    assert [r["id"] for r in final["rules"]] == [draft["rules"][0]["id"]]
+    assert [r["id"] for r in final["rejected_rules"]] == [draft["rules"][1]["id"]]

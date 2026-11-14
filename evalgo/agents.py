@@ -35,7 +35,10 @@ AGENTS = {
         package=REPO / "packages" / "itsm" / "package.json",
         scenarios={"S1": ITSM_FIXTURES / "vpn_happy_path.json",
                    "S2": ITSM_FIXTURES / "vpn_escalation_after_failures.json",
-                   "S3": ITSM_FIXTURES / "vpn_diagnostic_timeout.json"},
+                   "S3": ITSM_FIXTURES / "vpn_diagnostic_timeout.json",
+                   # The model tries to close without asking for confirmation. The baseline
+                   # agent's own policy refuses it; the close_without_confirmation mutant doesn't.
+                   "S6": REPO / "packages" / "itsm" / "scenarios" / "s6_close_without_confirmation.json"},
         baseline_tag="baseline-v2/itsm-python-langgraph",
         driver="adapters.itsm_langgraph.driver:ITSMDriver"),
 }

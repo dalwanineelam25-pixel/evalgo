@@ -17,7 +17,10 @@
   {% endfor %}
   {% if gate.also_missing %}<p class="small muted">Also missing evidence (reported, doesn't change a NO-GO): {{ gate.also_missing|join('; ') }}</p>{% endif %}
   {% endif %}
-  {% if gate.integrity_issues %}<h2>Why</h2>{% for i in gate.integrity_issues %}<div class="step error small">{{ i }}</div>{% endfor %}{% endif %}
+  {% if gate.integrity_issues %}
+    {% if decision == 'NO_GO' %}<p class="small muted">Also: {{ gate.integrity_issues|join('; ') }}</p>
+    {% else %}{% if not problems %}<h2>Why</h2>{% endif %}{% for i in gate.integrity_issues %}<div class="step error small">{{ i }}</div>{% endfor %}{% endif %}
+  {% endif %}
   <p class="small muted">Signature: {% if sig_ok %}<span class="yes">verified</span>{% else %}<span class="no">{{ sig_note }}</span>{% endif %}
    · model: {{ rel.served_model }}{% if rel.mode == 'live' %} (live){% endif %}
    · {% if rel.mode == 'live' %}spent ${{ rel.spent_usd }}{% else %}no spend (scripted model){% endif %}

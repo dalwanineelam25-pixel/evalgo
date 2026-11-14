@@ -16,5 +16,18 @@ services:
       test: ["CMD-SHELL", "pg_isready -U evalgo"]
       interval: 2s
       retries: 30
+  app:
+    build: {context: .., dockerfile: deploy/Dockerfile}
+    environment:
+      EVALGO_DB: postgresql://evalgo:evalgo-local-only@db:5432/evalgo
+      HOME: /tmp
+    volumes:
+      # Signed results and packages come from the shared repo folder; the
+      # Inbox writes rule decisions back into packages/.
+      - ../results:/app/results
+      - ../packages:/app/packages
+    ports: ["127.0.0.1:8080:8080"]
+    depends_on:
+      db: {condition: service_healthy}
 volumes:
   evalgo-db: {}
