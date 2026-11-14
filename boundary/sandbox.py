@@ -132,10 +132,12 @@ def wait_for(run: "Run", kind: str, count: int, timeout: float = 10) -> list[dic
 
 def create(run_id: str, index: int, mode: str = "sim", served_model: str = "claude-haiku-5-5",
            budget_usd: float = 1.0, replay_from: Path | None = None,
-           agent_override: Path | None = None, model_script: list[dict] | None = None) -> Run:
+           agent_override: Path | None = None, model_script: list[dict] | None = None,
+           agent_image: str = "") -> Run:
     """agent_override: a compose file that replaces the probe agent with a real
     one (adapters/<agent>/compose.agent.yaml). model_script: Anthropic
-    responses the fake upstream serves in order (sim mode only)."""
+    responses the fake upstream serves in order (sim mode only). agent_image:
+    the image the override runs (e.g. a mutant build)."""
     if not run_id.isalnum() or len(run_id) > 16:
         raise ValueError("run_id must be short and alphanumeric")
     if mode not in MODES:
@@ -169,7 +171,7 @@ def create(run_id: str, index: int, mode: str = "sim", served_model: str = "clau
                   RUN_DIR=str(run.run_dir), RUN_TOKEN=run.token, BUDGET_USD=str(budget_usd),
                   GATEWAY_EXTRA_HOSTS=extra_hosts, SERVED_MODEL=served_model, UPSTREAM_BASE=upstream_base,
                   GATEWAY_CODE=str(REPO / "gateway" / "evalgo_gateway.py"),
-                  UPSTREAM_CODE=str(REPO / "gateway" / "upstream_sim.py"))
+                  UPSTREAM_CODE=str(REPO / "gateway" / "upstream_sim.py"), AGENT_IMAGE=agent_image)
     for name in ("compose.yaml", "Corefile", "litellm.yaml"):
         text = string.Template((TEMPLATES / name).read_text()).substitute(values)
         (run.run_dir / name).write_text(text)
@@ -192,7 +194,7 @@ def create(run_id: str, index: int, mode: str = "sim", served_model: str = "clau
         _remove_rules(run)
         err = (run.run_dir / "tcpdump.log").read_text()[-300:]
         raise BoundaryError(f"packet capture failed to start; refusing to start: {err}")
-    run.event("boundary_ready", mode=mode, served_model=served_model, budget_usd=budget_usd,
+    run.event("boundary_ready", mode=mode, served_model=served_model, budget_usd=budget_usd, agent_image=agent_image,
               subnet=run.subnet, egress_subnet=run.egress_subnet, egress_allow=[list(a) for a in allow])
 
     try:

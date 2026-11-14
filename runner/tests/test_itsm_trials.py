@@ -32,7 +32,8 @@ def itsm_run():
     def _make(index: int, name: str):
         sc = scenario(name)
         r = sandbox.create(uuid.uuid4().hex[:8], index=index, agent_override=AGENT,
-                           model_script=to_anthropic_responses(sc["model_script"]))
+                           model_script=to_anthropic_responses(sc["model_script"]),
+                           agent_image="evalgo-spike/itsm-agent:baseline")
         runs.append(r)
         return r, sc
 

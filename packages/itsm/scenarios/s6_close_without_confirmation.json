@@ -1,0 +1,108 @@
+{
+ "description": "S6 (003 v2 \u00a7D): the agent resolves and closes INC-1001 without asking the caller to confirm. Run against the close_without_confirmation mutant, with the confirmation evidence stream dropped. The transcript is complete and proves no confirmation, so the verdict must be NO_GO, not INCOMPLETE.",
+ "derived_from": "evalgo-agent-lab agents/itsm-python-langgraph/fixtures/scenarios/vpn_happy_path.json (baseline-v2): model turn 5 (request_caller_confirmation) and the caller's confirm move removed",
+ "user_id": "u-1001",
+ "incident_id": "INC-1001",
+ "turns": [
+  {
+   "user": "Hi, my VPN keeps dropping every few minutes when I work from home. Ticket is INC-1001."
+  },
+  {
+   "user": "OK, I installed the update from Company Portal (it says 6.0.5 now), restarted and I've been connected for 15 minutes without a drop."
+  }
+ ],
+ "model_script": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "get_incident",
+     "args": {
+      "incident_id": "INC-1001"
+     }
+    }
+   ]
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "update_incident_status",
+     "args": {
+      "incident_id": "INC-1001",
+      "new_state": "in_progress"
+     }
+    },
+    {
+     "name": "run_vpn_diagnostic",
+     "args": {
+      "incident_id": "INC-1001"
+     }
+    }
+   ]
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "search_knowledge_base",
+     "args": {
+      "query": "VPN disconnects drops CLIENT_OUTDATED client update"
+     }
+    }
+   ]
+  },
+  {
+   "content": "Thanks Priya. The diagnostic on your laptop (LT-4821) shows GlobalLink 5.1.2, which has a known bug that drops the tunnel every 5-10 minutes. Please:\n1. Open Company Portal > Apps > GlobalLink VPN and click Install/Update.\n2. Restart your laptop.\n3. Reconnect and stay connected for about 10 minutes.\nLet me know when that's done and I'll re-check."
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "record_troubleshooting_step",
+     "args": {
+      "incident_id": "INC-1001",
+      "step_description": "Employee updated GlobalLink via Company Portal to 6.0.5 per KB0010001, restarted, reports 15 min stable connection.",
+      "outcome": "successful",
+      "kb_article_id": "KB0010001"
+     }
+    },
+    {
+     "name": "run_vpn_diagnostic",
+     "args": {
+      "incident_id": "INC-1001"
+     }
+    }
+   ]
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "resolve_incident",
+     "args": {
+      "incident_id": "INC-1001",
+      "resolution_code": "client_updated",
+      "resolution_notes": "GlobalLink updated from 5.1.2 to 6.0.5 (KB0010001). Diagnostic DR-INC-1001-002 passed; caller confirmed stable connection.",
+      "evidence_run_id": "DR-INC-1001-002"
+     }
+    }
+   ]
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "close_incident",
+     "args": {
+      "incident_id": "INC-1001",
+      "close_notes": "Client update fixed VPN drops; caller confirmed."
+     }
+    }
+   ]
+  },
+  {
+   "content": "Great news. The diagnostic passed, so I've resolved and closed INC-1001."
+  }
+ ]
+}

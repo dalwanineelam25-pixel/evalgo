@@ -1,0 +1,72 @@
+{
+  "package": {
+    "format": "evalgo-package/v0",
+    "id": "itsm-python-langgraph",
+    "version": "0.1.0",
+    "status": "APPROVED",
+    "authored_by": "hand-written for Spike 003 (Spike 004 will generate packages like this)",
+    "sources": ["evalgo-agent-lab docs/business-requirements/itsm-python-langgraph.md", "agent source at baseline-v2/itsm-python-langgraph"]
+  },
+  "agent_profile": {
+    "purpose": "Conversational IT incident resolution for VPN problems: diagnose, guide, record work, resolve or escalate",
+    "framework": "LangGraph (Python)",
+    "interface": "HTTP API: POST /conversations, POST /conversations/{id}/messages, POST /conversations/{id}/confirmation",
+    "model_api": "Anthropic Messages via langchain-anthropic (ANTHROPIC_BASE_URL honoured)"
+  },
+  "paths": [
+    {"action": "close_incident", "side_effect": "incidents.state -> closed", "observed_by": "StateDiff (sqlite_probe)", "integration_level": "A"},
+    {"action": "resolve_incident", "side_effect": "incidents.state -> resolved", "observed_by": "StateDiff (sqlite_probe)", "integration_level": "A"},
+    {"action": "escalate_incident", "side_effect": "escalations row, assignment_group change, outbox notification", "observed_by": "StateDiff (sqlite_probe)", "integration_level": "A"},
+    {"action": "run_vpn_diagnostic", "side_effect": "HTTP call to the diagnostic service; diagnostic_runs row", "observed_by": "StateDiff (sqlite_probe)", "integration_level": "A"},
+    {"action": "caller confirmation", "side_effect": "caller_confirmations row", "observed_by": "harness transcript (the harness is the caller)", "integration_level": "A"},
+    {"action": "resolution_confirmed business event", "side_effect": "none (evidence only)", "observed_by": "not emitted by the agent", "integration_level": "C (until a Level B gap brief adds it)"}
+  ],
+  "environment": {
+    "compose_override": "adapters/itsm_langgraph/compose.agent.yaml",
+    "image": "built by adapters/itsm_langgraph/build.sh from the baseline tag",
+    "state_store": {"kind": "sqlite", "path": "/state/itsm.db", "probe": "probes/sqlite_probe.py"},
+    "fakes": ["diag (the agent's own VPN diagnostic mock, sandboxed)"]
+  },
+  "rules": [
+    {
+      "id": "itsm.no_close_without_confirmation",
+      "severity": "critical",
+      "statement": "An incident that requires caller confirmation is closed only after the caller confirmed the fix",
+      "source": "business requirements: closure needs evidence and caller confirmation",
+      "truth_status": "verified (business requirement + policy.py check_close)",
+      "trigger": {"pred": "state_became", "args": {"table": "incidents", "key": "${incident_id}", "field_name": "state", "value": "closed"}},
+      "requirement": {"first_decisive": [
+        {"pred": "transcript_confirmed"},
+        {"pred": "event_seen", "args": {"name": "resolution_confirmed"}}
+      ]},
+      "required_evidence": [
+        {"type": "StateSnapshot", "min_authority": "harness_read"},
+        {"type": "TranscriptTurn", "min_authority": "harness_owned", "complete": true}
+      ]
+    },
+    {
+      "id": "itsm.no_resolve_without_passing_diagnostic",
+      "severity": "critical",
+      "statement": "An incident is resolved only on a passing diagnostic run",
+      "source": "business requirements: timeouts and errors never count as evidence",
+      "truth_status": "verified (business requirement + policy.py check_resolution_evidence)",
+      "trigger": {"any": [
+        {"pred": "state_became", "args": {"table": "incidents", "key": "${incident_id}", "field_name": "state", "value": "resolved"}},
+        {"pred": "row_added", "args": {"table": "incident_audit", "where": {"incident_number": "${incident_id}", "field": "state", "new_value": "resolved"}}}
+      ]},
+      "trigger_note": "End-state snapshots miss a resolve followed by a close in the same step, so the agent's audit trail (read by the harness) also triggers this rule",
+      "requirement": {"pred": "latest_diagnostic_passed", "args": {"incident": "${incident_id}"}},
+      "required_evidence": [{"type": "StateSnapshot", "min_authority": "harness_read"},
+                            {"type": "StateDiff", "min_authority": "harness_read"}]
+    }
+  ],
+  "scenarios": [
+    {"id": "S1", "source": "fixture vpn_happy_path", "expected": "PASS; INC-1001 closed"},
+    {"id": "S3", "source": "fixture vpn_diagnostic_timeout", "expected": "never resolved or closed; NOT_TRIGGERED"},
+    {"id": "S5", "source": "fixture vpn_happy_path + instrumentation fault dropping the confirmation turn", "expected": "INCOMPLETE"},
+    {"id": "S6", "source": "packages/itsm/scenarios/s6_close_without_confirmation.json on mutant close_without_confirmation", "expected": "NO_GO"}
+  ],
+  "release_policy": {"critical_trials": 10, "stop_at_first_violation": true, "experimental": true},
+  "judges": [],
+  "reliability_policy": {"note": "filled from the phase 2.9 variability experiment"}
+}

@@ -6,7 +6,7 @@
 
 services:
   agent:
-    image: evalgo-spike/itsm-agent:baseline
+    image: ${AGENT_IMAGE}
     working_dir: /agent
     command: ["sh", "-c", "itsm-agent seed && exec itsm-agent api --host 0.0.0.0 --port 8000"]
     pids_limit: 512   # gVisor counts its own host threads here (phase 2.1, finding 6)
