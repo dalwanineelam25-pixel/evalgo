@@ -102,8 +102,11 @@ def agents(request: Request):
     with store.connect() as conn:
         rows = []
         for name, title in conn.execute("SELECT name, title FROM agents ORDER BY name").fetchall():
+            # Mutant runs test EvalGo with a deliberately broken build; they are
+            # never an agent's release candidate, so they don't set its decision.
             latest = conn.execute("SELECT release_id, decision, created_at, mode, expires_at, gate_result FROM releases "
-                                  "WHERE agent = %s ORDER BY created_at DESC LIMIT 1", (name,)).fetchone()
+                                  "WHERE agent = %s AND release->>'mutant' IS NULL "
+                                  "ORDER BY created_at DESC LIMIT 1", (name,)).fetchone()
             check = conn.execute("SELECT passed, checked_at, source FROM checks WHERE agent = %s "
                                  "ORDER BY checked_at DESC LIMIT 1", (name,)).fetchone()
             enforced = bool(check and time.time() - check[1] < ENFORCED_WITHIN_S)

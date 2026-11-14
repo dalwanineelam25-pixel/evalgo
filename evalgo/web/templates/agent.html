@@ -24,7 +24,7 @@
   {% for rid, decision, created, mode, rel, sig in releases %}
   <tr>
     <td><a href="/releases/{{ rid }}">{{ badge(decision) }}</a>{% if not sig %}<div class="no small">signature not verified</div>{% endif %}</td>
-    <td><a href="/releases/{{ rid }}">{{ rid }}</a><div class="muted small">{{ rel.image }}{% if rel.mutant %} · mutant <b>{{ rel.mutant }}</b>{% endif %}</div></td>
+    <td><a href="/releases/{{ rid }}">{{ rid }}</a><div class="muted small">{{ rel.image }}{% if rel.mutant %}<div class="small"><span class="tool">test of EvalGo</span> deliberately broken build (<b>{{ rel.mutant }}</b>); not a release candidate</div>{% endif %}</div></td>
     <td>{{ rel.served_model }}</td>
     <td>{{ rel.scenarios|join(', ') }} × {{ rel.trials_per_scenario }}</td>
     <td>{{ ago(created) }}</td>
