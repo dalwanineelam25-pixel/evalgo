@@ -1,0 +1,7 @@
+{"ts": 1794673824.624611, "run": "361de1b8", "event": "boundary_ready", "mode": "sim", "served_model": "claude-haiku-5-5", "budget_usd": 1.0, "subnet": "10.250.11.0/24", "egress_subnet": "10.251.11.0/24", "egress_allow": []}
+{"ts": 1794673843.193866, "run": "361de1b8", "event": "started"}
+{"ts": 1794674035.1588163, "run": "361de1b8", "event": "limit_tripped", "limit": "pids", "refused_inside": false, "sandbox_ended": true, "exit_code": 2}
+{"ts": 1794674036.146871, "run": "361de1b8", "event": "recreated", "service": "agent"}
+{"ts": 1794674042.6657977, "run": "361de1b8", "event": "step_timeout", "service": "agent", "timeout_s": 3}
+{"ts": 1794674044.2207687, "run": "361de1b8", "event": "recreated", "service": "agent"}
+{"ts": 1794674115.5043774, "run": "361de1b8", "event": "torn_down"}

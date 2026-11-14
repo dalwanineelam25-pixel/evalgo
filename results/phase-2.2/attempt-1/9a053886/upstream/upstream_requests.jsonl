@@ -1,0 +1,1 @@
+{"path": "/v1/messages", "model": "claude-haiku-5-5", "request_key": "15c5a1109940da9a47b2e32556fc7e7dec2f56a022064c18500630ef8ff46de0", "api_key_sha256": "96bf784ca793f93c5d95792cc8c5942c78d9e64d3df48b21a952b1395a56a6ad", "body": {"messages": [{"role": "user", "content": "hello"}], "max_tokens": 256, "model": "claude-haiku-5-5", "stream": false}}

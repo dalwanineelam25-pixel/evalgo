@@ -1,0 +1,8 @@
+maxprocs: Leaving GOMAXPROCS=8: CPU quota undefined
+.:53
+dns.:53
+gateway.:53
+CoreDNS-1.12.4
+linux/arm64, go1.25.0, f323295
+[INFO] 10.250.34.10 AAAA gateway. NOERROR
+[INFO] 10.250.34.10 A gateway. NOERROR

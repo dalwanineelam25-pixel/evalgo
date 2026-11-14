@@ -1,0 +1,21 @@
+# Rendered per run. The agent may ask for any current Claude model name;
+# every one is served by claude-haiku-5-5 (decision O11) and the evidence
+# records requested vs served. Unknown model names are refused.
+model_list:
+  - model_name: claude-opus-5-5
+    litellm_params: &served
+      model: anthropic/claude-haiku-5-5
+      api_key: os.environ/ANTHROPIC_API_KEY
+      api_base: http://upstream:8080
+  - model_name: claude-sonnet-5-5
+    litellm_params: *served
+  - model_name: claude-haiku-5-5
+    litellm_params: *served
+
+litellm_settings:
+  callbacks: evalgo_gateway.handler
+  num_retries: 0
+  request_timeout: 120
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY

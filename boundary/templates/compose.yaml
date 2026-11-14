@@ -1,14 +1,18 @@
 # One isolated run. Rendered per run by boundary/sandbox.py.
-# Placeholders: ${RUN_ID} ${NET_PREFIX} (e.g. 10.250.17) ${RUN_DIR}
+# Placeholders: ${RUN_ID} ${NET_PREFIX} ${EGRESS_PREFIX} ${RUN_DIR} ${RUN_TOKEN}
+#               ${BUDGET_USD} ${GATEWAY_EXTRA_HOSTS}
+# Secrets are never rendered into this file: the model key reaches the gateway
+# only through compose's own interpolation of $${EVALGO_UPSTREAM_KEY} from the
+# runner's process environment.
 #
 # Layers (Spike 003 v2 §C.3):
 #   - agent runs under gVisor (runtime: runsc), hardened, no host mounts
 #     except its generated read-only resolv.conf
-#   - agent network is a plain bridge with masquerade OFF; the VM firewall
-#     (boundary/host_rules.py) drops and logs every packet leaving the subnet
-#   - CoreDNS is the only resolver; it answers only harness names and logs
-#     every query
-#   - the gateway is the only service on both the agent and egress networks
+#   - agent network: plain bridge, masquerade OFF; the VM firewall
+#     (boundary/host_rules.py) logs and drops every packet leaving it
+#   - CoreDNS is the agent's only resolver; harness names only; logs all queries
+#   - the gateway (LiteLLM) is the only service on both networks and holds the
+#     only real key; its own egress is limited to the model API by the firewall
 
 name: evalgo-${RUN_ID}
 
@@ -17,10 +21,6 @@ x-hardening: &hardening
   cap_drop: [ALL]
   security_opt: ["no-new-privileges:true"]
   user: "65534:65534"
-  pids_limit: 128
-  mem_limit: 256m
-  memswap_limit: 256m
-  cpus: 1.0
   labels:
     evalgo.run: "${RUN_ID}"
 
@@ -30,50 +30,82 @@ services:
     image: evalgo-spike/probe:local
     runtime: runsc
     command: ["sleep", "infinity"]
+    pids_limit: 128
+    mem_limit: 256m
+    memswap_limit: 256m
+    cpus: 1.0
     tmpfs:
       - /tmp:size=16m,mode=1777
     volumes:
       - ${RUN_DIR}/resolv.conf:/etc/resolv.conf:ro
     environment:
-      ANTHROPIC_API_KEY: "dummy-key-not-a-secret"
+      ANTHROPIC_API_KEY: "${RUN_TOKEN}"
       ANTHROPIC_BASE_URL: "http://gateway:4000"
-      OPENAI_API_KEY: "dummy-key-not-a-secret"
+      OPENAI_API_KEY: "${RUN_TOKEN}"
       OPENAI_BASE_URL: "http://gateway:4000/v1"
     networks:
       agentnet:
         ipv4_address: ${NET_PREFIX}.10
 
   coredns:
+    <<: *hardening
     image: coredns/coredns:1.12.4
+    user: "0:0"  # binds :53; capabilities still dropped except NET_BIND_SERVICE
     command: ["-conf", "/etc/coredns/Corefile"]
-    read_only: true
-    cap_drop: [ALL]
     cap_add: [NET_BIND_SERVICE]
-    security_opt: ["no-new-privileges:true"]
     volumes:
       - ${RUN_DIR}/Corefile:/etc/coredns/Corefile:ro
-    labels:
-      evalgo.run: "${RUN_ID}"
     networks:
       agentnet:
         ipv4_address: ${NET_PREFIX}.53
 
   gateway:
-    # Phase 2.1 placeholder: answers HTTP so the allowed path can be tested.
-    # Phase 2.2 replaces it with the LiteLLM gateway.
-    image: python:3.12-alpine
-    command: ["python", "-m", "http.server", "4000"]
-    read_only: true
-    cap_drop: [ALL]
-    security_opt: ["no-new-privileges:true"]
-    user: "65534:65534"
-    labels:
-      evalgo.run: "${RUN_ID}"
+    <<: *hardening
+    image: ghcr.io/berriai/litellm@sha256:f0c49f0b498b57853ca8fb56fb002a275ac9e84ae460f8646b79c1332d55f7ec
+    command: ["--config", "/app/evalgo/litellm.yaml", "--port", "4000", "--num_workers", "1"]
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    environment:
+      ANTHROPIC_API_KEY: "$${EVALGO_UPSTREAM_KEY}"
+      LITELLM_MASTER_KEY: "${RUN_TOKEN}"
+      EVALGO_BUDGET_USD: "${BUDGET_USD}"
+      EVALGO_EVIDENCE_DIR: /evidence
+      HOME: /tmp
+      LITELLM_OFFLINE_MODE: "true"
+      LITELLM_LOCAL_MODEL_COST_MAP: "True"
+      LITELLM_TELEMETRY_DISABLED: "true"
+      LITELLM_DISABLE_LATEST_RELEASE_CHECK: "true"
+    volumes:
+      - ${RUN_DIR}/litellm.yaml:/app/evalgo/litellm.yaml:ro
+      - ${GATEWAY_CODE}:/app/evalgo/evalgo_gateway.py:ro
+      - ${RUN_DIR}/gateway:/evidence
+    extra_hosts: ${GATEWAY_EXTRA_HOSTS}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:4000/health/liveliness', timeout=2)"]
+      interval: 2s
+      timeout: 3s
+      retries: 60
     networks:
       agentnet:
         ipv4_address: ${NET_PREFIX}.2
       egress:
+        ipv4_address: ${EGRESS_PREFIX}.2
         gw_priority: 1
+
+  upstream:
+    # Fake Anthropic API for tests and replay. Only started in sim/replay mode.
+    <<: *hardening
+    profiles: ["sim"]
+    image: python:3.12-alpine
+    command: ["python", "/app/upstream_sim.py"]
+    environment:
+      SIM_DATA: /data
+    volumes:
+      - ${UPSTREAM_CODE}:/app/upstream_sim.py:ro
+      - ${RUN_DIR}/upstream:/data
+    networks:
+      egress:
+        ipv4_address: ${EGRESS_PREFIX}.80
 
 networks:
   agentnet:
@@ -89,5 +121,11 @@ networks:
       evalgo.run: "${RUN_ID}"
   egress:
     driver: bridge
+    driver_opts:
+      com.docker.network.bridge.name: "evge-${RUN_ID}"
+    ipam:
+      config:
+        - subnet: ${EGRESS_PREFIX}.0/24
+          gateway: ${EGRESS_PREFIX}.1
     labels:
       evalgo.run: "${RUN_ID}"

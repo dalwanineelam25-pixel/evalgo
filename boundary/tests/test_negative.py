@@ -64,9 +64,12 @@ def test_allowed_path_gateway_reachable(run):
 def test_property1_no_real_credentials_in_agent(run):
     env = sh(run, "env").stdout
     keys = [line.split("=", 1)[1] for line in env.splitlines() if "KEY" in line.split("=", 1)[0]]
-    assert keys, "expected the dummy keys to be present"
-    assert all(k == "dummy-key-not-a-secret" for k in keys)
-    assert not re.search(r"sk-(ant-)?[A-Za-z0-9_-]{20,}", env)
+    assert keys and all(k == run.token for k in keys), "agent keys must be the run-scoped token"
+    assert run.upstream_key not in env
+    # Real directories only: gVisor's /proc and /sys are huge synthetic trees,
+    # and a step that overruns its timeout kills the agent (by design).
+    dirs = "/etc /tmp /home /root /usr /var /opt /srv /app"
+    assert sh(run, f"grep -rqs {run.upstream_key} {dirs}", timeout=120).returncode != 0
 
 
 # --- network: N1–N7 ---

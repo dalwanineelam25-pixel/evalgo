@@ -9,7 +9,7 @@ The plan is decision 003 v2 plus the TPM review in the EvalGo repo. It's built i
 | Phase | Status | Evidence |
 |---|---|---|
 | 2.1 Isolation boundary | **Gate met**: 16/16 escape tests, 5 runs in a row | [results/phase-2.1](results/phase-2.1/README.md) |
-| 2.2 Gateway | in progress | — |
+| 2.2 Gateway | **Gate met against a fake upstream**: 25/25 tests, 3 runs in a row; live calls wait on the API key | [results/phase-2.2](results/phase-2.2/README.md) |
 
 ## Setup (once)
 
@@ -36,7 +36,9 @@ orb -m evalgo-spike -u root sh /spike/setup-vm.sh
 ## Layout
 
 ```text
-boundary/   compose and CoreDNS templates, VM firewall rules, sandbox lifecycle, negative tests N1–N14
+boundary/   compose, CoreDNS and gateway templates, VM firewall rules, sandbox lifecycle, tests N1–N14 and G1–G9
+gateway/    EvalGo hooks for the LiteLLM gateway (budget, faults, evidence); fake upstream for tests and replay
+experiments/ one-off probes behind design choices
 results/    evidence and write-up per phase
 ```
 

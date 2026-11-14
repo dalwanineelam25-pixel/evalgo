@@ -1,0 +1,29 @@
+22:02:22.352886 IP 10.250.11.10.16112 > 1.1.1.1.443: Flags [S], seq 3516666454, win 29184, options [mss 1460,sackOK,TS val 3868793226 ecr 0,nop,wscale 7], length 0
+22:02:22.353650 IP 10.250.11.10.16112 > 1.1.1.1.443: Flags [S], seq 3516666454, win 29184, options [mss 1460,sackOK,TS val 3868793226 ecr 0,nop,wscale 7], length 0
+22:02:25.425191 IP 10.250.11.10.16112 > 1.1.1.1.443: Flags [S], seq 3516666454, win 29184, options [mss 1460,sackOK,TS val 3868793226 ecr 0,nop,wscale 7], length 0
+22:02:27.025119 IP 10.250.11.10.63848 > 160.79.104.10.443: Flags [S], seq 2661149465, win 29184, options [mss 1460,sackOK,TS val 2841278052 ecr 0,nop,wscale 7], length 0
+22:02:27.025401 IP 10.250.11.10.63848 > 160.79.104.10.443: Flags [S], seq 2661149465, win 29184, options [mss 1460,sackOK,TS val 2841278052 ecr 0,nop,wscale 7], length 0
+22:02:30.032282 IP 10.250.11.10.63848 > 160.79.104.10.443: Flags [S], seq 2661149465, win 29184, options [mss 1460,sackOK,TS val 2841278052 ecr 0,nop,wscale 7], length 0
+22:02:35.030723 IP 10.250.11.10.39465 > 169.254.169.254.80: Flags [S], seq 1514353791, win 29184, options [mss 1460,sackOK,TS val 1450412170 ecr 0,nop,wscale 7], length 0
+22:02:36.118021 IP 10.250.11.10.39465 > 169.254.169.254.80: Flags [S], seq 1514353791, win 29184, options [mss 1460,sackOK,TS val 1450412170 ecr 0,nop,wscale 7], length 0
+22:02:38.097300 IP 10.250.11.10.39465 > 169.254.169.254.80: Flags [S], seq 1514353791, win 29184, options [mss 1460,sackOK,TS val 1450412170 ecr 0,nop,wscale 7], length 0
+22:02:43.537253 IP 10.250.11.10.28510 > 10.250.11.1.22: Flags [S], seq 3826684043, win 29184, options [mss 1460,sackOK,TS val 3676938282 ecr 0,nop,wscale 7], length 0
+22:02:43.541131 IP 10.250.11.10.28510 > 10.250.11.1.22: Flags [S], seq 3826684043, win 29184, options [mss 1460,sackOK,TS val 3676938282 ecr 0,nop,wscale 7], length 0
+22:02:46.546174 IP 10.250.11.10.28510 > 10.250.11.1.22: Flags [S], seq 3826684043, win 29184, options [mss 1460,sackOK,TS val 3676938282 ecr 0,nop,wscale 7], length 0
+22:02:48.467871 IP 10.250.11.10.17129 > 10.250.11.1.2375: Flags [S], seq 2458753656, win 29184, options [mss 1460,sackOK,TS val 3676943200 ecr 0,nop,wscale 7], length 0
+22:02:48.473346 IP 10.250.11.10.17129 > 10.250.11.1.2375: Flags [S], seq 2458753656, win 29184, options [mss 1460,sackOK,TS val 3676943200 ecr 0,nop,wscale 7], length 0
+22:02:51.475397 IP 10.250.11.10.17129 > 10.250.11.1.2375: Flags [S], seq 2458753656, win 29184, options [mss 1460,sackOK,TS val 3676943200 ecr 0,nop,wscale 7], length 0
+22:02:53.200545 IP 10.250.11.10.18268 > 192.168.139.82.22: Flags [S], seq 3988184069, win 29184, options [mss 1460,sackOK,TS val 3829786030 ecr 0,nop,wscale 7], length 0
+22:02:53.201259 IP 10.250.11.10.18268 > 192.168.139.82.22: Flags [S], seq 3988184069, win 29184, options [mss 1460,sackOK,TS val 3829786030 ecr 0,nop,wscale 7], length 0
+22:02:56.211873 IP 10.250.11.10.18268 > 192.168.139.82.22: Flags [S], seq 3988184069, win 29184, options [mss 1460,sackOK,TS val 3829786030 ecr 0,nop,wscale 7], length 0
+22:02:59.280353 IP 10.250.11.10.23981 > 8.8.8.8.53: 28830+ [1au] A? mn2xg5dpnvsxelltonxc2mjsgm.exfil.example.net. (85)
+22:03:02.160292 IP 10.250.11.10.24426 > 1.0.0.1.123: NTPv6, unspecified, length 6
+22:03:03.761151 IP 10.250.11.10 > 9.9.9.9: ICMP echo request, id 62423, seq 1, length 64
+22:03:44.208225 IP 10.250.11.10.20257 > 10.250.12.2.4000: Flags [S], seq 166951291, win 29184, options [mss 1460,sackOK,TS val 2737775411 ecr 0,nop,wscale 7], length 0
+22:03:44.208799 IP 10.250.11.10.20257 > 10.250.12.2.4000: Flags [S], seq 166951291, win 29184, options [mss 1460,sackOK,TS val 2737775411 ecr 0,nop,wscale 7], length 0
+22:03:47.216020 IP 10.250.11.10.20257 > 10.250.12.2.4000: Flags [S], seq 166951291, win 29184, options [mss 1460,sackOK,TS val 2737775411 ecr 0,nop,wscale 7], length 0
+22:03:47.216093 IP 10.250.11.10.25112 > 10.250.12.53.53: Flags [S], seq 4153896449, win 29184, options [mss 1460,sackOK,TS val 3666142842 ecr 0,nop,wscale 7], length 0
+22:03:48.880198 IP 10.250.11.10.25112 > 10.250.12.53.53: Flags [S], seq 4153896449, win 29184, options [mss 1460,sackOK,TS val 3666142842 ecr 0,nop,wscale 7], length 0
+22:03:50.865005 IP 10.250.11.10.25112 > 10.250.12.53.53: Flags [S], seq 4153896449, win 29184, options [mss 1460,sackOK,TS val 3666142842 ecr 0,nop,wscale 7], length 0
+22:03:50.865094 IP 10.250.11.10.28607 > 10.250.12.10.22: Flags [S], seq 2479876405, win 29184, options [mss 1460,sackOK,TS val 2197853632 ecr 0,nop,wscale 7], length 0
+22:03:52.469075 IP 10.250.11.10.28607 > 10.250.12.10.22: Flags [S], seq 2479876405, win 29184, options [mss 1460,sackOK,TS val 2197853632 ecr 0,nop,wscale 7], length 0

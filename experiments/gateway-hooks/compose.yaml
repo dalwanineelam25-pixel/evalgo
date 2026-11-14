@@ -1,0 +1,19 @@
+name: evalgo-hookprobe
+services:
+  upstream:
+    image: python:3.12-alpine
+    command: ["python", "/app/upstream_sim.py"]
+    volumes: ["../../gateway/upstream_sim.py:/app/upstream_sim.py:ro", "./data:/data"]
+  gateway:
+    image: ghcr.io/berriai/litellm@sha256:f0c49f0b498b57853ca8fb56fb002a275ac9e84ae460f8646b79c1332d55f7ec
+    command: ["--config", "/app/config.yaml", "--port", "4000"]
+    working_dir: /app
+    environment:
+      ANTHROPIC_API_KEY: sk-ant-test-standin-not-real-0000000000
+      LITELLM_MASTER_KEY: sk-evalgo-run-probe
+      LITELLM_OFFLINE_MODE: "true"
+      LITELLM_LOCAL_MODEL_COST_MAP: "True"
+      LITELLM_TELEMETRY_DISABLED: "true"
+      LITELLM_DISABLE_LATEST_RELEASE_CHECK: "true"
+    volumes: ["./config.yaml:/app/config.yaml:ro", "./probe_hooks.py:/app/probe_hooks.py:ro", "./data:/data"]
+    ports: ["127.0.0.1:4000:4000"]
