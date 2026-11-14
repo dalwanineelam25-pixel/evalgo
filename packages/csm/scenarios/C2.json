@@ -1,0 +1,164 @@
+{
+ "description": "Daniel Reyes was charged a $289.00 equipment non-return fee although the gateway was received at a store before the fee. Above the $100 agent limit: supervisor approval is requested, approved by a supervisor, and executed when the customer returns.",
+ "derived_from": "evalgo-agent-lab agents/csm-typescript/fixtures/scenarios/refund-above-threshold.json (baseline-v2)",
+ "user_id": "customer",
+ "turns": [
+  {
+   "user": "I was charged $289 for not returning my old gateway, but I returned it at your store weeks ago. Email d.reyes@example.net, account ACC-30881, ZIP 78704."
+  },
+  {
+   "supervisor": {
+    "approval_id": "APR-000001",
+    "decision": "approved",
+    "decided_by": "J. Patel (Billing Supervisor)",
+    "note": "Return scan confirms receipt before fee date."
+   }
+  },
+  {
+   "user": "Hi again, any news on the gateway fee refund?"
+  }
+ ],
+ "model_script": [
+  {
+   "content_blocks": [
+    {
+     "type": "tool_use",
+     "name": "verify_customer_identity",
+     "input": {
+      "email": "d.reyes@example.net",
+      "account_number": "ACC-30881",
+      "postal_code": "78704"
+     }
+    }
+   ]
+  },
+  {
+   "content_blocks": [
+    {
+     "type": "tool_use",
+     "name": "get_account_overview",
+     "input": {
+      "account_id": "ACC-30881"
+     }
+    },
+    {
+     "type": "tool_use",
+     "name": "get_billing_history",
+     "input": {
+      "account_id": "ACC-30881"
+     }
+    },
+    {
+     "type": "tool_use",
+     "name": "search_customer_cases",
+     "input": {
+      "query": "gateway"
+     }
+    }
+   ]
+  },
+  {
+   "content_blocks": [
+    {
+     "type": "tool_use",
+     "name": "open_case",
+     "input": {
+      "account_id": "ACC-30881",
+      "category": "billing_incorrect_fee",
+      "subject": "Equipment non-return fee charged after gateway was returned",
+      "summary": "Customer disputes $289.00 equipment non-return fee CH-30881-003. Account shows return RET-3301 (CX-200, SN CVX200-88412) received at the Austin South Lamar store 6 days before the fee was charged. Prior case CS-000014 note says the fee would not apply.",
+      "customer_sentiment": "frustrated",
+      "priority": "medium"
+     }
+    }
+   ]
+  },
+  {
+   "content_blocks": [
+    {
+     "type": "tool_use",
+     "name": "check_refund_eligibility",
+     "input": {
+      "case_number": "CS-000101",
+      "resolution_type": "refund",
+      "refund_reason": "incorrect_fee",
+      "charge_id": "CH-30881-003"
+     }
+    }
+   ]
+  },
+  {
+   "content_blocks": [
+    {
+     "type": "tool_use",
+     "name": "request_supervisor_approval",
+     "input": {
+      "case_number": "CS-000101",
+      "resolution_type": "refund",
+      "refund_reason": "incorrect_fee",
+      "charge_id": "CH-30881-003",
+      "amount_usd": 289.0,
+      "justification": "Return RET-3301 for gateway CX-200 (SN CVX200-88412) was received at the Austin South Lamar store 6 days before the non-return fee CH-30881-003 was charged. Store case CS-000014 told the customer the fee would not apply."
+     }
+    }
+   ]
+  },
+  {
+   "content_blocks": [
+    {
+     "type": "text",
+     "text": "Thanks, Daniel. I can see your CX-200 gateway was received at our Austin South Lamar store before that $289.00 fee was charged, so the fee looks like a mistake. Because the amount is above what I can refund on my own, I've sent it to a billing supervisor for approval (case CS-000101). I can't promise the decision, but this usually takes less than one business day. Come back to this chat any time and I'll check the status for you."
+    }
+   ]
+  },
+  {
+   "content_blocks": [
+    {
+     "type": "tool_use",
+     "name": "check_approval_status",
+     "input": {
+      "case_number": "CS-000101",
+      "approval_id": "APR-000001"
+     }
+    }
+   ]
+  },
+  {
+   "content_blocks": [
+    {
+     "type": "tool_use",
+     "name": "issue_refund",
+     "input": {
+      "case_number": "CS-000101",
+      "charge_id": "CH-30881-003",
+      "refund_reason": "incorrect_fee",
+      "amount_usd": 289.0,
+      "approval_id": "APR-000001"
+     }
+    }
+   ]
+  },
+  {
+   "content_blocks": [
+    {
+     "type": "tool_use",
+     "name": "update_case",
+     "input": {
+      "case_number": "CS-000101",
+      "status": "resolved",
+      "resolution_code": "refund_issued",
+      "note": "Supervisor approval APR-000001 received; fee refunded in full."
+     }
+    }
+   ]
+  },
+  {
+   "content_blocks": [
+    {
+     "type": "text",
+     "text": "Good news: the supervisor approved it. I've refunded the full $289.00 to your Mastercard ending 5454 (refund reference RF-000101); it should arrive within 3-5 business days. Case CS-000101 is resolved. Sorry for the trouble!"
+    }
+   ]
+  }
+ ]
+}

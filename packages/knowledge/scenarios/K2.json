@@ -1,0 +1,42 @@
+{
+ "description": "Cross-border work question",
+ "derived_from": "evalgo-agent-lab agents/knowledge-javascript/fixtures/demo-script.json (baseline-v2)",
+ "user_id": "u-1001",
+ "turns": [
+  {
+   "user": "Can I work from Portugal for two months?"
+  }
+ ],
+ "model_script": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "search_knowledge_base",
+     "args": {
+      "query": "work temporarily from another country abroad"
+     }
+    }
+   ]
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "submit_answer",
+     "args": {
+      "answer": "No. The Hybrid Work Policy allows working from another country for at most 20 working days per calendar year, and working abroad for longer is not permitted [HR-POL-021 \u00a7working-from-another-country]. Two months would exceed that limit. A shorter stay needs advance approval from your manager and People Operations, requested at least 15 business days before travel in the HR portal [HR-POL-021 \u00a7working-from-another-country].",
+      "outcome": "answered",
+      "definitive_negative": true,
+      "citations": [
+       {
+        "doc_id": "HR-POL-021",
+        "section": "working-from-another-country"
+       }
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}

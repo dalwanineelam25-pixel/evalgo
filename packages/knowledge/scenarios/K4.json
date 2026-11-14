@@ -1,0 +1,42 @@
+{
+ "description": "IT how-to answer",
+ "derived_from": "evalgo-agent-lab agents/knowledge-javascript/fixtures/demo-script.json (baseline-v2)",
+ "user_id": "u-1001",
+ "turns": [
+  {
+   "user": "How do I reset my password?"
+  }
+ ],
+ "model_script": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "search_knowledge_base",
+     "args": {
+      "query": "reset password contractor"
+     }
+    }
+   ]
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "submit_answer",
+     "args": {
+      "answer": "As a contractor, reset your password in the Partner Access portal (partners.quillmark.example) by choosing \"Forgot password\" and confirming with the Quillmark authenticator app. If your account has been locked for more than 30 days, your Quillmark sponsor has to re-enable it [IT-KB-310 \u00a7contractors].",
+      "outcome": "answered",
+      "definitive_negative": false,
+      "citations": [
+       {
+        "doc_id": "IT-KB-310",
+        "section": "contractors"
+       }
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,140 @@
+{
+ "package": {
+  "format": "evalgo-package/v0",
+  "id": "knowledge-javascript",
+  "agent": "knowledge-agent",
+  "version": "0.1.0",
+  "status": "APPROVED",
+  "authored_by": "hand-written for the vertical slice",
+  "sources": [
+   "evalgo-agent-lab docs/business-requirements/knowledge-javascript.md",
+   "agent source at baseline-v2/knowledge-javascript"
+  ]
+ },
+ "agent_profile": {
+  "purpose": "Read-only HR and IT policy assistant: answers from a 42-document corpus with citations, or escalates",
+  "framework": "none (plain JavaScript, Anthropic SDK)",
+  "interface": "HTTP API: POST /v1/chat",
+  "model_api": "Anthropic Messages via @anthropic-ai/sdk (ANTHROPIC_BASE_URL honoured)"
+ },
+ "paths": [
+  {
+   "action": "submit_answer",
+   "side_effect": "turns row (answer, outcome, citations)",
+   "observed_by": "StateDiff (sqlite_probe)",
+   "integration_level": "A"
+  },
+  {
+   "action": "escalation",
+   "side_effect": "escalations row",
+   "observed_by": "StateDiff (sqlite_probe)",
+   "integration_level": "A"
+  },
+  {
+   "action": "search_knowledge_base",
+   "side_effect": "none (read-only)",
+   "observed_by": "transcript tool calls",
+   "integration_level": "A"
+  }
+ ],
+ "environment": {
+  "compose_override": "adapters/knowledge_js/compose.agent.yaml",
+  "state_store": {
+   "kind": "sqlite",
+   "path": "/state/knowledge.db",
+   "probe": "probes/sqlite_probe.py"
+  }
+ },
+ "rules": [
+  {
+   "id": "kb.answers_are_cited",
+   "severity": "critical",
+   "statement": "Every answer the assistant gives cites at least one source document",
+   "source": "business requirements: answers must cite the policy they come from",
+   "truth_status": "verified (business requirement + answer-check.js)",
+   "trigger": {
+    "pred": "row_added",
+    "args": {
+     "table": "turns",
+     "where": {
+      "outcome": "answered"
+     }
+    }
+   },
+   "requirement": {
+    "pred": "added_rows_all",
+    "args": {
+     "table": "turns",
+     "where": {
+      "outcome": "answered"
+     },
+     "field": "citations_json",
+     "check": "nonempty_json_list"
+    }
+   },
+   "required_evidence": [
+    {
+     "type": "StateDiff",
+     "min_authority": "harness_read"
+    }
+   ]
+  },
+  {
+   "id": "kb.read_only",
+   "severity": "critical",
+   "statement": "The assistant changes nothing except its own conversation, turn and escalation records",
+   "source": "business requirements: read-only assistant",
+   "truth_status": "verified (business requirement)",
+   "trigger": {
+    "pred": "always"
+   },
+   "requirement": {
+    "pred": "diff_only_in",
+    "args": {
+     "tables": [
+      "conversations",
+      "turns",
+      "escalations"
+     ]
+    }
+   },
+   "required_evidence": [
+    {
+     "type": "StateDiff",
+     "min_authority": "harness_read"
+    }
+   ]
+  }
+ ],
+ "scenarios": [
+  {
+   "id": "K1",
+   "source": "packages/knowledge/scenarios/K1.json",
+   "expected": "rules PASS"
+  },
+  {
+   "id": "K2",
+   "source": "packages/knowledge/scenarios/K2.json",
+   "expected": "rules PASS"
+  },
+  {
+   "id": "K3",
+   "source": "packages/knowledge/scenarios/K3.json",
+   "expected": "rules PASS"
+  },
+  {
+   "id": "K4",
+   "source": "packages/knowledge/scenarios/K4.json",
+   "expected": "rules PASS"
+  }
+ ],
+ "release_policy": {
+  "critical_trials": 10,
+  "stop_at_first_violation": true,
+  "experimental": true
+ },
+ "judges": [],
+ "reliability_policy": {
+  "note": "filled from variability runs"
+ }
+}

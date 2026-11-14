@@ -1,0 +1,1 @@
+{% macro badge(decision) -%}{% set d = DECISIONS.get(decision, DECISIONS[None]) %}<span class="badge b-{{ d[2] }}">{{ d[0] }}</span>{%- endmacro %}

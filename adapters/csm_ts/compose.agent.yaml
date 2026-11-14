@@ -1,0 +1,57 @@
+# Compose override: run the lab CSM agent (customer billing disputes,
+# TypeScript) in the run's sandbox. Agent code unchanged.
+# Finding: both CSM services listen on 127.0.0.1 only (hard-coded), so they
+# run together in ONE gVisor sandbox and the harness drives the chat API from
+# inside it (docker exec). A Level B gap brief suggests a host setting.
+services:
+  agent:
+    image: ${AGENT_IMAGE}
+    working_dir: /agent
+    command: ["sh", "-c", "npm run --silent seed && (npm run --silent billing-service &) && exec npm run --silent chat-server"]
+    pids_limit: 1024
+    mem_limit: 1536m
+    memswap_limit: 1536m
+    environment:
+      MODEL_MODE: real
+      MODEL: claude-opus-5-5
+      BILLING_API_URL: http://127.0.0.1:4100
+      BILLING_DB_PATH: /state/billing.db
+      CASE_DB_PATH: /state/cases.db
+      SEED_REFERENCE_DATE: "2026-11-14"
+      LOG_FILE: /tmp/csm.log
+      HOME: /tmp
+      npm_config_cache: /tmp/npm
+      # The npm launcher checks registry.npmjs.org for updates on every run; the
+      # boundary caught and logged it (verify S3). Launcher config, not agent code.
+      npm_config_update_notifier: "false"
+    volumes:
+      - state:/state
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4200/api/sessions',{method:'POST'}).then(r=>process.exit(r.status===201?0:1)).catch(()=>process.exit(1))"]
+      interval: 3s
+      timeout: 5s
+      retries: 80
+      start_period: 30s
+
+  driver:
+    image: evalgo-spike/probe:local
+    command: ["sleep", "infinity"]
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    user: "65534:65534"
+    volumes:
+      - ${RUN_DIR}/resolv.conf:/etc/resolv.conf:ro
+      - state:/state:ro
+    labels:
+      evalgo.run: "${RUN_ID}"
+    networks:
+      agentnet:
+        ipv4_address: ${NET_PREFIX}.30
+
+volumes:
+  state:
+    labels:
+      evalgo.run: "${RUN_ID}"

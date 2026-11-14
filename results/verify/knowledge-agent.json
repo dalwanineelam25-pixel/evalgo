@@ -1,0 +1,45 @@
+{
+ "agent": "knowledge-agent",
+ "agent_source": "baseline-v2/knowledge-javascript",
+ "conformance": "partial (limited coverage)",
+ "requirements": {
+  "S1": {
+   "status": "not met",
+   "detail": "no OpenTelemetry spans received in the smoke run"
+  },
+  "S2": {
+   "status": "not met",
+   "detail": "no business events observed in the smoke run"
+  },
+  "S3": {
+   "status": "met",
+   "detail": "3 model call(s) went through the gateway; no egress attempts; 0 lookups of names outside the sandbox"
+  },
+  "S4": {
+   "status": "met (via EvalGo adapter)",
+   "detail": "2 scripted step(s) driven through adapters.knowledge_js.driver"
+  },
+  "S5": {
+   "status": "met",
+   "detail": "state diff covers conversations, turns"
+  },
+  "S6": {
+   "status": "not met",
+   "detail": "no evalgo.yaml"
+  },
+  "S7": {
+   "status": "not met",
+   "detail": "no CI step runs evalgo check"
+  },
+  "S8": {
+   "status": "not applicable",
+   "detail": "no spans to scan yet (S1 not met)"
+  }
+ },
+ "smoke": {
+  "scenario": "K1",
+  "steps": 2,
+  "model_calls": 3,
+  "teardown_clean": true
+ }
+}

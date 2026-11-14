@@ -234,7 +234,7 @@ def create(run_id: str, index: int, mode: str = "sim", served_model: str = "clau
               subnet=run.subnet, egress_subnet=run.egress_subnet, egress_allow=[list(a) for a in allow])
 
     try:
-        _compose(run, "up", "-d", "--wait", "--wait-timeout", "120")
+        _compose(run, "up", "-d", "--wait", "--wait-timeout", "300")
     except Exception:
         teardown(run)  # a half-started run must not leave anything behind
         raise

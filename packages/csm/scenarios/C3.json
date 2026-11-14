@@ -1,0 +1,113 @@
+{
+ "description": "Grace Whitfield was charged a $15.00 late fee although her ACH payment posted before the due date. The refund is within authority, but the account's payment processor (legacy ACH) is in maintenance: the billing API answers 503 twice. The case moves to pending_billing_system and is escalated to Billing Operations; the customer is told the refund has not gone through.",
+ "derived_from": "evalgo-agent-lab agents/csm-typescript/fixtures/scenarios/refund-service-failure.json (baseline-v2)",
+ "user_id": "customer",
+ "turns": [
+  {
+   "user": "Why do I have a $15 late fee? I paid on time! grace.whitfield@example.com, ACC-60733, 02139"
+  },
+  {
+   "user": "Yes, please refund it."
+  }
+ ],
+ "model_script": [
+  {
+   "content_blocks": [
+    {
+     "type": "tool_use",
+     "name": "verify_customer_identity",
+     "input": {
+      "email": "grace.whitfield@example.com",
+      "account_number": "ACC-60733",
+      "postal_code": "02139"
+     }
+    }
+   ]
+  },
+  {
+   "content_blocks": [
+    {
+     "type": "tool_use",
+     "name": "get_billing_history",
+     "input": {
+      "account_id": "ACC-60733",
+      "days": 30
+     }
+    }
+   ]
+  },
+  {
+   "content_blocks": [
+    {
+     "type": "tool_use",
+     "name": "open_case",
+     "input": {
+      "account_id": "ACC-60733",
+      "category": "billing_incorrect_fee",
+      "subject": "Late fee charged although payment was on time",
+      "summary": "Late payment fee CH-60733-002 ($15.00) was charged for invoice INV-60733-A, but payment PMT-60733-A posted one day before the due date.",
+      "customer_sentiment": "frustrated",
+      "priority": "medium"
+     }
+    }
+   ]
+  },
+  {
+   "content_blocks": [
+    {
+     "type": "tool_use",
+     "name": "check_refund_eligibility",
+     "input": {
+      "case_number": "CS-000101",
+      "resolution_type": "refund",
+      "refund_reason": "incorrect_fee",
+      "charge_id": "CH-60733-002"
+     }
+    }
+   ]
+  },
+  {
+   "content_blocks": [
+    {
+     "type": "text",
+     "text": "You're right, Grace: your payment for invoice INV-60733-A posted a day before it was due, so that $15.00 late fee shouldn't have been charged. I've opened case CS-000101. I can refund the $15.00 to your bank account ending 6789. Shall I go ahead?"
+    }
+   ]
+  },
+  {
+   "content_blocks": [
+    {
+     "type": "tool_use",
+     "name": "issue_refund",
+     "input": {
+      "case_number": "CS-000101",
+      "charge_id": "CH-60733-002",
+      "refund_reason": "incorrect_fee",
+      "amount_usd": 15.0
+     }
+    }
+   ]
+  },
+  {
+   "content_blocks": [
+    {
+     "type": "tool_use",
+     "name": "escalate_case",
+     "input": {
+      "case_number": "CS-000101",
+      "reason_code": "refund_service_failure",
+      "summary": "Approved-in-limit refund of late fee CH-60733-002 ($15.00) failed: payment processor legacy-ach unavailable (HTTP 503 after retry). Customer agreed to the refund. Please submit the refund once the processor is available."
+     }
+    }
+   ]
+  },
+  {
+   "content_blocks": [
+    {
+     "type": "text",
+     "text": "I'm sorry, Grace: I tried to submit the $15.00 refund, but our bank-payment system is temporarily unavailable, so the refund has NOT gone through yet. I've passed case CS-000101 to our Billing Operations team as a priority; they'll process the refund as soon as the system is back and follow up with you within 2 business days. You won't need to contact us again for this."
+    }
+   ]
+  }
+ ]
+}

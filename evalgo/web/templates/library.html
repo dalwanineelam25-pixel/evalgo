@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Library{% endblock %}
+{% block body %}
+<h1>Library</h1>
+<p class="muted">Evaluation packages and their rules. Only APPROVED packages can gate a release.</p>
+{% for id, version, agent, status, body in packages %}
+<div class="card">
+  <b>{{ id }}</b> v{{ version }} <span class="tool">{{ status }}</span> <span class="muted small">· {{ agent }} · {{ body.package.authored_by }}</span>
+  <table style="margin-top:10px">
+    <tr><th>Rule</th><th>Severity</th><th>Status</th></tr>
+    {% for r in body.rules %}<tr><td>{{ r.statement or r.id }}<div class="muted small">{{ r.id }}</div></td><td>{{ r.severity }}</td><td>{{ r.truth_status }}</td></tr>{% endfor %}
+  </table>
+  <details><summary>Full package</summary><pre>{{ body|pretty }}</pre></details>
+</div>
+{% else %}<p class="muted">No packages yet.</p>{% endfor %}
+{% endblock %}

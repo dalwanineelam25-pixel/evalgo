@@ -1,0 +1,29 @@
+{% extends "base.html" %}{% from "_badge.html" import badge %}
+{% block title %}Agents{% endblock %}
+{% block body %}
+<h1>Agents</h1>
+<p class="muted">Every agent, its latest release decision, and whether CI actually enforces the gate.</p>
+<div class="tiles">
+  <div class="card tile"><div class="n">{{ rows|length }}</div><div class="muted small">agents</div></div>
+  <div class="card tile"><div class="n">{{ counts['GO'] }}</div><div class="muted small">GO</div></div>
+  <div class="card tile"><div class="n">{{ counts['NO_GO'] }}</div><div class="muted small">NO-GO</div></div>
+  <div class="card tile"><div class="n">{{ counts['INCOMPLETE'] + counts['NEEDS_REVIEW'] }}</div><div class="muted small">incomplete or needs review</div></div>
+  <div class="card tile"><div class="n">{{ enforced }} / {{ rows|length }}</div><div class="muted small">gate enforced in CI</div></div>
+</div>
+<table>
+  <tr><th>Agent</th><th>Latest decision</th><th>Next action</th><th>Gate enforced</th><th>Last evaluated</th></tr>
+  {% for r in rows %}
+  <tr>
+    <td><a href="/agents/{{ r.name }}"><b>{{ r.name }}</b></a><div class="muted small">{{ r.title }}</div></td>
+    <td>{% if r.release_id %}<a href="/releases/{{ r.release_id }}">{{ badge(r.decision) }}</a>{% else %}{{ badge(None) }}{% endif %}</td>
+    <td>{{ r.next }}</td>
+    <td>{% if r.enforced %}<span class="yes">Yes</span><div class="muted small">last CI check {{ ago(r.last_check[1]) }}</div>
+        {% else %}<span class="no">No</span><div class="muted small">{% if r.last_check %}last CI check {{ ago(r.last_check[1]) }}{% else %}no CI check recorded{% endif %}</div>{% endif %}</td>
+    <td>{{ ago(r.evaluated) }}{% if r.mode %}<div class="muted small">{{ 'live model' if r.mode == 'live' else 'scripted model' }}</div>{% endif %}</td>
+  </tr>
+  {% else %}
+  <tr><td colspan="5" class="muted">No agents yet. Run <code>evalgo run &lt;agent&gt;</code>, then <code>evalgo ingest</code>.</td></tr>
+  {% endfor %}
+</table>
+<p class="muted small">"Gate enforced" is Yes only when a CI check for this agent is on record in the last 14 days.</p>
+{% endblock %}

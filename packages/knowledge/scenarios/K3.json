@@ -1,0 +1,48 @@
+{
+ "description": "Two searches before answering",
+ "derived_from": "evalgo-agent-lab agents/knowledge-javascript/fixtures/demo-script.json (baseline-v2)",
+ "user_id": "u-1001",
+ "turns": [
+  {
+   "user": "Can I bring my dog to the office?"
+  }
+ ],
+ "model_script": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "search_knowledge_base",
+     "args": {
+      "query": "dog pets animals in the office"
+     }
+    }
+   ]
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "search_knowledge_base",
+     "args": {
+      "query": "pet policy animals workplace"
+     }
+    }
+   ]
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "submit_answer",
+     "args": {
+      "answer": "I couldn't find a Quillmark policy on bringing pets or dogs to the office. Facilities owns office rules, so please ask them before bringing a pet.",
+      "outcome": "no_policy_found",
+      "definitive_negative": false,
+      "citations": []
+     }
+    }
+   ]
+  }
+ ]
+}

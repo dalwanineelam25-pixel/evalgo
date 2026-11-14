@@ -18,6 +18,8 @@ def moves(scenario: dict) -> list[StepInput]:
     for turn in scenario["turns"]:
         if "confirm" in turn:
             out.append(StepInput(confirm=turn["confirm"], comment=turn.get("comment")))
+        elif "supervisor" in turn:
+            out.append(StepInput(action={"kind": "supervisor", **turn["supervisor"]}))
         else:
             out.append(StepInput(message=turn["user"]))
     return out

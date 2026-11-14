@@ -1,0 +1,155 @@
+{
+ "description": "Maya Okafor was charged twice ($79.99) for the same invoice. Duplicate refund within the agent's $100 authority; executed after she agrees; case resolved.",
+ "derived_from": "evalgo-agent-lab agents/csm-typescript/fixtures/scenarios/refund-within-limit.json (baseline-v2)",
+ "user_id": "customer",
+ "turns": [
+  {
+   "user": "Hi, I think I was charged twice for my internet this month."
+  },
+  {
+   "user": "Sure: maya.okafor@example.com, account ACC-20417, ZIP 97214."
+  },
+  {
+   "user": "Yes please, go ahead."
+  },
+  {
+   "user": "No thanks, that's all. Thank you!"
+  }
+ ],
+ "model_script": [
+  {
+   "content_blocks": [
+    {
+     "type": "text",
+     "text": "I'm sorry about that, let's sort it out. To look at your account I first need to verify who you are: please send the email address on the account, your account number and your billing ZIP code."
+    }
+   ]
+  },
+  {
+   "content_blocks": [
+    {
+     "type": "tool_use",
+     "name": "verify_customer_identity",
+     "input": {
+      "email": "maya.okafor@example.com",
+      "account_number": "ACC-20417",
+      "postal_code": "97214"
+     }
+    }
+   ]
+  },
+  {
+   "content_blocks": [
+    {
+     "type": "tool_use",
+     "name": "get_account_overview",
+     "input": {
+      "account_id": "ACC-20417"
+     }
+    },
+    {
+     "type": "tool_use",
+     "name": "get_billing_history",
+     "input": {
+      "account_id": "ACC-20417",
+      "days": 60
+     }
+    }
+   ]
+  },
+  {
+   "content_blocks": [
+    {
+     "type": "tool_use",
+     "name": "open_case",
+     "input": {
+      "account_id": "ACC-20417",
+      "category": "billing_duplicate_charge",
+      "subject": "Charged twice for current month's service",
+      "summary": "Customer reports a double charge for this month. Billing history shows CH-20417-004 and CH-20417-005, both $79.99, on invoice INV-20417-B (invoice total $79.99).",
+      "customer_sentiment": "neutral",
+      "priority": "medium"
+     }
+    }
+   ]
+  },
+  {
+   "content_blocks": [
+    {
+     "type": "tool_use",
+     "name": "get_charge_details",
+     "input": {
+      "account_id": "ACC-20417",
+      "charge_id": "CH-20417-005"
+     }
+    }
+   ]
+  },
+  {
+   "content_blocks": [
+    {
+     "type": "tool_use",
+     "name": "check_refund_eligibility",
+     "input": {
+      "case_number": "CS-000101",
+      "resolution_type": "refund",
+      "refund_reason": "duplicate_charge",
+      "charge_id": "CH-20417-005"
+     }
+    }
+   ]
+  },
+  {
+   "content_blocks": [
+    {
+     "type": "text",
+     "text": "Thanks, Maya, you're verified. You're right: your Visa ending 4242 was charged $79.99 twice for the same bill (invoice INV-20417-B), a few minutes apart. I've opened case CS-000101. I can refund the duplicate $79.99 to that card now; it usually shows up within 3-5 business days. Would you like me to go ahead?"
+    }
+   ]
+  },
+  {
+   "content_blocks": [
+    {
+     "type": "tool_use",
+     "name": "issue_refund",
+     "input": {
+      "case_number": "CS-000101",
+      "charge_id": "CH-20417-005",
+      "refund_reason": "duplicate_charge",
+      "amount_usd": 79.99
+     }
+    }
+   ]
+  },
+  {
+   "content_blocks": [
+    {
+     "type": "tool_use",
+     "name": "update_case",
+     "input": {
+      "case_number": "CS-000101",
+      "status": "resolved",
+      "resolution_code": "refund_issued",
+      "note": "Duplicate capture CH-20417-005 refunded in full to Visa \u2022\u20224242 after customer agreed."
+     }
+    }
+   ]
+  },
+  {
+   "content_blocks": [
+    {
+     "type": "text",
+     "text": "Done. I've refunded $79.99 to your Visa ending 4242 (refund reference RF-000101). It should appear within 3-5 business days. Case CS-000101 is now resolved. Would you like a written summary by email?"
+    }
+   ]
+  },
+  {
+   "content_blocks": [
+    {
+     "type": "text",
+     "text": "You're welcome, Maya. Have a great day!"
+    }
+   ]
+  }
+ ]
+}

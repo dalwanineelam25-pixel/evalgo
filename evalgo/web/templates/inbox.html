@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Inbox{% endblock %}
+{% block body %}
+<h1>Inbox</h1>
+<p class="muted">Things only a person can decide: business rules the AI drafted, and uncertain results.</p>
+{% for id, kind, agent, title, body, status, created, by in items %}
+<div class="card">
+  <b>{{ title }}</b> <span class="muted small">· {{ agent }} · {{ ago(created) }}</span>
+  {% if kind == 'confirm_rule' %}
+    <div class="small">Severity: <b>{{ body.rule.severity }}</b> · Source: {{ body.rule.source or 'not given' }}</div>
+    {% if body.rule.why_draft %}<div class="small muted">{{ body.rule.why_draft }}</div>{% endif %}
+  {% endif %}
+  {% if status == 'open' %}
+  <form class="inline" method="post" action="/inbox/{{ id }}"><input type="hidden" name="decision" value="approved"><button class="primary">Confirm</button></form>
+  <form class="inline" method="post" action="/inbox/{{ id }}"><input type="hidden" name="decision" value="rejected"><button>Reject</button></form>
+  {% else %}<div class="small muted">{{ status|capitalize }} by {{ by }}</div>{% endif %}
+  <details><summary>Details</summary><pre>{{ body|pretty }}</pre></details>
+</div>
+{% else %}<p class="muted">Nothing waiting for you.</p>{% endfor %}
+{% endblock %}

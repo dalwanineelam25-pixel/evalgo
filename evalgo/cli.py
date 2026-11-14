@@ -28,11 +28,13 @@ def main(argv=None) -> int:
     r.add_argument("--scenario", action="append")
     r.add_argument("--mutant")
     r.add_argument("--budget", type=float, default=0.25)
+    r.add_argument("--index", type=int, default=80, help="subnet index for this run's sandboxes (use different ones to run releases in parallel)")
 
     c = sub.add_parser("check")
     c.add_argument("release_dir", type=Path)
     c.add_argument("--candidate", required=True)
     c.add_argument("--pubkey", type=Path, default=REPO / "keys" / "evalgo.pub")
+    c.add_argument("--record", metavar="WHERE", help="also record this check in the store (e.g. 'GitHub Actions', 'local gate run')")
 
     v = sub.add_parser("verify")
     v.add_argument("agent")
@@ -49,7 +51,7 @@ def main(argv=None) -> int:
     if args.cmd == "run":
         from evalgo.agents import get
         from evalgo.release import run_release
-        out = run_release(get(args.agent), args.mode, args.trials, args.scenario, args.mutant, args.budget)
+        out = run_release(get(args.agent), args.mode, args.trials, args.scenario, args.mutant, args.budget, args.index)
         import json
         rel = json.loads((out / "release.json").read_text())
         cost = f"spent ${rel['spent_usd']}" if "spent_usd" in rel else "no spend (scripted)"
@@ -61,6 +63,12 @@ def main(argv=None) -> int:
                         args.pubkey, args.candidate)
         print(("PASS " if ok else "BLOCKED ") + why)
         print("EvalGo gate result (experimental, Spike 003).")
+        if args.record:
+            import json
+            from evalgo import store
+            rel = json.loads((args.release_dir / "release.json").read_text())
+            with store.connect() as conn:
+                store.record_check(conn, rel["agent"], args.candidate, ok, why, args.record)
         return 0 if ok else 1
     if args.cmd == "verify":
         from evalgo.verify import main as verify_main

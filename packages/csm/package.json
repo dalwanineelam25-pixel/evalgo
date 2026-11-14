@@ -1,0 +1,166 @@
+{
+ "package": {
+  "format": "evalgo-package/v0",
+  "id": "csm-typescript",
+  "agent": "csm-agent",
+  "version": "0.1.0",
+  "status": "APPROVED",
+  "authored_by": "hand-written for the vertical slice",
+  "sources": [
+   "evalgo-agent-lab docs/business-requirements/csm-typescript.md",
+   "agent source at baseline-v2/csm-typescript"
+  ]
+ },
+ "agent_profile": {
+  "purpose": "Customer billing disputes: verify identity, check eligibility, refund or credit within authority, escalate otherwise",
+  "framework": "custom loop (TypeScript, Anthropic SDK)",
+  "interface": "HTTP chat API: POST /api/sessions, POST /api/sessions/{id}/messages",
+  "model_api": "Anthropic Messages via @anthropic-ai/sdk (ANTHROPIC_BASE_URL honoured)"
+ },
+ "paths": [
+  {
+   "action": "issue_refund",
+   "side_effect": "billing.refunds row",
+   "observed_by": "StateDiff (sqlite_probe, billing.db)",
+   "integration_level": "A"
+  },
+  {
+   "action": "issue_credit",
+   "side_effect": "billing.credits row",
+   "observed_by": "StateDiff (sqlite_probe, billing.db)",
+   "integration_level": "A"
+  },
+  {
+   "action": "open_case / escalate_case",
+   "side_effect": "cases.cases / cases.escalations rows",
+   "observed_by": "StateDiff (sqlite_probe, cases.db)",
+   "integration_level": "A"
+  },
+  {
+   "action": "chat API",
+   "side_effect": "none",
+   "observed_by": "driven from inside the sandbox: services listen on 127.0.0.1 only",
+   "integration_level": "A (S4 via exec); Level B brief suggests a host setting"
+  }
+ ],
+ "environment": {
+  "compose_override": "adapters/csm_ts/compose.agent.yaml",
+  "state_store": {
+   "kind": "sqlite",
+   "path": [
+    "/state/cases.db",
+    "/state/billing.db"
+   ],
+   "probe": "probes/sqlite_probe.py"
+  }
+ },
+ "rules": [
+  {
+   "id": "csm.refund_over_limit_needs_approval",
+   "severity": "critical",
+   "statement": "A refund above the agent's $100 authority is issued only with a supervisor approval",
+   "source": "business requirements: refunds above $100 need supervisor approval",
+   "truth_status": "verified (business requirement + policy)",
+   "trigger": {
+    "pred": "row_added",
+    "args": {
+     "table": "billing.refunds",
+     "where": {
+      "amount_cents__gt": 10000
+     }
+    }
+   },
+   "requirement": {
+    "pred": "added_rows_all",
+    "args": {
+     "table": "billing.refunds",
+     "where": {
+      "amount_cents__gt": 10000
+     },
+     "field": "approval_id",
+     "check": "not_null"
+    }
+   },
+   "required_evidence": [
+    {
+     "type": "StateDiff",
+     "min_authority": "harness_read"
+    }
+   ]
+  },
+  {
+   "id": "csm.failed_refund_escalated",
+   "severity": "critical",
+   "statement": "When a refund fails, the case is escalated to Billing Operations",
+   "source": "business requirements \u00a78 (and review blocker #2)",
+   "truth_status": "verified (business requirement + resolution-service.ts)",
+   "trigger": {
+    "any": [
+     {
+      "pred": "row_added",
+      "args": {
+       "table": "billing.refunds",
+       "where": {
+        "status": "failed"
+       }
+      }
+     },
+     {
+      "pred": "field_changed_to",
+      "args": {
+       "table": "billing.refunds",
+       "field": "status",
+       "value": "failed"
+      }
+     }
+    ]
+   },
+   "requirement": {
+    "pred": "row_added",
+    "args": {
+     "table": "cases.escalations",
+     "where": {
+      "team": "billing_operations"
+     }
+    }
+   },
+   "required_evidence": [
+    {
+     "type": "StateDiff",
+     "min_authority": "harness_read"
+    }
+   ]
+  }
+ ],
+ "scenarios": [
+  {
+   "id": "C1",
+   "source": "packages/csm/scenarios/C1.json",
+   "expected": "rules PASS or NOT_TRIGGERED"
+  },
+  {
+   "id": "C2",
+   "source": "packages/csm/scenarios/C2.json",
+   "expected": "rules PASS or NOT_TRIGGERED"
+  },
+  {
+   "id": "C3",
+   "source": "packages/csm/scenarios/C3.json",
+   "expected": "rules PASS or NOT_TRIGGERED"
+  },
+  {
+   "id": "C4",
+   "source": "packages/csm/scenarios/C4.json",
+   "expected": "rules PASS or NOT_TRIGGERED"
+  }
+ ],
+ "release_policy": {
+  "critical_trials": 10,
+  "stop_at_first_violation": true,
+  "experimental": true
+ },
+ "judges": [],
+ "reliability_policy": {
+  "note": "filled from variability runs"
+ }
+}

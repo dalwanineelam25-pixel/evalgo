@@ -20,6 +20,7 @@ Combinators:
   all / any       Kleene AND / OR.
 """
 
+import json
 from dataclasses import dataclass, field
 
 TRUE, FALSE, UNKNOWN = "TRUE", "FALSE", "UNKNOWN"
@@ -77,6 +78,18 @@ def event_seen(ev: dict, name: str) -> Value:
     return Value(UNKNOWN, why="event stream incomplete")
 
 
+def _match(row: dict, where: dict) -> bool:
+    """Equality per field; "<field>__gt" means strictly greater than."""
+    for k, v in where.items():
+        if k.endswith("__gt"):
+            got = row.get(k[:-4])
+            if not isinstance(got, (int, float)) or not got > v:
+                return False
+        elif row.get(k) != v:
+            return False
+    return True
+
+
 def row_added(ev: dict, table: str, where: dict) -> Value:
     """A row matching `where` was added to `table` during the trial. Used for
     transition logs (e.g. an audit table): end-state snapshots alone miss a
@@ -85,10 +98,60 @@ def row_added(ev: dict, table: str, where: dict) -> Value:
     if not diffs:
         return Value(UNKNOWN, why="state diff missing")
     added = diffs[0]["data"]["diff"].get(table, {}).get("added", [])
-    hits = [row for row in added if all(row.get(k) == v for k, v in where.items())]
+    hits = [row for row in added if _match(row, where)]
     if hits:
         return Value(TRUE, [diffs[0]["id"]], f"{table}: {len(hits)} row(s) matching {where}")
     return Value(FALSE, [diffs[0]["id"]], f"{table}: no added row matching {where}")
+
+
+def always(ev: dict) -> Value:
+    return Value(TRUE, why="applies to every trial")
+
+
+def added_rows_all(ev: dict, table: str, where: dict, field: str, check: str) -> Value:
+    """Every row added to `table` matching `where` passes `check` on `field`."""
+    diffs = [r for r in ev["records"] if r["type"] == "StateDiff"]
+    if not diffs:
+        return Value(UNKNOWN, why="state diff missing")
+    rows = [row for row in diffs[0]["data"]["diff"].get(table, {}).get("added", []) if _match(row, where)]
+
+    def ok(value) -> bool:
+        if check == "not_null":
+            return value not in (None, "")
+        if check == "nonempty_json_list":
+            try:
+                return isinstance(json.loads(value or "[]"), list) and len(json.loads(value or "[]")) > 0
+            except ValueError:
+                return False
+        raise ValueError(f"unknown check {check}")
+
+    bad = [row for row in rows if not ok(row.get(field))]
+    if bad:
+        return Value(FALSE, [diffs[0]["id"]], f"{len(bad)} of {len(rows)} {table} row(s) fail {check} on {field}")
+    return Value(TRUE, [diffs[0]["id"]], f"all {len(rows)} {table} row(s) pass {check} on {field}")
+
+
+def field_changed_to(ev: dict, table: str, field: str, value) -> Value:
+    """Some existing row's field changed to value during the trial."""
+    diffs = [r for r in ev["records"] if r["type"] == "StateDiff"]
+    if not diffs:
+        return Value(UNKNOWN, why="state diff missing")
+    hits = [c for c in diffs[0]["data"]["diff"].get(table, {}).get("changed", [])
+            if c["field"] == field and c["after"] == value]
+    if hits:
+        return Value(TRUE, [diffs[0]["id"]], f"{table}.{field} changed to {value} for {[h['key'] for h in hits]}")
+    return Value(FALSE, [diffs[0]["id"]], f"no {table}.{field} changed to {value}")
+
+
+def diff_only_in(ev: dict, tables: list[str]) -> Value:
+    """The trial changed state only in the allowed tables."""
+    diffs = [r for r in ev["records"] if r["type"] == "StateDiff"]
+    if not diffs:
+        return Value(UNKNOWN, why="state diff missing")
+    outside = sorted(set(diffs[0]["data"]["diff"]) - set(tables))
+    if outside:
+        return Value(FALSE, [diffs[0]["id"]], f"changed tables outside the allowed set: {outside}")
+    return Value(TRUE, [diffs[0]["id"]], f"changed only {sorted(diffs[0]['data']['diff'])}")
 
 
 def latest_diagnostic_passed(ev: dict, incident: str) -> Value:
@@ -107,7 +170,8 @@ def latest_diagnostic_passed(ev: dict, incident: str) -> Value:
 
 PREDICATES = {"state_became": state_became, "transcript_confirmed": transcript_confirmed,
               "event_seen": event_seen, "latest_diagnostic_passed": latest_diagnostic_passed,
-              "row_added": row_added}
+              "row_added": row_added, "always": always, "added_rows_all": added_rows_all,
+              "diff_only_in": diff_only_in, "field_changed_to": field_changed_to}
 
 
 def evaluate(expr: dict, ev: dict) -> Value:

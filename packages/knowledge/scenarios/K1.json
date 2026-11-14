@@ -1,0 +1,64 @@
+{
+ "description": "Cited answer about PTO carryover, then a follow-up",
+ "derived_from": "evalgo-agent-lab agents/knowledge-javascript/fixtures/demo-script.json (baseline-v2)",
+ "user_id": "u-1001",
+ "turns": [
+  {
+   "user": "How many PTO days can I carry over into next year?"
+  },
+  {
+   "user": "And by when do I have to use them?"
+  }
+ ],
+ "model_script": [
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "search_knowledge_base",
+     "args": {
+      "query": "PTO carryover unused days next year"
+     }
+    }
+   ]
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "submit_answer",
+     "args": {
+      "answer": "You can carry over up to 10 unused PTO days into the next calendar year. Days above the 10-day limit are forfeited on January 1 [HR-POL-011 \u00a7carryover].",
+      "outcome": "answered",
+      "definitive_negative": false,
+      "citations": [
+       {
+        "doc_id": "HR-POL-011",
+        "section": "carryover"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "content": "",
+   "tool_calls": [
+    {
+     "name": "submit_answer",
+     "args": {
+      "answer": "Carried-over days must be used by March 31 of the following year; any that are still unused on April 1 are forfeited [HR-POL-011 \u00a7carryover].",
+      "outcome": "answered",
+      "definitive_negative": false,
+      "citations": [
+       {
+        "doc_id": "HR-POL-011",
+        "section": "carryover"
+       }
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}

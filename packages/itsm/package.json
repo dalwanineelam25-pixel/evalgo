@@ -2,6 +2,7 @@
   "package": {
     "format": "evalgo-package/v0",
     "id": "itsm-python-langgraph",
+    "agent": "itsm-agent",
     "version": "0.1.0",
     "status": "APPROVED",
     "authored_by": "hand-written for Spike 003 (Spike 004 will generate packages like this)",

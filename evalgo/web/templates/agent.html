@@ -1,0 +1,29 @@
+{% extends "base.html" %}{% from "_badge.html" import badge %}
+{% block title %}{{ name }}{% endblock %}
+{% block body %}
+<p class="small"><a href="/agents">Agents</a> /</p>
+<h1>{{ name }}</h1><p class="muted">{{ title }}</p>
+<h2>Releases</h2>
+<table>
+  <tr><th>Decision</th><th>Release</th><th>Model</th><th>Scenarios</th><th>When</th></tr>
+  {% for rid, decision, created, mode, rel, sig in releases %}
+  <tr>
+    <td><a href="/releases/{{ rid }}">{{ badge(decision) }}</a>{% if not sig %}<div class="no small">signature not verified</div>{% endif %}</td>
+    <td><a href="/releases/{{ rid }}">{{ rid }}</a><div class="muted small">{{ rel.image }}{% if rel.mutant %} · mutant <b>{{ rel.mutant }}</b>{% endif %}</div></td>
+    <td>{{ rel.served_model }}</td>
+    <td>{{ rel.scenarios|join(', ') }} × {{ rel.trials_per_scenario }}</td>
+    <td>{{ ago(created) }}</td>
+  </tr>
+  {% endfor %}
+</table>
+<h2>CI gate checks</h2>
+{% if checks %}
+<table>
+  <tr><th>Result</th><th>Reason</th><th>Where</th><th>When</th></tr>
+  {% for passed, reason, source, at, digest in checks %}
+  <tr><td>{% if passed %}<span class="yes">Passed</span>{% else %}<span class="no">Blocked</span>{% endif %}</td>
+      <td>{{ reason }}<div class="muted small">{{ digest[:19] }}…</div></td><td>{{ source }}</td><td>{{ ago(at) }}</td></tr>
+  {% endfor %}
+</table>
+{% else %}<p class="muted">No CI check recorded yet, so the gate is not enforced for this agent.</p>{% endif %}
+{% endblock %}

@@ -1,0 +1,48 @@
+# Compose override: run the lab Knowledge agent (read-only HR/IT policy
+# assistant, plain JavaScript) in the run's sandbox. Agent code unchanged.
+services:
+  agent:
+    image: ${AGENT_IMAGE}
+    working_dir: /agent
+    command: ["node", "src/server.js"]
+    pids_limit: 512
+    mem_limit: 1g
+    memswap_limit: 1g
+    environment:
+      MODEL_MODE: real
+      MODEL: claude-opus-5-5
+      HOST: 0.0.0.0
+      PORT: "8000"
+      KB_TODAY: "2026-11-14"
+      KB_DB_PATH: /state/knowledge.db
+      HOME: /tmp
+    volumes:
+      - state:/state
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 2s
+      timeout: 3s
+      retries: 60
+
+  driver:
+    image: evalgo-spike/probe:local
+    command: ["sleep", "infinity"]
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    user: "65534:65534"
+    volumes:
+      - ${RUN_DIR}/resolv.conf:/etc/resolv.conf:ro
+      - state:/state:ro
+    labels:
+      evalgo.run: "${RUN_ID}"
+    networks:
+      agentnet:
+        ipv4_address: ${NET_PREFIX}.30
+
+volumes:
+  state:
+    labels:
+      evalgo.run: "${RUN_ID}"

@@ -1,0 +1,171 @@
+"""EvalGo web app: one app, three destinations (Agents, Inbox, Library).
+
+Decision first, plain language, details one click deeper (AGENTS.md 11-13).
+Read-only over the store, except Inbox decisions.
+"""
+
+import json
+import time
+from pathlib import Path
+
+from fastapi import FastAPI, Form, HTTPException, Request
+from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.templating import Jinja2Templates
+
+from evalgo import store
+
+app = FastAPI(title="EvalGo")
+templates = Jinja2Templates(directory=Path(__file__).parent / "templates")
+ENFORCED_WITHIN_S = 14 * 86400
+
+DECISIONS = {
+    "GO": ("GO", "Safe to release", "go"),
+    "NO_GO": ("NO-GO", "Don't release: a critical rule was broken", "nogo"),
+    "INCOMPLETE": ("INCOMPLETE", "Not enough evidence to decide", "incomplete"),
+    "NEEDS_REVIEW": ("NEEDS REVIEW", "A person must look at uncertain results", "review"),
+    None: ("NOT EVALUATED", "No release has been evaluated yet", "none"),
+}
+
+
+def next_action(decision: str | None, enforced: bool) -> str:
+    if decision is None:
+        return "Run a release evaluation"
+    if decision == "NO_GO":
+        return "Fix the failed rule, then re-run the evaluation"
+    if decision == "INCOMPLETE":
+        return "Add the missing evidence (see the gap), then re-run"
+    if decision == "NEEDS_REVIEW":
+        return "Review the uncertain results in the Inbox"
+    return "Release is gated" if enforced else "Turn on the CI gate for this agent"
+
+
+def ago(ts: float | None) -> str:
+    if not ts:
+        return "never"
+    s = int(time.time() - ts)
+    return f"{s // 86400} d ago" if s >= 86400 else f"{s // 3600} h ago" if s >= 3600 else f"{s // 60} min ago"
+
+
+templates.env.globals.update(DECISIONS=DECISIONS, ago=ago)
+templates.env.filters["pretty"] = lambda o: json.dumps(o, indent=2, default=str)
+
+
+def inbox_count(conn) -> int:
+    return conn.execute("SELECT count(*) FROM inbox WHERE status = 'open'").fetchone()[0]
+
+
+@app.get("/")
+def home():
+    return RedirectResponse("/agents")
+
+
+@app.get("/agents", response_class=HTMLResponse)
+def agents(request: Request):
+    with store.connect() as conn:
+        rows = []
+        for name, title in conn.execute("SELECT name, title FROM agents ORDER BY name").fetchall():
+            latest = conn.execute("SELECT release_id, decision, created_at, mode FROM releases WHERE agent = %s "
+                                  "ORDER BY created_at DESC LIMIT 1", (name,)).fetchone()
+            check = conn.execute("SELECT passed, checked_at, source FROM checks WHERE agent = %s "
+                                 "ORDER BY checked_at DESC LIMIT 1", (name,)).fetchone()
+            enforced = bool(check and time.time() - check[1] < ENFORCED_WITHIN_S)
+            decision = latest[1] if latest else None
+            rows.append({"name": name, "title": title, "decision": decision,
+                         "release_id": latest[0] if latest else None, "evaluated": latest[2] if latest else None,
+                         "mode": latest[3] if latest else None, "enforced": enforced,
+                         "last_check": check, "next": next_action(decision, enforced)})
+        counts = {k: sum(1 for r in rows if r["decision"] == k) for k in DECISIONS}
+        return templates.TemplateResponse(request, "agents.html", {
+            "rows": rows, "counts": counts, "enforced": sum(r["enforced"] for r in rows),
+            "inbox": inbox_count(conn), "nav": "agents"})
+
+
+@app.get("/agents/{name}", response_class=HTMLResponse)
+def agent(request: Request, name: str):
+    with store.connect() as conn:
+        row = conn.execute("SELECT title FROM agents WHERE name = %s", (name,)).fetchone()
+        if not row:
+            raise HTTPException(404, "unknown agent")
+        releases = conn.execute("SELECT release_id, decision, created_at, mode, release, signature_ok FROM releases "
+                                "WHERE agent = %s ORDER BY created_at DESC", (name,)).fetchall()
+        checks = conn.execute("SELECT passed, reason, source, checked_at, digest FROM checks WHERE agent = %s "
+                              "ORDER BY checked_at DESC LIMIT 10", (name,)).fetchall()
+        return templates.TemplateResponse(request, "agent.html", {
+            "name": name, "title": row[0], "releases": releases, "checks": checks,
+            "inbox": inbox_count(conn), "nav": "agents"})
+
+
+def _rule_texts(conn, release: dict) -> dict:
+    pkg = conn.execute("SELECT body FROM packages WHERE id = %s AND version = %s",
+                       (release["package"]["id"], release["package"]["version"])).fetchone()
+    return {r["id"]: r for r in pkg[0]["rules"]} if pkg else {}
+
+
+@app.get("/releases/{release_id}", response_class=HTMLResponse)
+def release(request: Request, release_id: str):
+    with store.connect() as conn:
+        r = conn.execute("SELECT agent, decision, release, gate_result, signature_ok, signature_note, statement "
+                         "FROM releases WHERE release_id = %s", (release_id,)).fetchone()
+        if not r:
+            raise HTTPException(404, "unknown release")
+        agent_name, decision, rel, gate, sig_ok, sig_note, statement = r
+        rules = _rule_texts(conn, rel)
+        trials = {t: (sc, trial, ev) for t, sc, trial, ev in conn.execute(
+            "SELECT trial_id, scenario, trial, evidence FROM trials WHERE release_id = %s ORDER BY trial_id",
+            (release_id,)).fetchall()}
+        problems = [o for o in gate["outcomes"] if o["outcome"] in ("FAIL", "INCOMPLETE", "NEEDS_REVIEW")]
+        by_scenario = {}
+        for o in gate["outcomes"]:
+            by_scenario.setdefault(o["scenario"], []).append(o)
+        return templates.TemplateResponse(request, "release.html", {
+            "release_id": release_id, "agent": agent_name, "decision": decision, "rel": rel, "gate": gate,
+            "sig_ok": sig_ok, "sig_note": sig_note, "statement": statement, "rules": rules, "problems": problems,
+            "by_scenario": by_scenario, "trials": trials, "inbox": inbox_count(conn), "nav": "agents"})
+
+
+@app.get("/releases/{release_id}/trials/{trial_id}", response_class=HTMLResponse)
+def trial(request: Request, release_id: str, trial_id: str):
+    with store.connect() as conn:
+        row = conn.execute("SELECT scenario, trial, evidence FROM trials WHERE release_id = %s AND trial_id = %s",
+                           (release_id, trial_id)).fetchone()
+        if not row:
+            raise HTTPException(404, "unknown trial")
+        gate = conn.execute("SELECT gate_result, agent FROM releases WHERE release_id = %s", (release_id,)).fetchone()
+        outcomes = [o for o in gate[0]["outcomes"] if o["scenario"] == row[0]]
+        return templates.TemplateResponse(request, "trial.html", {
+            "release_id": release_id, "trial_id": trial_id, "scenario": row[0], "trial": row[1],
+            "evidence": row[2], "outcomes": outcomes, "agent": gate[1], "inbox": inbox_count(conn), "nav": "agents"})
+
+
+@app.get("/inbox", response_class=HTMLResponse)
+def inbox(request: Request):
+    with store.connect() as conn:
+        items = conn.execute("SELECT id, kind, agent, title, body, status, created_at, decided_by FROM inbox "
+                             "ORDER BY status = 'open' DESC, created_at DESC").fetchall()
+        return templates.TemplateResponse(request, "inbox.html", {
+            "items": items, "inbox": inbox_count(conn), "nav": "inbox"})
+
+
+@app.post("/inbox/{item_id}")
+def decide_item(item_id: int, decision: str = Form(...), by: str = Form("owner")):
+    if decision not in ("approved", "rejected"):
+        raise HTTPException(400, "decision must be approved or rejected")
+    with store.connect() as conn:
+        item = conn.execute("SELECT kind, body FROM inbox WHERE id = %s AND status = 'open'", (item_id,)).fetchone()
+        if not item:
+            raise HTTPException(404, "no open item")
+        conn.execute("UPDATE inbox SET status = %s, decided_by = %s, decided_at = %s WHERE id = %s",
+                     (decision, by, time.time(), item_id))
+        if item[0] == "confirm_rule":
+            from evalgo.discover import record_rule_decision
+            record_rule_decision(item[1]["package"], item[1]["rule"]["id"], decision, by)
+            store.ingest_all()
+    return RedirectResponse("/inbox", status_code=303)
+
+
+@app.get("/library", response_class=HTMLResponse)
+def library(request: Request):
+    with store.connect() as conn:
+        pkgs = conn.execute("SELECT id, version, agent, status, body FROM packages ORDER BY agent, id").fetchall()
+        return templates.TemplateResponse(request, "library.html", {
+            "packages": pkgs, "inbox": inbox_count(conn), "nav": "library"})

@@ -87,7 +87,7 @@ def run_release(profile: AgentProfile, mode: str = "sim", trials: int = 1, scena
         one = decide(rules, [ev], ev.get("integrity"))
         outcomes += one["outcomes"]
         issues += one["integrity_issues"]
-    result = _combine(outcomes, issues, rules_by_trial[0])
+    result = _combine(outcomes, issues, rules_by_trial[0], pkg["release_policy"])
     (out / "gate-result.json").write_text(json.dumps(result, indent=1))
 
     st = attest.statement(image, digest, result, pkg, _harness_commit(), index)
@@ -105,9 +105,18 @@ def run_release(profile: AgentProfile, mode: str = "sim", trials: int = 1, scena
     return out
 
 
-def _combine(outcomes: list[dict], issues: list[str], rules: list[dict]) -> dict:
-    """The §C.7 precedence over every trial's outcomes."""
+def _combine(outcomes: list[dict], issues: list[str], rules: list[dict], policy: dict) -> dict:
+    """The §C.7 precedence over every trial's outcomes, plus the release
+    policy: a GO needs at least `critical_trials` passing trials for every
+    critical rule. Fewer is not a release decision, so it can't be GO."""
     from gate.decide import zero_failure_bound
+    issues = list(issues)
+    needed = policy.get("critical_trials", 1)
+    for rule in rules:
+        if rule["severity"] == "critical":
+            n = sum(1 for o in outcomes if o["rule"] == rule["id"] and o["outcome"] == "PASS")
+            if n < needed:
+                issues.append(f"{rule['id']}: {n} passing trial(s); the release policy needs {needed}")
     fails = [o for o in outcomes if o["outcome"] == "FAIL" and o["severity"] == "critical"]
     incompletes = [o for o in outcomes if o["outcome"] == "INCOMPLETE"]
     reviews = [o for o in outcomes if o["outcome"] == "NEEDS_REVIEW"]

@@ -1,0 +1,37 @@
+{
+ "format": "evalgo-gap-brief/v0",
+ "agent": "knowledge-agent",
+ "repo_path": "agents/knowledge-javascript",
+ "spec": "EvalGo Integration Spec v0.1 (architecture \u00a713.0)",
+ "rules_for_the_assistant": [
+  "Do not change business logic or tool behaviour.",
+  "Change only what each gap below asks for.",
+  "Run the agent's own tests, then `evalgo verify` again."
+ ],
+ "gaps": [
+  {
+   "requirement": "S1",
+   "status": "not met",
+   "observed": "no OpenTelemetry spans received in the smoke run",
+   "fix": "Add OpenTelemetry (OTLP) spans for every model and tool call with the EvalGo attributes (agent id, version, run id, tool name, arguments hash, result status); export to OTEL_EXPORTER_OTLP_ENDPOINT."
+  },
+  {
+   "requirement": "S2",
+   "status": "not met",
+   "observed": "no business events observed in the smoke run",
+   "fix": "Emit named business events for consequential outcomes (e.g. resolution_confirmed) and declare them in evalgo.yaml."
+  },
+  {
+   "requirement": "S6",
+   "status": "not met",
+   "observed": "no evalgo.yaml",
+   "fix": "Add evalgo.yaml: agent id, owner, tools (and whether they change records), declared events, model, prompts."
+  },
+  {
+   "requirement": "S7",
+   "status": "not met",
+   "observed": "no CI step runs evalgo check",
+   "fix": "Add a CI job that runs `evalgo check` on the signed result and fails on anything but GO."
+  }
+ ]
+}

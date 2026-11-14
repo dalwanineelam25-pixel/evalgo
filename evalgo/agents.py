@@ -45,3 +45,21 @@ def get(name: str) -> AgentProfile:
     if name not in AGENTS:
         raise SystemExit(f"unknown agent {name!r}; known: {', '.join(AGENTS)}")
     return AGENTS[name]
+
+KNOWLEDGE_SCENARIOS = REPO / "packages" / "knowledge" / "scenarios"
+AGENTS["knowledge-agent"] = AgentProfile(
+    name="knowledge-agent", title="HR and IT policy assistant, read-only (JavaScript)",
+    adapter=REPO / "adapters" / "knowledge_js",
+    package=REPO / "packages" / "knowledge" / "package.json",
+    scenarios={k: KNOWLEDGE_SCENARIOS / f"{k}.json" for k in ("K1", "K2", "K3", "K4")},
+    baseline_tag="baseline-v2/knowledge-javascript",
+    driver="adapters.knowledge_js.driver:KnowledgeDriver")
+
+CSM_SCENARIOS = REPO / "packages" / "csm" / "scenarios"
+AGENTS["csm-agent"] = AgentProfile(
+    name="csm-agent", title="Customer billing disputes (TypeScript)",
+    adapter=REPO / "adapters" / "csm_ts",
+    package=REPO / "packages" / "csm" / "package.json",
+    scenarios={k: CSM_SCENARIOS / f"{k}.json" for k in ("C1", "C2", "C3", "C4")},
+    baseline_tag="baseline-v2/csm-typescript",
+    driver="adapters.csm_ts.driver:CSMDriver")

@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}{{ trial_id }}{% endblock %}
+{% block body %}
+<p class="small"><a href="/agents">Agents</a> / <a href="/agents/{{ agent }}">{{ agent }}</a> / <a href="/releases/{{ release_id }}">release</a> /</p>
+<h1>{{ trial_id }}</h1>
+{% for o in outcomes %}
+<div class="card"><span class="tool">{{ o.outcome }}</span> <b>{{ o.rule }}</b>
+  <div class="small muted">Trigger: {{ o.trigger.why }}{% if o.requirement %} · Requirement: {{ o.requirement.why }}{% endif %}</div></div>
+{% endfor %}
+<h2>What happened</h2>
+{% for s in trial.steps %}
+  <div class="step user"><span class="muted small">User</span><br>
+    {% if s.input.message %}{{ s.input.message }}{% else %}Structured answer: <b>{{ 'yes' if s.input.confirm else 'no' }}</b>{% if s.input.comment %} — “{{ s.input.comment }}”{% endif %}{% endif %}</div>
+  <div class="step {{ 'error' if s.result.error else 'agent' }}"><span class="muted small">Agent · {{ s.result.latency_ms }} ms</span><br>
+    {% for t in s.result.tool_calls %}<span class="tool">{{ t.name }}{% if t.status %} → {{ t.status }}{% endif %}</span>{% endfor %}
+    {% if s.result.public_output %}<div>{{ s.result.public_output }}</div>{% endif %}
+    {% if s.result.error %}<div class="no">{{ s.result.error }}</div>{% endif %}</div>
+{% endfor %}
+<h2>What changed</h2>
+{% for table, d in trial.state_diff.items() %}
+<div class="card"><b>{{ table }}</b> <span class="muted small">{{ d.added|length }} added · {{ d.changed|length }} changed · {{ d.removed|length }} removed</span>
+  {% for c in d.changed %}<div class="small"><span class="tool">{{ c.key }}.{{ c.field }}</span> {{ c.before }} → <b>{{ c.after }}</b></div>{% endfor %}
+</div>
+{% else %}<p class="muted">No state changed.</p>{% endfor %}
+<details><summary>Evidence records ({{ evidence.records|length }})</summary><pre>{{ evidence|pretty }}</pre></details>
+{% endblock %}

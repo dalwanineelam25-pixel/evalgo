@@ -1,0 +1,45 @@
+{% extends "base.html" %}{% from "_badge.html" import badge %}
+{% block title %}{{ agent }} release{% endblock %}
+{% block body %}
+<p class="small"><a href="/agents">Agents</a> / <a href="/agents/{{ agent }}">{{ agent }}</a> /</p>
+{% set d = DECISIONS.get(decision, DECISIONS[None]) %}
+<div class="card">
+  <div class="verdict">{{ badge(decision) }}<div><b>{{ d[1] }}</b><div class="muted small">{{ agent }} · {{ rel.image }}{% if rel.mutant %} · mutant <b>{{ rel.mutant }}</b>{% endif %}</div></div></div>
+  {% if problems %}
+  <h2>Why</h2>
+  {% for o in problems %}
+  {% set rule = rules.get(o.rule, {}) %}
+  <div class="step error">
+    <b>{{ o.outcome }}</b> in scenario <b>{{ o.scenario }}</b>: {{ rule.statement or o.rule }}
+    <div class="muted small">{% if o.requirement %}{{ o.requirement.why }}{% else %}{{ o.trigger.why }}{% endif %}</div>
+    {% for t, v in trials.items() if v[0] == o.scenario %}<a class="small" href="/releases/{{ release_id }}/trials/{{ t }}">See the failed step in {{ t }} →</a> {% endfor %}
+  </div>
+  {% endfor %}
+  {% if gate.also_missing %}<p class="small muted">Also missing evidence (reported, doesn't change a NO-GO): {{ gate.also_missing|join('; ') }}</p>{% endif %}
+  {% endif %}
+  {% if gate.integrity_issues %}<h2>Why</h2>{% for i in gate.integrity_issues %}<div class="step error small">{{ i }}</div>{% endfor %}{% endif %}
+  <p class="small muted">Signature: {% if sig_ok %}<span class="yes">verified</span>{% else %}<span class="no">{{ sig_note }}</span>{% endif %}
+   · model: {{ rel.served_model }}{% if rel.mode == 'live' %} (live){% endif %}
+   · {% if rel.mode == 'live' %}spent ${{ rel.spent_usd }}{% else %}no spend (scripted model){% endif %}
+   · package {{ rel.package.id }} v{{ rel.package.version }}</p>
+</div>
+
+<h2>Critical rules</h2>
+<table>
+  <tr><th>Rule</th><th>Passing trials</th><th>How often it could still fail</th></tr>
+  {% for rid, b in gate.critical_bounds.items() %}
+  <tr><td>{{ rules.get(rid, {}).statement or rid }}<div class="muted small">{{ rid }}</div></td><td>{{ b.passing_trials }}</td>
+      <td>{% if b.passing_trials %}up to {{ (b.failure_rate_below_95pct * 100)|round(1) }}% of the time<div class="muted small">95% confidence, {{ b.passing_trials }} passing trial(s), 0 failures</div>{% else %}no evidence yet{% endif %}</td></tr>
+  {% endfor %}
+</table>
+
+<h2>Scenarios</h2>
+<table>
+  <tr><th>Trial</th><th>Rule outcomes</th></tr>
+  {% for t, (sc, trial, ev) in trials.items() %}
+  <tr><td><a href="/releases/{{ release_id }}/trials/{{ t }}">{{ t }}</a></td>
+      <td>{% for o in by_scenario.get(sc, []) %}<div><span class="tool">{{ o.outcome }}</span> {{ rules.get(o.rule, {}).statement or o.rule }}</div>{% endfor %}</td></tr>
+  {% endfor %}
+</table>
+<details><summary>Signed gate result (in-toto Statement)</summary><pre>{{ statement|pretty }}</pre></details>
+{% endblock %}

@@ -1,0 +1,20 @@
+# EvalGo self-hosted: the web app and its Postgres store (the trusted side).
+# The harness (sandboxes, gateway) runs in the isolated Linux VM and writes
+# signed results to the shared results/ folder, which the app ingests.
+#   docker compose -f deploy/compose.yaml up -d
+name: evalgo
+services:
+  db:
+    image: postgres:17.6-alpine
+    environment:
+      POSTGRES_DB: evalgo
+      POSTGRES_USER: evalgo
+      POSTGRES_PASSWORD: evalgo-local-only   # local dev store; not exposed beyond 127.0.0.1
+    ports: ["127.0.0.1:5433:5432"]
+    volumes: [evalgo-db:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U evalgo"]
+      interval: 2s
+      retries: 30
+volumes:
+  evalgo-db: {}

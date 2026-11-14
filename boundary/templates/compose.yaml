@@ -84,7 +84,8 @@ services:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:4000/health/liveliness', timeout=2)"]
       interval: 2s
       timeout: 3s
-      retries: 60
+      retries: 90
+      start_period: 60s   # LiteLLM can take well over a minute to start when the VM is busy
     networks:
       agentnet:
         ipv4_address: ${NET_PREFIX}.2

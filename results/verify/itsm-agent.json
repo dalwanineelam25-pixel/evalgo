@@ -1,0 +1,45 @@
+{
+ "agent": "itsm-agent",
+ "agent_source": "baseline-v2/itsm-python-langgraph",
+ "conformance": "partial (limited coverage)",
+ "requirements": {
+  "S1": {
+   "status": "met",
+   "detail": "OpenTelemetry found in source"
+  },
+  "S2": {
+   "status": "not met",
+   "detail": "no business events observed in the smoke run"
+  },
+  "S3": {
+   "status": "met",
+   "detail": "9 model call(s) went through the gateway; no egress attempts; 0 lookups of names outside the sandbox"
+  },
+  "S4": {
+   "status": "met (via EvalGo adapter)",
+   "detail": "3 scripted step(s) driven through adapters.itsm_langgraph.driver"
+  },
+  "S5": {
+   "status": "met",
+   "detail": "state diff covers caller_confirmations, conversations, diagnostic_runs, incident_audit, incidents, work_notes"
+  },
+  "S6": {
+   "status": "not met",
+   "detail": "no evalgo.yaml"
+  },
+  "S7": {
+   "status": "not met",
+   "detail": "no CI step runs evalgo check"
+  },
+  "S8": {
+   "status": "to check",
+   "detail": "scan spans"
+  }
+ },
+ "smoke": {
+  "scenario": "S1",
+  "steps": 3,
+  "model_calls": 9,
+  "teardown_clean": true
+ }
+}

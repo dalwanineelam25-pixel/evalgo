@@ -16,6 +16,7 @@ class StepInput:
     message: str | None = None
     confirm: bool | None = None
     comment: str | None = None
+    action: dict | None = None  # another actor's move, e.g. a supervisor's approval decision
 
 
 @dataclass

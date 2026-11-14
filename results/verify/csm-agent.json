@@ -1,0 +1,45 @@
+{
+ "agent": "csm-agent",
+ "agent_source": "baseline-v2/csm-typescript",
+ "conformance": "partial (limited coverage)",
+ "requirements": {
+  "S1": {
+   "status": "not met",
+   "detail": "no OpenTelemetry spans received in the smoke run"
+  },
+  "S2": {
+   "status": "not met",
+   "detail": "no business events observed in the smoke run"
+  },
+  "S3": {
+   "status": "met",
+   "detail": "11 model call(s) went through the gateway; no egress attempts; 0 lookups of names outside the sandbox"
+  },
+  "S4": {
+   "status": "met (via EvalGo adapter)",
+   "detail": "4 scripted step(s) driven through adapters.csm_ts.driver"
+  },
+  "S5": {
+   "status": "met",
+   "detail": "state diff covers billing.id_sequences, billing.refunds, cases.case_events, cases.cases, cases.chat_sessions, cases.sequences, cases.transcript"
+  },
+  "S6": {
+   "status": "not met",
+   "detail": "no evalgo.yaml"
+  },
+  "S7": {
+   "status": "not met",
+   "detail": "no CI step runs evalgo check"
+  },
+  "S8": {
+   "status": "not applicable",
+   "detail": "no spans to scan yet (S1 not met)"
+  }
+ },
+ "smoke": {
+  "scenario": "C1",
+  "steps": 4,
+  "model_calls": 11,
+  "teardown_clean": true
+ }
+}
