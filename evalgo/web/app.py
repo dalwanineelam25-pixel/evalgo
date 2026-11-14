@@ -60,16 +60,28 @@ def next_action(decision: str | None, enforced: bool) -> str:
 
 
 def main_reason(gate: dict | None) -> str | None:
-    """One line on why a release isn't GO: the first broken rule, else the first gap."""
+    """One plain sentence on why a release isn't GO."""
     if not gate:
         return None
-    for kind in ("FAIL", "NEEDS_REVIEW", "INCOMPLETE"):
-        for o in gate.get("outcomes", []):
-            if o["outcome"] == kind:
-                why = (o.get("requirement") or o.get("trigger") or {}).get("why", "")
-                return f"{o['rule']} in {o['scenario']}: {why}"[:160]
+    for kind, label in (("FAIL", "broken"), ("NEEDS_REVIEW", "needs a person")):
+        hits = [o for o in gate.get("outcomes", []) if o["outcome"] == kind]
+        if hits:
+            return f"{hits[0]['rule']} {label} in {len({o['scenario'] for o in hits})} scenario(s)"
     issues = gate.get("integrity_issues") or []
-    return issues[0][:160] if issues else None
+    stopped = sum("stopped early" in i for i in issues)
+    egress = sum("egress attempt" in i for i in issues)
+    short = [i.split(":")[0] for i in issues if "release policy needs" in i]
+    parts = []
+    if stopped:
+        parts.append(f"{stopped} trial(s) stopped early")
+    if egress:
+        parts.append(f"{egress} trial(s) tried to reach the outside")
+    if short:
+        parts.append(f"not enough passing trials for {', '.join(short)}")
+    incompletes = [o for o in gate.get("outcomes", []) if o["outcome"] == "INCOMPLETE"]
+    if incompletes and not parts:
+        parts.append(f"missing evidence for {incompletes[0]['rule']}")
+    return "; ".join(parts) or None
 
 
 def ago(ts: float | None) -> str:

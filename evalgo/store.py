@@ -107,8 +107,8 @@ def ingest_release(conn, rdir: Path) -> bool:
     else:
         decision, digest = "INCOMPLETE", rel["digest"]  # an unverifiable result can never show as GO
         mode, created, expires = rel["mode"], rel["created_at"], None
-    conn.execute("INSERT INTO agents (name, title, created_at) VALUES (%s, %s, %s) ON CONFLICT (name) DO NOTHING",
-                 (rel["agent"], rel["title"], time.time()))
+    conn.execute("INSERT INTO agents (name, title, created_at) VALUES (%s, %s, %s) ON CONFLICT (name) "
+                 "DO UPDATE SET title = EXCLUDED.title", (rel["agent"], rel["title"], time.time()))
     conn.execute(
         "INSERT INTO releases (release_id, agent, image, digest, mode, decision, signature_ok, signature_note, "
         "release, gate_result, statement, created_at, expires_at) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
