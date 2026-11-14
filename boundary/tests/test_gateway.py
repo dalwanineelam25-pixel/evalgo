@@ -174,7 +174,7 @@ def test_g10_live_mode_refuses_any_other_model():
 
 def test_g11_live_mode_refused_once_the_total_budget_is_spent(monkeypatch, tmp_path):
     ledger = tmp_path / "ledger.json"
-    ledger.write_text(json.dumps({"cap_usd": 2.0, "spent_usd": 2.0, "runs": []}))
+    ledger.write_text(json.dumps({"cap_usd": 2.0, "runs": [{"run_id": "earlier", "spent_usd": 2.0}]}))
     monkeypatch.setattr(sandbox, "LEDGER", ledger)
     run_id = _id()
     with pytest.raises(sandbox.BoundaryError, match="total live budget"):

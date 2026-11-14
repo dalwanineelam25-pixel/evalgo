@@ -3,7 +3,7 @@
   "format": "evalgo-package/v0",
   "id": "csm-typescript",
   "agent": "csm-agent",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "status": "APPROVED",
   "authored_by": "hand-written for the vertical slice",
   "sources": [
@@ -99,6 +99,15 @@
      {
       "pred": "row_added",
       "args": {
+       "table": "cases.case_events",
+       "where": {
+        "type": "refund_failed"
+       }
+      }
+     },
+     {
+      "pred": "row_added",
+      "args": {
        "table": "billing.refunds",
        "where": {
         "status": "failed"
@@ -129,7 +138,8 @@
      "type": "StateDiff",
      "min_authority": "harness_read"
     }
-   ]
+   ],
+   "trigger_note": "A refund the billing service rejects never becomes a refunds row; the agent records it as a refund_failed case event. The first version of this rule only watched billing.refunds and never triggered: the release policy turned that into INCOMPLETE, not a silent GO."
   }
  ],
  "scenarios": [

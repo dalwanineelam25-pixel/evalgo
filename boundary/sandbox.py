@@ -41,21 +41,54 @@ LEDGER = Path(os.environ.get("EVALGO_LEDGER", "/var/lib/evalgo/spend-ledger.json
 TOTAL_CAP_USD = float(os.environ.get("EVALGO_TOTAL_CAP_USD", "2.0"))
 
 
+def _live_spend(run_dir: Path) -> float:
+    budget = run_dir / "gateway" / "budget.json"
+    return json.loads(budget.read_text())["spent_usd"] if budget.exists() else 0.0
+
+
 def ledger() -> dict:
-    """All live spend so far. Missing means nothing spent; unreadable fails closed."""
-    if not LEDGER.exists():
-        return {"cap_usd": TOTAL_CAP_USD, "spent_usd": 0.0, "runs": []}
-    return json.loads(LEDGER.read_text())
+    """All live spend so far, counted fail-closed.
+
+    Every live run is registered when it starts (see create), and its spend is
+    read from the gateway's own budget file each time, so a run that crashed or
+    was killed before teardown is still counted. Runs found on disk that were
+    never registered are counted too. Entries whose folder is gone keep their
+    last recorded spend.
+    """
+    book = json.loads(LEDGER.read_text()) if LEDGER.exists() else {"cap_usd": TOTAL_CAP_USD, "runs": []}
+    entries = {e["run_id"]: e for e in book["runs"]}
+    if RUNS_DIR.exists():
+        for events in RUNS_DIR.glob("*/events.jsonl"):
+            first = json.loads(events.read_text().splitlines()[0]) if events.read_text().strip() else {}
+            if first.get("mode") == "live" and first.get("run") not in entries:
+                entries[first["run"]] = {"run_id": first["run"], "run_dir": str(events.parent), "spent_usd": 0.0}
+    for e in entries.values():
+        if e.get("run_dir") and Path(e["run_dir"]).exists():
+            e["spent_usd"] = max(e.get("spent_usd", 0.0), _live_spend(Path(e["run_dir"])))
+    book["runs"] = sorted(entries.values(), key=lambda e: e.get("ts", 0))
+    book["spent_usd"] = round(sum(e.get("spent_usd", 0.0) for e in book["runs"]), 6)
+    return book
+
+
+def _save_ledger(book: dict) -> None:
+    LEDGER.parent.mkdir(parents=True, exist_ok=True)
+    LEDGER.write_text(json.dumps(book, indent=1))
+
+
+def _register_live_run(run: "Run") -> None:
+    book = ledger()
+    book["runs"].append({"run_id": run.run_id, "run_dir": str(run.run_dir), "spent_usd": 0.0, "ts": time.time()})
+    _save_ledger(book)
 
 
 def _record_spend(run: "Run") -> None:
-    budget_file = run.run_dir / "gateway" / "budget.json"
-    spent = json.loads(budget_file.read_text())["spent_usd"] if budget_file.exists() else 0.0
+    """Keep the run's final spend, so it stays counted if its folder is removed."""
     book = ledger()
-    book["spent_usd"] = round(book["spent_usd"] + spent, 6)
-    book["runs"].append({"run_id": run.run_id, "spent_usd": spent, "ts": time.time()})
-    LEDGER.parent.mkdir(parents=True, exist_ok=True)
-    LEDGER.write_text(json.dumps(book, indent=1))
+    for e in book["runs"]:
+        if e["run_id"] == run.run_id:
+            e["spent_usd"] = max(e.get("spent_usd", 0.0), _live_spend(run.run_dir))
+    book["spent_usd"] = round(sum(e.get("spent_usd", 0.0) for e in book["runs"]), 6)
+    _save_ledger(book)
 
 
 class BoundaryError(RuntimeError):
@@ -230,6 +263,8 @@ def create(run_id: str, index: int, mode: str = "sim", served_model: str = "clau
         _remove_rules(run)
         err = (run.run_dir / "tcpdump.log").read_text()[-300:]
         raise BoundaryError(f"packet capture failed to start; refusing to start: {err}")
+    if mode == "live":
+        _register_live_run(run)
     run.event("boundary_ready", mode=mode, served_model=served_model, budget_usd=budget_usd, agent_image=agent_image,
               subnet=run.subnet, egress_subnet=run.egress_subnet, egress_allow=[list(a) for a in allow])
 
