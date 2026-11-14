@@ -10,9 +10,11 @@
   {% for o in problems %}
   {% set rule = rules.get(o.rule, {}) %}
   <div class="step error">
-    <b>{{ o.outcome }}</b> in scenario <b>{{ o.scenario }}</b>: {{ rule.statement or o.rule }}
+    <b>{{ o.outcome|replace('_', ' ') }}</b>{% if o.severity != 'critical' %} <span class="tool">advisory ({{ o.severity }}), can't block a release by itself</span>{% endif %} in scenario <b>{{ o.scenario }}</b>
+    <span class="muted small">({{ o.count }} of {{ per_scenario[(o.scenario, o.rule)] }} trials)</span>: {{ rule.statement or o.rule }}
     <div class="muted small">{% if o.requirement %}{{ o.requirement.why }}{% else %}{{ o.trigger.why }}{% endif %}</div>
-    {% for t, v in trials.items() if v[0] == o.scenario %}<a class="small" href="/releases/{{ release_id }}/trials/{{ t }}">See the failed step in {{ t }} →</a> {% endfor %}
+    {% if o.trials %}{% for t in o.trials[:5] %}<a class="small" href="/releases/{{ release_id }}/trials/{{ t }}">{{ t }} →</a> {% endfor %}{% if o.trials|length > 5 %}<span class="small muted">and {{ o.trials|length - 5 }} more</span>{% endif %}
+    {% else %}{% for t, v in trials.items() if v[0] == o.scenario %}{% if loop.index <= 5 %}<a class="small" href="/releases/{{ release_id }}/trials/{{ t }}">{{ t }} →</a> {% endif %}{% endfor %}{% endif %}
     <details><summary class="small">Disagree, or want to keep this as a test?</summary>
       <form method="post" action="/releases/{{ release_id }}/feedback">
         <input type="hidden" name="token" value="{{ FORM_TOKEN }}">

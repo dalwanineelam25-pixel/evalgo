@@ -173,7 +173,20 @@ def release(request: Request, release_id: str):
         trials = {t: (sc, trial, ev) for t, sc, trial, ev in conn.execute(
             "SELECT trial_id, scenario, trial, evidence FROM trials WHERE release_id = %s ORDER BY trial_id",
             (release_id,)).fetchall()}
-        problems = [o for o in gate["outcomes"] if o["outcome"] in ("FAIL", "INCOMPLETE", "NEEDS_REVIEW")]
+        # One line per (scenario, rule, outcome): how many trials, and which.
+        groups: dict = {}
+        for o in gate["outcomes"]:
+            if o["outcome"] in ("FAIL", "INCOMPLETE", "NEEDS_REVIEW"):
+                g = groups.setdefault((o["scenario"], o["rule"], o["outcome"]), dict(o, count=0, trials=[]))
+                g["count"] += 1
+                if o.get("trial"):
+                    g["trials"].append(o["trial"])
+        order = {"FAIL": 0, "NEEDS_REVIEW": 1, "INCOMPLETE": 2}
+        problems = sorted(groups.values(), key=lambda g: (order[g["outcome"]], g["scenario"], g["rule"]))
+        per_scenario = {}
+        for o in gate["outcomes"]:
+            per_scenario.setdefault((o["scenario"], o["rule"]), 0)
+            per_scenario[(o["scenario"], o["rule"])] += 1
         notes = conn.execute("SELECT scenario, rule, kind, note, given_by, given_at FROM feedback "
                              "WHERE release_id = %s ORDER BY given_at", (release_id,)).fetchall()
         by_scenario = {}
@@ -182,7 +195,8 @@ def release(request: Request, release_id: str):
         return templates.TemplateResponse(request, "release.html", {
             "release_id": release_id, "agent": agent_name, "decision": decision, "rel": rel, "gate": gate,
             "sig_ok": sig_ok, "sig_note": sig_note, "statement": statement, "rules": rules, "problems": problems,
-            "by_scenario": by_scenario, "trials": trials, "notes": notes, "inbox": inbox_count(conn), "nav": "agents"})
+            "by_scenario": by_scenario, "trials": trials, "notes": notes, "per_scenario": per_scenario,
+            "inbox": inbox_count(conn), "nav": "agents"})
 
 
 @app.get("/releases/{release_id}/trials/{trial_id}", response_class=HTMLResponse)

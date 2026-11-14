@@ -98,9 +98,9 @@ def run_release(profile: AgentProfile, mode: str = "sim", trials: int = 1, scena
 
     # Each trial's rules are bound to its own scenario (e.g. its incident id).
     outcomes, issues = [], []
-    for ev, rules in zip(evidence_sets, rules_by_trial, strict=True):
+    for ev, rules, tid in zip(evidence_sets, rules_by_trial, list(index), strict=True):
         issues += trial_issues(ev)
-        outcomes += [{"scenario": ev["scenario"], **rule_outcome(rule, ev)} for rule in rules]
+        outcomes += [{"scenario": ev["scenario"], "trial": tid, **rule_outcome(rule, ev)} for rule in rules]
     result = aggregate(outcomes, issues, rules_by_trial[0], pkg["release_policy"])
     (out / "gate-result.json").write_text(json.dumps(result, indent=1))
 
