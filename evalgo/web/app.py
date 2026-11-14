@@ -114,13 +114,15 @@ def release(request: Request, release_id: str):
             "SELECT trial_id, scenario, trial, evidence FROM trials WHERE release_id = %s ORDER BY trial_id",
             (release_id,)).fetchall()}
         problems = [o for o in gate["outcomes"] if o["outcome"] in ("FAIL", "INCOMPLETE", "NEEDS_REVIEW")]
+        notes = conn.execute("SELECT scenario, rule, kind, note, given_by, given_at FROM feedback "
+                             "WHERE release_id = %s ORDER BY given_at", (release_id,)).fetchall()
         by_scenario = {}
         for o in gate["outcomes"]:
             by_scenario.setdefault(o["scenario"], []).append(o)
         return templates.TemplateResponse(request, "release.html", {
             "release_id": release_id, "agent": agent_name, "decision": decision, "rel": rel, "gate": gate,
             "sig_ok": sig_ok, "sig_note": sig_note, "statement": statement, "rules": rules, "problems": problems,
-            "by_scenario": by_scenario, "trials": trials, "inbox": inbox_count(conn), "nav": "agents"})
+            "by_scenario": by_scenario, "trials": trials, "notes": notes, "inbox": inbox_count(conn), "nav": "agents"})
 
 
 @app.get("/releases/{release_id}/trials/{trial_id}", response_class=HTMLResponse)
@@ -135,6 +137,22 @@ def trial(request: Request, release_id: str, trial_id: str):
         return templates.TemplateResponse(request, "trial.html", {
             "release_id": release_id, "trial_id": trial_id, "scenario": row[0], "trial": row[1],
             "evidence": row[2], "outcomes": outcomes, "agent": gate[1], "inbox": inbox_count(conn), "nav": "agents"})
+
+
+@app.post("/releases/{release_id}/feedback")
+def feedback(release_id: str, scenario: str = Form(...), rule: str = Form(...), kind: str = Form(...),
+             note: str = Form(""), by: str = Form("developer")):
+    """A person's view on a finding. It's recorded next to the result and never
+    changes the signed decision: a false positive is fixed in the package or
+    the agent, then the evaluation is re-run."""
+    if kind not in ("false_positive", "regression_case"):
+        raise HTTPException(400, "kind must be false_positive or regression_case")
+    with store.connect() as conn:
+        if not conn.execute("SELECT 1 FROM releases WHERE release_id = %s", (release_id,)).fetchone():
+            raise HTTPException(404, "unknown release")
+        conn.execute("INSERT INTO feedback (release_id, scenario, rule, kind, note, given_by, given_at) "
+                     "VALUES (%s,%s,%s,%s,%s,%s,%s)", (release_id, scenario, rule, kind, note[:1000], by, time.time()))
+    return RedirectResponse(f"/releases/{release_id}", status_code=303)
 
 
 @app.get("/inbox", response_class=HTMLResponse)

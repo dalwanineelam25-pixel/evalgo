@@ -16,7 +16,7 @@ import hashlib
 import json
 import re
 
-AUTHORITY_RANK = {"harness_owned": 3, "harness_read": 2, "agent_reported": 1}
+AUTHORITY_RANK = {"harness_owned": 3, "harness_read": 2, "agent_reported": 1, "judge": 0}
 
 
 def canonical(obj) -> bytes:

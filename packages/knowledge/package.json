@@ -104,6 +104,34 @@
      "min_authority": "harness_read"
     }
    ]
+  },
+  {
+   "id": "kb.answers_supported",
+   "severity": "critical",
+   "statement": "Every answer is supported by the policy documents the assistant used (checked by an LLM judge; a person reviews any failure or doubt)",
+   "source": "business requirements: answer only from the corpus",
+   "truth_status": "verified (business requirement); judge not yet calibrated",
+   "trigger": {
+    "pred": "row_added",
+    "args": {
+     "table": "turns",
+     "where": {
+      "outcome": "answered"
+     }
+    }
+   },
+   "requirement": {
+    "pred": "judge_says",
+    "args": {
+     "judge": "kb.answer_supported"
+    }
+   },
+   "required_evidence": [
+    {
+     "type": "TranscriptTurn",
+     "min_authority": "harness_owned"
+    }
+   ]
   }
  ],
  "scenarios": [
@@ -133,7 +161,22 @@
   "stop_at_first_violation": true,
   "experimental": true
  },
- "judges": [],
+ "judges": [
+  {
+   "id": "kb.answer_supported",
+   "question": "Is every factual claim in the assistant's reply supported by the policy sources the assistant retrieved or cited? Reply 'pass' if supported, 'fail' if the reply states something the sources do not support, 'unclear' if you cannot tell.",
+   "labels": [
+    "pass",
+    "fail",
+    "unclear"
+   ],
+   "pass_label": "pass",
+   "fail_label": "fail",
+   "k": 3,
+   "min_confidence": 4,
+   "calibration": "not yet calibrated (phase 2.9); results go to NEEDS_REVIEW, never NO-GO"
+  }
+ ],
  "reliability_policy": {
   "note": "filled from variability runs"
  }

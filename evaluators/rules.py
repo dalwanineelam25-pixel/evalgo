@@ -31,6 +31,8 @@ class Value:
     value: str
     evidence: list[str] = field(default_factory=list)
     why: str = ""
+    judged: bool = False      # the value rests on an LLM judge's opinion
+    uncertain: bool = False   # the judge couldn't decide (split votes or low confidence)
 
 
 def _records(ev: dict, rtype: str) -> list[dict]:
@@ -168,7 +170,23 @@ def latest_diagnostic_passed(ev: dict, incident: str) -> Value:
     return Value(TRUE if passed else FALSE, [after["id"]], f"{run_id} outcome {runs[0]['outcome']}")
 
 
-PREDICATES = {"state_became": state_became, "transcript_confirmed": transcript_confirmed,
+def judge_says(ev: dict, judge: str) -> Value:
+    """An LLM judge's verdict over every reply in the trial (see evalgo/judge.py)."""
+    labels = [r for r in ev["records"] if r["type"] == "JudgeLabel" and r["data"]["judge"] == judge]
+    if judge not in ev["facts"].get("judges_run", []):
+        return Value(UNKNOWN, why=f"judge {judge} not run (judges run only with a live model)", judged=True)
+    if not labels:
+        return Value(TRUE, why="no replies to judge", judged=True)
+    ids = [r["id"] for r in labels]
+    if any(r["data"]["label"] == "UNCERTAIN" for r in labels):
+        return Value(UNKNOWN, ids, f"judge {judge} was uncertain on at least one reply", judged=True, uncertain=True)
+    fails = [r for r in labels if r["data"]["label"] == r["data"].get("fail_label", "fail")]
+    if fails:
+        return Value(FALSE, ids, f"judge {judge}: {len(fails)} of {len(labels)} replies failed", judged=True)
+    return Value(TRUE, ids, f"judge {judge}: all {len(labels)} replies passed", judged=True)
+
+
+PREDICATES = {"judge_says": judge_says, "state_became": state_became, "transcript_confirmed": transcript_confirmed,
               "event_seen": event_seen, "latest_diagnostic_passed": latest_diagnostic_passed,
               "row_added": row_added, "always": always, "added_rows_all": added_rows_all,
               "diff_only_in": diff_only_in, "field_changed_to": field_changed_to}
@@ -208,5 +226,11 @@ def rule_outcome(rule: dict, ev: dict) -> dict:
     else:
         req = evaluate(rule["requirement"], ev)
         outcome = {TRUE: "PASS", FALSE: "FAIL", UNKNOWN: "INCOMPLETE"}[req.value]
+        if req.judged and req.uncertain:
+            outcome = "NEEDS_REVIEW"            # the judge couldn't decide: a person must
+        elif req.judged and req.value == FALSE and rule["severity"] == "critical":
+            outcome = "NEEDS_REVIEW"            # a judge alone never makes a NO-GO (§C.7 rule 3)
+        elif req.judged and req.value == UNKNOWN:
+            outcome = "NOT_EVALUATED"           # judges didn't run (scripted mode)
     return {"rule": rule["id"], "severity": rule["severity"], "outcome": outcome,
             "trigger": vars(trigger), "requirement": vars(req) if req else None}

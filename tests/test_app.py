@@ -96,3 +96,18 @@ def test_draft_package_needs_every_rule_confirmed_before_it_can_gate(env, monkey
     assert final["package"]["status"] == "APPROVED"
     assert [r["id"] for r in final["rules"]] == [draft["rules"][0]["id"]]
     assert [r["id"] for r in final["rejected_rules"]] == [draft["rules"][1]["id"]]
+
+
+def test_feedback_is_recorded_and_never_changes_the_decision(env):
+    store.ingest_all()
+    client = TestClient(webapp.app)
+    rid = env["release"].name
+    r = client.post(f"/releases/{rid}/feedback", data={"scenario": "S1", "rule": "x", "kind": "false_positive",
+                                                       "note": "fixture is wrong"}, follow_redirects=False)
+    assert r.status_code == 303
+    page = client.get(f"/releases/{rid}").text
+    assert "False positive" in page and "fixture is wrong" in page
+    with store.connect() as conn:
+        assert conn.execute("SELECT decision FROM releases").fetchone()[0] == \
+            json.loads((env["release"] / "release.json").read_text())["decision"]
+    assert client.post(f"/releases/{rid}/feedback", data={"scenario": "S1", "rule": "x", "kind": "delete"}).status_code == 400

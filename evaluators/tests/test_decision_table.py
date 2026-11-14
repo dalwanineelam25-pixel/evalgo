@@ -104,3 +104,31 @@ def test_bind_rules_keeps_dollar_amounts_and_rejects_unfilled_placeholders():
     assert bind_rules(pkg, {"incident_id": "INC-1"}) == [{"statement": "refunds above $100 need approval", "key": "INC-1"}]
     with pytest.raises(ValueError, match="incident_id"):
         bind_rules(pkg, {})
+
+
+JUDGE_RULE = {"id": "kb.answers_supported", "severity": "critical", "trigger": {"pred": "always"},
+              "requirement": {"pred": "judge_says", "args": {"judge": "kb.answer_supported"}}}
+
+
+def judged(label=None, ran=True):
+    e = ev()
+    if ran:
+        e["facts"]["judges_run"] = ["kb.answer_supported"]
+    if label:
+        e["records"].append(rec("JudgeLabel", "judge", {"judge": "kb.answer_supported", "label": label, "fail_label": "fail"}))
+    return e
+
+
+@pytest.mark.parametrize("label,ran,expected", [
+    ("pass", True, "PASS"),
+    ("fail", True, "NEEDS_REVIEW"),        # a judge alone never makes a NO-GO
+    ("UNCERTAIN", True, "NEEDS_REVIEW"),   # split votes or low confidence go to a person
+    (None, False, "NOT_EVALUATED"),        # scripted mode: judges don't run
+])
+def test_judge_outcomes(label, ran, expected):
+    assert rule_outcome(JUDGE_RULE, judged(label, ran))["outcome"] == expected
+
+
+def test_needs_review_is_the_release_decision_when_only_the_judge_doubts():
+    assert decide([RULE, JUDGE_RULE], [judged("UNCERTAIN")])["decision"] == "NEEDS_REVIEW"
+    assert decide([RULE, JUDGE_RULE], [judged("UNCERTAIN"), ev(confirm=False)])["decision"] == "NO_GO"

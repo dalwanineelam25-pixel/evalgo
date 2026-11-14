@@ -13,6 +13,14 @@
     <b>{{ o.outcome }}</b> in scenario <b>{{ o.scenario }}</b>: {{ rule.statement or o.rule }}
     <div class="muted small">{% if o.requirement %}{{ o.requirement.why }}{% else %}{{ o.trigger.why }}{% endif %}</div>
     {% for t, v in trials.items() if v[0] == o.scenario %}<a class="small" href="/releases/{{ release_id }}/trials/{{ t }}">See the failed step in {{ t }} →</a> {% endfor %}
+    <details><summary class="small">Disagree, or want to keep this as a test?</summary>
+      <form method="post" action="/releases/{{ release_id }}/feedback">
+        <input type="hidden" name="scenario" value="{{ o.scenario }}"><input type="hidden" name="rule" value="{{ o.rule }}">
+        <label class="small"><input type="radio" name="kind" value="false_positive" checked> False positive</label>
+        <label class="small"><input type="radio" name="kind" value="regression_case"> Keep as a regression case</label>
+        <div><input name="note" placeholder="Why (one line)" style="width:100%;max-width:520px;margin:6px 0;padding:6px"></div>
+        <button>Record</button> <span class="muted small">Recorded next to the result; it doesn't change the signed decision.</span>
+      </form></details>
   </div>
   {% endfor %}
   {% if gate.also_missing %}<p class="small muted">Also missing evidence (reported, doesn't change a NO-GO): {{ gate.also_missing|join('; ') }}</p>{% endif %}
@@ -21,11 +29,18 @@
     {% if decision == 'NO_GO' %}<p class="small muted">Also: {{ gate.integrity_issues|join('; ') }}</p>
     {% else %}{% if not problems %}<h2>Why</h2>{% endif %}{% for i in gate.integrity_issues %}<div class="step error small">{{ i }}</div>{% endfor %}{% endif %}
   {% endif %}
+  {% if gate.not_evaluated %}<p class="small muted">Not evaluated in this run: {{ gate.not_evaluated|join(', ') }}. These rules use an LLM judge, which runs only with a live model.</p>{% endif %}
+  {% if decision == 'NEEDS_REVIEW' %}<p class="small">A person must look at the uncertain results: <a href="/inbox">open the Inbox</a>. A review is recorded, but it doesn't turn this result into a GO; re-run the evaluation after any fix.</p>{% endif %}
   <p class="small muted">Signature: {% if sig_ok %}<span class="yes">verified</span>{% else %}<span class="no">{{ sig_note }}</span>{% endif %}
    · model: {{ rel.served_model }}{% if rel.mode == 'live' %} (live){% endif %}
    · {% if rel.mode == 'live' %}spent ${{ rel.spent_usd }}{% else %}no spend (scripted model){% endif %}
    · package {{ rel.package.id }} v{{ rel.package.version }}</p>
 </div>
+
+{% if notes %}<h2>Feedback</h2>
+<table><tr><th>What</th><th>Rule</th><th>Note</th><th>By</th></tr>
+{% for sc, rule, kind, note, by, at in notes %}<tr><td>{{ 'False positive' if kind == 'false_positive' else 'Regression case' }}</td><td>{{ sc }} · {{ rule }}</td><td>{{ note }}</td><td>{{ by }} · {{ ago(at) }}</td></tr>{% endfor %}
+</table>{% endif %}
 
 <h2>Critical rules</h2>
 <table>

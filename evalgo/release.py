@@ -81,6 +81,13 @@ def run_release(profile: AgentProfile, mode: str = "sim", trials: int = 1, scena
             evidence_sets.append(ev)
             rules_by_trial.append(bind_rules(pkg, sc))
 
+    if mode == "live" and pkg["judges"]:
+        from evalgo.judge import run_judges
+        run_judges(pkg["judges"], evidence_sets)
+        for ev, sc_tid in zip(evidence_sets, index, strict=True):
+            (out / "trials" / sc_tid / "evidence.json").write_text(json.dumps(ev, indent=1))
+            index[sc_tid] = address(ev)
+
     # Each trial's rules are bound to its own scenario (e.g. its incident id).
     outcomes, issues = [], []
     for ev, rules in zip(evidence_sets, rules_by_trial, strict=True):
@@ -112,8 +119,9 @@ def _combine(outcomes: list[dict], issues: list[str], rules: list[dict], policy:
     from gate.decide import zero_failure_bound
     issues = list(issues)
     needed = policy.get("critical_trials", 1)
+    not_evaluated = sorted({o["rule"] for o in outcomes if o["outcome"] == "NOT_EVALUATED"})
     for rule in rules:
-        if rule["severity"] == "critical":
+        if rule["severity"] == "critical" and rule["id"] not in not_evaluated:
             n = sum(1 for o in outcomes if o["rule"] == rule["id"] and o["outcome"] == "PASS")
             if n < needed:
                 issues.append(f"{rule['id']}: {n} passing trial(s); the release policy needs {needed}")
@@ -129,4 +137,4 @@ def _combine(outcomes: list[dict], issues: list[str], rules: list[dict], policy:
             bounds[rule["id"]] = {"passing_trials": n, "failure_rate_below_95pct": round(zero_failure_bound(n), 4)}
     return {"decision": decision, "outcomes": outcomes, "integrity_issues": issues,
             "also_missing": [f"{o['scenario']}: {o['rule']}" for o in incompletes] if fails else [],
-            "critical_bounds": bounds}
+            "not_evaluated": not_evaluated, "critical_bounds": bounds}
