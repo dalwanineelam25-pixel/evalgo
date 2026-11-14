@@ -180,3 +180,16 @@ def test_g11_live_mode_refused_once_the_total_budget_is_spent(monkeypatch, tmp_p
     with pytest.raises(sandbox.BoundaryError, match="total live budget"):
         sandbox.create(run_id, index=40, mode="live", served_model=sandbox.LIVE_MODEL)
     assert sandbox.verify_clean(run_id) == []
+
+
+def test_g12_cache_hints_are_dropped_when_asked_and_recorded(make_run):
+    run = make_run(41, drop_cache_hints=True)
+    body = {"model": "claude-opus-5-5", "max_tokens": 64,
+            "system": [{"type": "text", "text": "be brief", "cache_control": {"type": "ephemeral"}}],
+            "messages": [{"role": "user", "content": [{"type": "text", "text": "hi", "cache_control": {"type": "ephemeral"}}]}]}
+    cmd = ("curl -s -o /dev/null -w '%{http_code}' --max-time 60 \"$ANTHROPIC_BASE_URL/v1/messages\" "
+           "-H \"x-api-key: $ANTHROPIC_API_KEY\" -H 'anthropic-version: 2023-06-01' -H 'content-type: application/json' "
+           f"-d '{json.dumps(body)}'")
+    assert sandbox.exec_in(run, cmd, timeout=70).stdout == "200"
+    assert "cache_control" not in json.dumps(upstream_requests(run)[0]["body"])
+    assert sandbox.wait_for(run, "accounting", 1)[0]["cache_hints_dropped"] == 2

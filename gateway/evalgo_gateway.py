@@ -30,6 +30,11 @@ from litellm.integrations.custom_logger import CustomLogger
 
 EVIDENCE = Path(os.environ.get("EVALGO_EVIDENCE_DIR", "/evidence"))
 BUDGET_USD = float(os.environ["EVALGO_BUDGET_USD"])
+# Anthropic prompt-cache hints (cache_control) are an optimisation, not part of
+# a request's meaning. Translated to Gemini they become "context caching",
+# which Gemini rejects for prompts under 2,048 tokens. When serving Gemini the
+# gateway drops them, and every call records that it did.
+DROP_CACHE_HINTS = os.environ.get("EVALGO_DROP_CACHE_HINTS", "false") == "true"
 _lock = threading.Lock()
 
 
@@ -84,6 +89,20 @@ class Faults:
         return None
 
 
+def _drop_cache_hints(value) -> int:
+    """Remove every cache_control key in place; return how many were removed."""
+    removed = 0
+    if isinstance(value, dict):
+        if value.pop("cache_control", None) is not None:
+            removed += 1
+        for v in value.values():
+            removed += _drop_cache_hints(v)
+    elif isinstance(value, list):
+        for v in value:
+            removed += _drop_cache_hints(v)
+    return removed
+
+
 def _break_tool_calls(response: dict) -> dict:
     """Make every tool_use block's input invalid: a truncated JSON string
     instead of an object, as a buggy or cut-off model output would be."""
@@ -113,6 +132,10 @@ class EvalGoGateway(CustomLogger):
                 "requested_model": data.get("model"),
                 "spent_usd": self.budget.spent, "cap_usd": self.budget.cap})
             raise HTTPException(status_code=403, detail="evalgo: run budget exhausted")
+        if DROP_CACHE_HINTS:
+            dropped = sum(_drop_cache_hints(data.get(k)) for k in ("system", "tools", "messages"))
+            if dropped:
+                data.setdefault("litellm_metadata", {})["evalgo_cache_hints_dropped"] = dropped
         fault = self.faults.take()
         if fault:
             data.setdefault("litellm_metadata", {})["evalgo_fault"] = fault
@@ -145,7 +168,8 @@ class EvalGoGateway(CustomLogger):
             "model_override": slo.get("model_group") != kwargs.get("model"),
             "usage": usage.model_dump() if hasattr(usage, "model_dump") else usage,
             "cost_usd": cost, "latency_ms": round((end_time - start_time).total_seconds() * 1000),
-            "fault": meta.get("evalgo_fault"), "spent_usd": round(self.budget.spent, 6)})
+            "fault": meta.get("evalgo_fault"), "cache_hints_dropped": meta.get("evalgo_cache_hints_dropped", 0),
+            "spent_usd": round(self.budget.spent, 6)})
 
     async def async_log_failure_event(self, kwargs, response_obj, start_time, end_time):
         slo = kwargs.get("standard_logging_object") or {}

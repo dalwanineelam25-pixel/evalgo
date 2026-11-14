@@ -191,7 +191,7 @@ def wait_for(run: "Run", kind: str, count: int, timeout: float = 10) -> list[dic
 def create(run_id: str, index: int, mode: str = "sim", served_model: str = "claude-haiku-5-5",
            budget_usd: float = 1.0, replay_from: Path | None = None,
            agent_override: Path | None = None, model_script: list[dict] | None = None,
-           agent_image: str = "") -> Run:
+           agent_image: str = "", drop_cache_hints: bool | None = None) -> Run:
     """agent_override: a compose file that replaces the probe agent with a real
     one (adapters/<agent>/compose.agent.yaml). model_script: Anthropic
     responses the fake upstream serves in order (sim mode only). agent_image:
@@ -239,6 +239,7 @@ def create(run_id: str, index: int, mode: str = "sim", served_model: str = "clau
                   RUN_DIR=str(run.run_dir), RUN_TOKEN=run.token, BUDGET_USD=str(budget_usd),
                   GATEWAY_EXTRA_HOSTS=extra_hosts, SERVED_MODEL=served_model, MODEL_REF=model_ref,
                   UPSTREAM_BASE_LINE=base_line,
+                  DROP_CACHE_HINTS="true" if (mode == "live" if drop_cache_hints is None else drop_cache_hints) else "false",
                   GATEWAY_CODE=str(REPO / "gateway" / "evalgo_gateway.py"),
                   UPSTREAM_CODE=str(REPO / "gateway" / "upstream_sim.py"), AGENT_IMAGE=agent_image)
     for name in ("compose.yaml", "Corefile", "litellm.yaml"):
