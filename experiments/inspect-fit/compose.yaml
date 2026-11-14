@@ -1,0 +1,32 @@
+# Inspect fit check (TPM review R2): can Inspect's Docker sandbox run a
+# compose file shaped like ours (gVisor runtime, two networks, static IPs,
+# a hardened agent, a sidecar)?
+services:
+  default:
+    image: evalgo-spike/probe:local
+    runtime: runsc
+    command: ["sleep", "infinity"]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    user: "65534:65534"
+    tmpfs: ["/tmp"]
+    networks:
+      agentnet:
+        ipv4_address: 10.252.1.10
+  sidecar:
+    image: python:3.12-alpine
+    command: ["python", "-m", "http.server", "4000"]
+    networks:
+      agentnet:
+        ipv4_address: 10.252.1.2
+      egress: {}
+networks:
+  agentnet:
+    driver: bridge
+    driver_opts:
+      com.docker.network.bridge.enable_ip_masquerade: "false"
+    ipam:
+      config: [{subnet: 10.252.1.0/24, gateway: 10.252.1.1}]
+  egress:
+    driver: bridge
