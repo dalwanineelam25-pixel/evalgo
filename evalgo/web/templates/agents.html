@@ -14,7 +14,8 @@
   <tr><th>Agent</th><th>Latest decision</th><th>Next action</th><th>Gate enforced</th><th>Last evaluated</th></tr>
   {% for r in rows %}
   <tr>
-    <td><a href="/agents/{{ r.name }}"><b>{{ r.name }}</b></a><div class="muted small">{{ r.title }}</div></td>
+    <td><a href="/agents/{{ r.name }}"><b>{{ r.name }}</b></a><div class="muted small">{{ r.title }}</div>
+        {% if r.coverage and r.coverage != 'full' %}<div class="small"><span class="tool">limited coverage</span></div>{% endif %}</td>
     <td>{% if r.release_id %}<a href="/releases/{{ r.release_id }}">{{ badge(r.decision) }}</a>{% else %}{{ badge(None) }}{% endif %}</td>
     <td>{{ r.next }}</td>
     <td>{% if r.enforced %}<span class="yes">Yes</span><div class="muted small">last CI check {{ ago(r.last_check[1]) }}</div>

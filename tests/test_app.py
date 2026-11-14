@@ -75,6 +75,9 @@ def test_pages_render_and_enforcement_needs_a_recorded_check(env):
     with store.connect() as conn:
         store.record_check(conn, "itsm-agent", "sha256:x", True, "GO", "test")
     assert "last CI check" in client.get("/agents").text
+    # Integration Spec conformance from `evalgo verify`: partial means a visible "limited coverage" label.
+    assert "limited coverage" in client.get("/agents").text
+    assert "Limited coverage" in client.get("/agents/itsm-agent").text
 
 
 def test_draft_package_needs_every_rule_confirmed_before_it_can_gate(env, monkeypatch):

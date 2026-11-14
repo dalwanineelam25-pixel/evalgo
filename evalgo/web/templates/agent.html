@@ -3,6 +3,21 @@
 {% block body %}
 <p class="small"><a href="/agents">Agents</a> /</p>
 <h1>{{ name }}</h1><p class="muted">{{ title }}</p>
+{% if ver %}
+<h2>Integration</h2>
+<div class="card">
+  <b>{{ 'Full coverage' if ver[0] == 'full' else 'Limited coverage' }}</b>
+  <span class="muted small">· Integration Spec check {{ ago(ver[3]) }}</span>
+  {% if ver[0] != 'full' %}<p class="small">Decisions for this agent only cover what EvalGo can observe. Missing:</p>{% endif %}
+  <table>
+    <tr><th>Requirement</th><th>Status</th><th>Observed</th></tr>
+    {% for k, v in ver[1].requirements.items() %}<tr><td>{{ k }}</td>
+      <td>{% if v.status.startswith('met') %}<span class="yes">{{ v.status }}</span>{% elif v.status == 'not applicable' %}<span class="muted">{{ v.status }}</span>{% else %}<span class="no">{{ v.status }}</span>{% endif %}</td>
+      <td class="small">{{ v.detail }}</td></tr>{% endfor %}
+  </table>
+  {% if ver[2].gaps %}<details><summary>Gap brief for the team's coding assistant ({{ ver[2].gaps|length }} gaps)</summary><pre>{{ ver[2]|pretty }}</pre></details>{% endif %}
+</div>
+{% endif %}
 <h2>Releases</h2>
 <table>
   <tr><th>Decision</th><th>Release</th><th>Model</th><th>Scenarios</th><th>When</th></tr>

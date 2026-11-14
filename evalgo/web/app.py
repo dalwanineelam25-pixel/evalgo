@@ -69,11 +69,13 @@ def agents(request: Request):
             check = conn.execute("SELECT passed, checked_at, source FROM checks WHERE agent = %s "
                                  "ORDER BY checked_at DESC LIMIT 1", (name,)).fetchone()
             enforced = bool(check and time.time() - check[1] < ENFORCED_WITHIN_S)
+            ver = conn.execute("SELECT conformance FROM verifications WHERE agent = %s", (name,)).fetchone()
             decision = latest[1] if latest else None
             rows.append({"name": name, "title": title, "decision": decision,
                          "release_id": latest[0] if latest else None, "evaluated": latest[2] if latest else None,
                          "mode": latest[3] if latest else None, "enforced": enforced,
-                         "last_check": check, "next": next_action(decision, enforced)})
+                         "last_check": check, "next": next_action(decision, enforced),
+                         "coverage": ver[0] if ver else None})
         counts = {k: sum(1 for r in rows if r["decision"] == k) for k in DECISIONS}
         return templates.TemplateResponse(request, "agents.html", {
             "rows": rows, "counts": counts, "enforced": sum(r["enforced"] for r in rows),
@@ -90,8 +92,10 @@ def agent(request: Request, name: str):
                                 "WHERE agent = %s ORDER BY created_at DESC", (name,)).fetchall()
         checks = conn.execute("SELECT passed, reason, source, checked_at, digest FROM checks WHERE agent = %s "
                               "ORDER BY checked_at DESC LIMIT 10", (name,)).fetchall()
+        ver = conn.execute("SELECT conformance, report, brief, updated_at FROM verifications WHERE agent = %s",
+                           (name,)).fetchone()
         return templates.TemplateResponse(request, "agent.html", {
-            "name": name, "title": row[0], "releases": releases, "checks": checks,
+            "name": name, "title": row[0], "releases": releases, "checks": checks, "ver": ver,
             "inbox": inbox_count(conn), "nav": "agents"})
 
 
