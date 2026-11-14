@@ -45,6 +45,12 @@ Roughly **4.5 of 6** critical rules were recovered, at **$0.003 per agent**. Dis
 8. **Gateway start-up can take over a minute when the VM is busy.** The healthcheck now allows 60 s plus retries, so a slow start can't fail a trial.
 9. **A rule written against the wrong evidence never fires, and the release policy catches it.** CSM's first "failed refunds are escalated" rule watched the refunds table. A refund the billing service rejects never becomes a refunds row: the agent records a `refund_failed` case event instead. The rule never triggered, and the release came out **INCOMPLETE** ("0 passing trials; the policy needs 10"), not a silent GO. The rule now watches the event.
 
+## Tests on the final code
+
+- **VM: 70 of 70** (`results/final-suite/`): boundary escape tests N1–N14, gateway G1–G12, ITSM trials, live verdicts (S1 GO, S3 not triggered, S5 INCOMPLETE, S6 NO-GO), the release pipeline, the decision table and its regressions, and the scripted-user guards.
+- **Host: 21 of 21**: the CI gate fail-closed matrix, the store and web app, and the review regressions.
+- **Lint:** ruff F/E9/B clean.
+
 ## Live-model results (Gemini 2.5 Flash Lite, the owner's rule)
 
 The agents were written for Claude. In live mode the gateway serves every call with Gemini 2.5 Flash Lite and records requested vs served on each call. Results are on a model the agents weren't built for, so they measure **this model + this agent**, not the agent's design. Scripted-model releases (above) measure the agent's code.
