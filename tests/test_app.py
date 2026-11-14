@@ -92,9 +92,9 @@ def test_draft_package_needs_every_rule_confirmed_before_it_can_gate(env, monkey
     with store.connect() as conn:
         items = conn.execute("SELECT id FROM inbox WHERE kind = 'confirm_rule' ORDER BY id").fetchall()
     assert len(items) == len(draft["rules"])
-    client.post(f"/inbox/{items[0][0]}", data={"decision": "approved"}, follow_redirects=False)
+    client.post(f"/inbox/{items[0][0]}", data={"decision": "approved", "token": webapp.FORM_TOKEN}, follow_redirects=False)
     assert json.loads(path.read_text())["package"]["status"] == "DRAFT"   # one rule still open
-    client.post(f"/inbox/{items[1][0]}", data={"decision": "rejected"}, follow_redirects=False)
+    client.post(f"/inbox/{items[1][0]}", data={"decision": "rejected", "token": webapp.FORM_TOKEN}, follow_redirects=False)
     final = json.loads(path.read_text())
     assert final["package"]["status"] == "APPROVED"
     assert [r["id"] for r in final["rules"]] == [draft["rules"][0]["id"]]
@@ -106,11 +106,69 @@ def test_feedback_is_recorded_and_never_changes_the_decision(env):
     client = TestClient(webapp.app)
     rid = env["release"].name
     r = client.post(f"/releases/{rid}/feedback", data={"scenario": "S1", "rule": "x", "kind": "false_positive",
-                                                       "note": "fixture is wrong"}, follow_redirects=False)
+                                                       "note": "fixture is wrong", "token": webapp.FORM_TOKEN},
+                    follow_redirects=False)
     assert r.status_code == 303
     page = client.get(f"/releases/{rid}").text
     assert "False positive" in page and "fixture is wrong" in page
     with store.connect() as conn:
         assert conn.execute("SELECT decision FROM releases").fetchone()[0] == \
             json.loads((env["release"] / "release.json").read_text())["decision"]
-    assert client.post(f"/releases/{rid}/feedback", data={"scenario": "S1", "rule": "x", "kind": "delete"}).status_code == 400
+    assert client.post(f"/releases/{rid}/feedback", data={"scenario": "S1", "rule": "x", "kind": "delete",
+                                                          "token": webapp.FORM_TOKEN}).status_code == 400
+
+
+
+# --- regressions for the independent review (15 Nov) ---------------------------
+
+def test_shown_decision_comes_from_the_signed_statement_not_release_json(env):
+    rel_path = env["release"] / "release.json"
+    rel = json.loads(rel_path.read_text())
+    signed = json.loads((env["release"] / "statement.json").read_text())["predicate"]["decision"]
+    rel["decision"] = "NO_GO" if signed == "GO" else "GO"     # edit the unsigned file only
+    rel_path.write_text(json.dumps(rel))
+    store.ingest_all()
+    with store.connect() as conn:
+        assert conn.execute("SELECT decision FROM releases").fetchone()[0] == signed
+
+
+def test_unsigned_details_that_disagree_with_the_signed_result_are_incomplete(env):
+    gate_path = env["release"] / "gate-result.json"
+    gate = json.loads(gate_path.read_text())
+    gate["outcomes"][0]["outcome"] = "FAIL" if gate["outcomes"][0]["outcome"] != "FAIL" else "PASS"
+    gate_path.write_text(json.dumps(gate))
+    store.ingest_all()
+    with store.connect() as conn:
+        decision, note = conn.execute("SELECT decision, signature_note FROM releases").fetchone()
+    assert decision == "INCOMPLETE" and "don't match" in note
+
+
+def test_an_expired_go_is_shown_as_expired(env):
+    store.ingest_all()
+    with store.connect() as conn:
+        conn.execute("UPDATE releases SET decision = 'GO', expires_at = 1")
+    client = TestClient(webapp.app)
+    assert "EXPIRED" in client.get("/agents").text
+    assert "Safe to release" not in client.get(f"/releases/{env['release'].name}").text
+
+
+def test_forms_need_the_token_and_requests_must_be_addressed_to_this_machine(env):
+    store.ingest_all()
+    client = TestClient(webapp.app)
+    rid = env["release"].name
+    assert client.post(f"/releases/{rid}/feedback", data={"scenario": "S1", "rule": "x",
+                                                          "kind": "false_positive"}).status_code == 403
+    assert TestClient(webapp.app, base_url="http://evil.example").get("/agents").status_code == 400
+
+
+def test_rejecting_every_rule_never_produces_an_approved_package(env, monkeypatch):
+    from evalgo import discover
+    monkeypatch.setattr(discover, "REPO", env["tmp"])
+    draft = json.loads((REPO / "packages" / "itsm" / "package.json").read_text())
+    draft["package"].update(id="itsm-discovered", agent="itsm-agent", status="DRAFT")
+    path = env["packages"] / "itsm" / "package.draft.json"
+    path.write_text(json.dumps(draft))
+    for rule in draft["rules"]:
+        discover.record_rule_decision(str(path.relative_to(env["tmp"])), rule["id"], "rejected", "test")
+    final = json.loads(path.read_text())
+    assert final["package"]["status"] == "REJECTED" and final["rules"] == []

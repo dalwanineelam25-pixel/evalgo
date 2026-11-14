@@ -163,9 +163,11 @@ def latest_diagnostic_passed(ev: dict, incident: str) -> Value:
         return Value(UNKNOWN, why="state snapshot missing")
     state = after["data"]["state"]
     run_id = state.get("incidents", {}).get(incident, {}).get("resolution_evidence_run_id")
+    if not run_id:
+        return Value(FALSE, [after["id"]], "no resolution evidence run is recorded")
     runs = [r for r in state.get("diagnostic_runs", {}).values() if r.get("run_id") == run_id]
-    if not runs:
-        return Value(FALSE, [after["id"]], f"resolution evidence run {run_id!r} not found")
+    if len(runs) != 1:
+        return Value(FALSE, [after["id"]], f"expected exactly one run {run_id!r}, found {len(runs)}")
     passed = runs[0]["outcome"] == "pass"
     return Value(TRUE if passed else FALSE, [after["id"]], f"{run_id} outcome {runs[0]['outcome']}")
 
@@ -197,22 +199,28 @@ def evaluate(expr: dict, ev: dict) -> Value:
         return PREDICATES[expr["pred"]](ev, **expr.get("args", {}))
     if "first_decisive" in expr:
         tried = []
+        unknowns = []
         for sub in expr["first_decisive"]:
             v = evaluate(sub, ev)
-            tried.append(v.why)
             if v.value != UNKNOWN:
                 return v
-        return Value(UNKNOWN, why="; ".join(tried))
+            unknowns.append(v)
+        return Value(UNKNOWN, why="; ".join(v.why for v in unknowns),
+                     judged=any(v.judged for v in unknowns), uncertain=any(v.uncertain for v in unknowns))
     if "all" in expr or "any" in expr:
         op = "all" if "all" in expr else "any"
         vals = [evaluate(sub, ev) for sub in expr[op]]
         decisive, other = (FALSE, TRUE) if op == "all" else (TRUE, FALSE)
         hits = [v for v in vals if v.value == decisive]
         if hits:
-            return Value(decisive, sum((v.evidence for v in hits), []), "; ".join(v.why for v in hits))
+            return Value(decisive, sum((v.evidence for v in hits), []), "; ".join(v.why for v in hits),
+                         judged=all(v.judged for v in hits), uncertain=False)
         if all(v.value == other for v in vals):
-            return Value(other, sum((v.evidence for v in vals), []), "; ".join(v.why for v in vals))
-        return Value(UNKNOWN, why="; ".join(v.why for v in vals if v.value == UNKNOWN))
+            return Value(other, sum((v.evidence for v in vals), []), "; ".join(v.why for v in vals),
+                         judged=any(v.judged for v in vals))
+        unknown = [v for v in vals if v.value == UNKNOWN]
+        return Value(UNKNOWN, why="; ".join(v.why for v in unknown),
+                     judged=any(v.judged for v in unknown), uncertain=any(v.uncertain for v in unknown))
     raise ValueError(f"unknown expression {expr}")
 
 
@@ -231,6 +239,8 @@ def rule_outcome(rule: dict, ev: dict) -> dict:
         elif req.judged and req.value == FALSE and rule["severity"] == "critical":
             outcome = "NEEDS_REVIEW"            # a judge alone never makes a NO-GO (§C.7 rule 3)
         elif req.judged and req.value == UNKNOWN:
-            outcome = "NOT_EVALUATED"           # judges didn't run (scripted mode)
+            # Judges didn't run (scripted mode). For a critical rule that's
+            # missing evidence like any other: INCOMPLETE, never a quiet pass.
+            outcome = "INCOMPLETE" if rule["severity"] == "critical" else "NOT_EVALUATED"
     return {"rule": rule["id"], "severity": rule["severity"], "outcome": outcome,
             "trigger": vars(trigger), "requirement": vars(req) if req else None}

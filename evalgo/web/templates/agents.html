@@ -7,7 +7,7 @@
   <div class="card tile"><div class="n">{{ rows|length }}</div><div class="muted small">agents</div></div>
   <div class="card tile"><div class="n">{{ counts['GO'] }}</div><div class="muted small">GO</div></div>
   <div class="card tile"><div class="n">{{ counts['NO_GO'] }}</div><div class="muted small">NO-GO</div></div>
-  <div class="card tile"><div class="n">{{ counts['INCOMPLETE'] + counts['NEEDS_REVIEW'] }}</div><div class="muted small">incomplete or needs review</div></div>
+  <div class="card tile"><div class="n">{{ counts['INCOMPLETE'] + counts['NEEDS_REVIEW'] + counts['EXPIRED'] }}</div><div class="muted small">incomplete, needs review or expired</div></div>
   <div class="card tile"><div class="n">{{ enforced }} / {{ rows|length }}</div><div class="muted small">gate enforced in CI</div></div>
 </div>
 <table>

@@ -15,6 +15,7 @@
     {% for t, v in trials.items() if v[0] == o.scenario %}<a class="small" href="/releases/{{ release_id }}/trials/{{ t }}">See the failed step in {{ t }} →</a> {% endfor %}
     <details><summary class="small">Disagree, or want to keep this as a test?</summary>
       <form method="post" action="/releases/{{ release_id }}/feedback">
+        <input type="hidden" name="token" value="{{ FORM_TOKEN }}">
         <input type="hidden" name="scenario" value="{{ o.scenario }}"><input type="hidden" name="rule" value="{{ o.rule }}">
         <label class="small"><input type="radio" name="kind" value="false_positive" checked> False positive</label>
         <label class="small"><input type="radio" name="kind" value="regression_case"> Keep as a regression case</label>

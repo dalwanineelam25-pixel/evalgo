@@ -166,7 +166,9 @@ def record_rule_decision(package_path: str, rule_id: str, decision: str, by: str
         pkg["rejected_rules"] = [r for r in pkg["rules"] if r["review"]["decision"] != "approved"]
         pkg["rules"] = [dict(r, truth_status="confirmed by " + r["review"]["by"]) for r in pkg["rules"]
                         if r["review"]["decision"] == "approved"]
-        pkg["package"]["status"] = "APPROVED"
+        # A package can gate only if a person confirmed at least one critical rule.
+        has_critical = any(r["severity"] == "critical" for r in pkg["rules"])
+        pkg["package"]["status"] = "APPROVED" if has_critical else "REJECTED"
     path.write_text(json.dumps(pkg, indent=1))
 
 

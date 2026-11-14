@@ -13,6 +13,7 @@ import json
 import os
 import shutil
 import subprocess
+import tempfile
 import time
 from pathlib import Path
 
@@ -22,7 +23,7 @@ VALID_DAYS = 14
 
 
 def statement(subject_name: str, subject_digest: str, result: dict, package: dict,
-              harness_commit: str, evidence_index: dict) -> dict:
+              harness_commit: str, evidence_index: dict, mode: str = "unknown") -> dict:
     now = int(time.time())
     return {
         "_type": "https://in-toto.io/Statement/v1",
@@ -30,6 +31,7 @@ def statement(subject_name: str, subject_digest: str, result: dict, package: dic
         "predicateType": PREDICATE_TYPE,
         "predicate": {
             "decision": result["decision"],
+            "mode": mode,  # "live" (real model) or "sim" (scripted model decisions)
             "experimental": True,
             "package": {"id": package["package"]["id"], "version": package["package"]["version"]},
             "harness_commit": harness_commit,
@@ -64,6 +66,9 @@ def sign(statement_path: Path, key: Path) -> Path:
 
 
 def verify_signature(statement_path: Path, bundle: Path, pub: Path) -> tuple[bool, str]:
+    # Resolve symlinks (e.g. macOS /var -> /private/var) so the paths cosign
+    # sees inside its container match the folders mounted into it.
+    statement_path, bundle, pub = (Path(x).resolve() for x in (statement_path, bundle, pub))
     r = _cosign(["verify-blob", "--key", str(pub), "--bundle", str(bundle),
                  "--insecure-ignore-tlog=true", str(statement_path)],
                 [statement_path.parent, bundle.parent, pub.parent])
@@ -75,15 +80,24 @@ def check(statement_path: Path, bundle: Path, pub: Path, candidate_digest: str,
     """The CI gate. True only for a validly signed, unexpired GO for exactly
     this candidate. Every other case is a refusal with a reason (fail closed)."""
     statement_path, bundle, pub = (Path(x).resolve() for x in (statement_path, bundle, pub))
+    # Read the bytes once, verify exactly those bytes, then parse them, so the
+    # file can't change between the signature check and the decision.
     try:
-        st = json.loads(statement_path.read_text())
-    except (OSError, ValueError) as e:
+        data = statement_path.read_bytes()
+    except OSError as e:
         return False, f"unreadable gate result: {e}"
     if not bundle.exists():
         return False, "no signature bundle"
-    ok, why = verify_signature(statement_path, bundle, pub)
+    with tempfile.TemporaryDirectory() as tmp:
+        frozen = Path(tmp) / "statement.json"
+        frozen.write_bytes(data)
+        ok, why = verify_signature(frozen, bundle, pub)
     if not ok:
         return False, f"signature invalid: {why}"
+    try:
+        st = json.loads(data)
+    except ValueError as e:
+        return False, f"unreadable gate result: {e}"
     if st.get("_type") != "https://in-toto.io/Statement/v1" or st.get("predicateType") != PREDICATE_TYPE:
         return False, "not an EvalGo gate result"
     pred = st["predicate"]

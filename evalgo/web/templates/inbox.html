@@ -13,8 +13,8 @@
       {% if body.rule.machine_check == 'valid' %}<span class="yes">Yes</span>, with the checks it has today{% else %}<span class="no">Not yet</span>: it needs a check EvalGo doesn't have, so confirming it adds it to the engineering backlog{% endif %}</div>{% endif %}
   {% endif %}
   {% if status == 'open' %}
-  <form class="inline" method="post" action="/inbox/{{ id }}"><input type="hidden" name="decision" value="approved"><button class="primary">Confirm</button></form>
-  <form class="inline" method="post" action="/inbox/{{ id }}"><input type="hidden" name="decision" value="rejected"><button>Reject</button></form>
+  <form class="inline" method="post" action="/inbox/{{ id }}"><input type="hidden" name="token" value="{{ FORM_TOKEN }}"><input type="hidden" name="decision" value="approved"><button class="primary">Confirm</button></form>
+  <form class="inline" method="post" action="/inbox/{{ id }}"><input type="hidden" name="token" value="{{ FORM_TOKEN }}"><input type="hidden" name="decision" value="rejected"><button>Reject</button></form>
   {% else %}<div class="small muted">{{ status|capitalize }} by {{ by }}</div>{% endif %}
   <details><summary>Details</summary><pre>{{ body|pretty }}</pre></details>
 </div>

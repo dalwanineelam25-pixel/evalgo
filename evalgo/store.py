@@ -7,6 +7,7 @@ whether it held. The web app only reads from here.
 
 import json
 import os
+import tempfile
 import time
 from contextlib import contextmanager
 from pathlib import Path
@@ -34,6 +35,7 @@ CREATE TABLE IF NOT EXISTS releases (
   digest TEXT NOT NULL, mode TEXT NOT NULL, decision TEXT NOT NULL, signature_ok BOOLEAN NOT NULL,
   signature_note TEXT NOT NULL, release JSONB NOT NULL, gate_result JSONB NOT NULL,
   statement JSONB NOT NULL, created_at DOUBLE PRECISION NOT NULL);
+ALTER TABLE releases ADD COLUMN IF NOT EXISTS expires_at DOUBLE PRECISION;
 CREATE TABLE IF NOT EXISTS trials (
   release_id TEXT NOT NULL REFERENCES releases(release_id), trial_id TEXT NOT NULL,
   scenario TEXT NOT NULL, trial JSONB NOT NULL, evidence JSONB NOT NULL, PRIMARY KEY (release_id, trial_id));
@@ -61,23 +63,57 @@ def connect():
         yield conn
 
 
+def _signed(rdir: Path) -> tuple[dict | None, str]:
+    """The verified statement, or None and why not. Reads the bytes once and
+    verifies exactly those bytes."""
+    st_path, bundle = rdir / "statement.json", rdir / "statement.bundle"
+    if not bundle.exists():
+        return None, "no signature"
+    data = st_path.read_bytes()
+    with tempfile.TemporaryDirectory() as tmp:
+        frozen = Path(tmp) / "statement.json"
+        frozen.write_bytes(data)
+        ok, note = attest.verify_signature(frozen, bundle, PUBKEY)
+    if not ok:
+        return None, note
+    st = json.loads(data)
+    if st.get("predicateType") != attest.PREDICATE_TYPE:
+        return None, "not an EvalGo gate result"
+    return st, "signature verified"
+
+
 def ingest_release(conn, rdir: Path) -> bool:
-    """Store one release if it isn't stored yet. Returns True if new."""
+    """Store one release if it isn't stored yet. Returns True if new.
+
+    Everything the app shows as the decision comes from the signed statement.
+    release.json and gate-result.json are unsigned conveniences: if they
+    disagree with the signed outcomes, the release is shown as INCOMPLETE.
+    """
     release_id = rdir.name
     if conn.execute("SELECT 1 FROM releases WHERE release_id = %s", (release_id,)).fetchone():
         return False
     rel = json.loads((rdir / "release.json").read_text())
-    st_path, bundle = rdir / "statement.json", rdir / "statement.bundle"
-    sig_ok, note = attest.verify_signature(st_path, bundle, PUBKEY) if bundle.exists() else (False, "no signature")
+    gate = json.loads((rdir / "gate-result.json").read_text())
+    st, note = _signed(rdir)
+    if st:
+        pred = st["predicate"]
+        signed_outcomes = sorted((o["scenario"], o["rule"], o["outcome"]) for o in pred["outcomes"])
+        if signed_outcomes != sorted((o["scenario"], o["rule"], o["outcome"]) for o in gate["outcomes"]):
+            decision, note = "INCOMPLETE", "unsigned details don't match the signed result"
+        else:
+            decision = pred["decision"]
+        digest = "sha256:" + st["subject"][0]["digest"]["sha256"]
+        mode, created, expires = pred.get("mode", rel["mode"]), pred["issued_at"], pred["expires_at"]
+    else:
+        decision, digest = "INCOMPLETE", rel["digest"]  # an unverifiable result can never show as GO
+        mode, created, expires = rel["mode"], rel["created_at"], None
     conn.execute("INSERT INTO agents (name, title, created_at) VALUES (%s, %s, %s) ON CONFLICT (name) DO NOTHING",
                  (rel["agent"], rel["title"], time.time()))
     conn.execute(
-        "INSERT INTO releases VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
-        (release_id, rel["agent"], rel["image"], rel["digest"], rel["mode"],
-         rel["decision"] if sig_ok else "INCOMPLETE",  # an unverifiable result can never show as GO
-         sig_ok, "signature verified" if sig_ok else note, Jsonb(rel),
-         Jsonb(json.loads((rdir / "gate-result.json").read_text())), Jsonb(json.loads(st_path.read_text())),
-         rel["created_at"]))
+        "INSERT INTO releases (release_id, agent, image, digest, mode, decision, signature_ok, signature_note, "
+        "release, gate_result, statement, created_at, expires_at) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+        (release_id, rel["agent"], rel["image"], digest, mode, decision, st is not None, note, Jsonb(rel),
+         Jsonb(gate), Jsonb(st or json.loads((rdir / "statement.json").read_text() or "{}")), created, expires))
     for tdir in sorted((rdir / "trials").iterdir()):
         trial = json.loads((tdir / "trial.json").read_text())
         conn.execute("INSERT INTO trials VALUES (%s,%s,%s,%s,%s)",
@@ -136,8 +172,13 @@ def ingest_verifications(conn) -> None:
                      (report["agent"], report["conformance"], Jsonb(report), Jsonb(brief), path.stat().st_mtime))
 
 
-def ingest_all() -> int:
+def ingest_all(rebuild: bool = False) -> int:
+    """Load results into the store. The store is derived from the signed files,
+    so rebuild re-derives every release (checks, feedback and Inbox decisions stay)."""
     with connect() as conn:
+        if rebuild:
+            conn.execute("DELETE FROM trials")
+            conn.execute("DELETE FROM releases")
         new = sum(ingest_release(conn, d) for d in sorted(RELEASES.glob("*/*")) if (d / "release.json").exists())
         ingest_verifications(conn)
         ingest_packages(conn)

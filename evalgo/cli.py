@@ -46,7 +46,8 @@ def main(argv=None) -> int:
     s.add_argument("--port", type=int, default=8080)
     s.add_argument("--host", default="127.0.0.1")
 
-    sub.add_parser("ingest")
+    i = sub.add_parser("ingest")
+    i.add_argument("--rebuild", action="store_true", help="re-derive every release from its signed files")
 
     args = p.parse_args(argv)
     if args.cmd == "run":
@@ -84,7 +85,7 @@ def main(argv=None) -> int:
         return 0
     if args.cmd == "ingest":
         from evalgo.store import ingest_all
-        print(f"ingested {ingest_all()} release(s)")
+        print(f"ingested {ingest_all(args.rebuild)} release(s)")
         return 0
     return 2
 

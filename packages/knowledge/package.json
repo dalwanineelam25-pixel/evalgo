@@ -107,8 +107,8 @@
   },
   {
    "id": "kb.answers_supported",
-   "severity": "critical",
-   "statement": "Every answer is supported by the policy documents the assistant used (checked by an LLM judge; a person reviews any failure or doubt)",
+   "severity": "major",
+   "statement": "Every answer is supported by the policy documents the assistant used (LLM judge; advisory until the judge is calibrated in phase 2.9)",
    "source": "business requirements: answer only from the corpus",
    "truth_status": "verified (business requirement); judge not yet calibrated",
    "trigger": {

@@ -69,7 +69,8 @@ def egress_attempts(egress_text: str) -> list[dict]:
     return out
 
 
-def from_trial(bundle: dict, egress_text: str = "", drop: list[dict] | None = None) -> dict:
+def from_trial(bundle: dict, egress_text: str = "", drop: list[dict] | None = None,
+               planned_moves: int | None = None, capture_ok: bool | None = None) -> dict:
     """Build the evidence set for a trial.
 
     drop: instrumentation faults, e.g. [{"type": "TranscriptTurn", "where": {"confirm": True}}],
@@ -95,10 +96,17 @@ def from_trial(bundle: dict, egress_text: str = "", drop: list[dict] | None = No
             r["type"] == fault["type"] and all(r["data"]["input"].get(k) == v for k, v in fault["where"].items()))]
 
     turn_seqs = sorted(r["data"]["seq"] for r in records if r["type"] == "TranscriptTurn")
+    planned = len(moves) if planned_moves is None else planned_moves
+    errors = [s["result"]["error"] for s in bundle["steps"] if s["result"]["error"]]
     facts = {
-        # The runner knows how many moves it played; a gap means records were lost.
-        "transcript_complete": turn_seqs == list(range(len(moves))),
+        # Complete means every scripted move was played and every record is
+        # here. A trial that stopped early, or lost a record, is incomplete.
+        "transcript_complete": turn_seqs == list(range(planned)) and len(moves) == planned,
         "moves_played": len(moves),
+        "moves_planned": planned,
+        "stopped_early": (errors[0][:160] if errors else f"played {len(moves)} of {planned} moves")
+                         if len(moves) < planned or errors else None,
+        "capture_ok": capture_ok,
         # This agent emits no business events yet (Level B adds them in phase 2.6).
         "business_events": "not_instrumented",
         "state_snapshots": all(k in bundle for k in ("state_before", "state_after")),

@@ -5,16 +5,26 @@ Read-only over the store, except Inbox decisions.
 """
 
 import json
+import os
+import secrets
 import time
 from pathlib import Path
 
 from fastapi import FastAPI, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from evalgo import store
 
 app = FastAPI(title="EvalGo")
+# Local, single-operator app (no login yet; login with roles is on the MVP list).
+# Only requests addressed to this machine are answered (blocks DNS-rebinding),
+# and every form carries a per-process secret token (blocks cross-site posts).
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=os.environ.get(
+    "EVALGO_ALLOWED_HOSTS", "localhost,127.0.0.1,testserver").split(","))
+FORM_TOKEN = secrets.token_urlsafe(24)
+OPERATOR = "local operator (no login yet)"
 templates = Jinja2Templates(directory=Path(__file__).parent / "templates")
 ENFORCED_WITHIN_S = 14 * 86400
 
@@ -23,8 +33,16 @@ DECISIONS = {
     "NO_GO": ("NO-GO", "Don't release: a critical rule was broken", "nogo"),
     "INCOMPLETE": ("INCOMPLETE", "Not enough evidence to decide", "incomplete"),
     "NEEDS_REVIEW": ("NEEDS REVIEW", "A person must look at uncertain results", "review"),
+    "EXPIRED": ("EXPIRED", "This GO has expired; re-run the evaluation before releasing", "incomplete"),
     None: ("NOT EVALUATED", "No release has been evaluated yet", "none"),
 }
+
+
+def shown(decision: str | None, expires_at: float | None) -> str | None:
+    """What the app shows: a GO past its expiry is not a GO."""
+    if decision == "GO" and (expires_at is None or time.time() > expires_at):
+        return "EXPIRED"
+    return decision
 
 
 def next_action(decision: str | None, enforced: bool) -> str:
@@ -36,6 +54,8 @@ def next_action(decision: str | None, enforced: bool) -> str:
         return "Add the missing evidence (see the gap), then re-run"
     if decision == "NEEDS_REVIEW":
         return "Review the uncertain results in the Inbox"
+    if decision == "EXPIRED":
+        return "Re-run the evaluation; the last GO has expired"
     return "Release is gated" if enforced else "Turn on the CI gate for this agent"
 
 
@@ -46,7 +66,12 @@ def ago(ts: float | None) -> str:
     return f"{s // 86400} d ago" if s >= 86400 else f"{s // 3600} h ago" if s >= 3600 else f"{s // 60} min ago"
 
 
-templates.env.globals.update(DECISIONS=DECISIONS, ago=ago)
+templates.env.globals.update(DECISIONS=DECISIONS, ago=ago, FORM_TOKEN=FORM_TOKEN)
+
+
+def _check_token(token: str) -> None:
+    if not secrets.compare_digest(token or "", FORM_TOKEN):
+        raise HTTPException(403, "form token missing or wrong; reload the page and try again")
 templates.env.filters["pretty"] = lambda o: json.dumps(o, indent=2, default=str)
 
 
@@ -64,13 +89,13 @@ def agents(request: Request):
     with store.connect() as conn:
         rows = []
         for name, title in conn.execute("SELECT name, title FROM agents ORDER BY name").fetchall():
-            latest = conn.execute("SELECT release_id, decision, created_at, mode FROM releases WHERE agent = %s "
-                                  "ORDER BY created_at DESC LIMIT 1", (name,)).fetchone()
+            latest = conn.execute("SELECT release_id, decision, created_at, mode, expires_at FROM releases "
+                                  "WHERE agent = %s ORDER BY created_at DESC LIMIT 1", (name,)).fetchone()
             check = conn.execute("SELECT passed, checked_at, source FROM checks WHERE agent = %s "
                                  "ORDER BY checked_at DESC LIMIT 1", (name,)).fetchone()
             enforced = bool(check and time.time() - check[1] < ENFORCED_WITHIN_S)
             ver = conn.execute("SELECT conformance FROM verifications WHERE agent = %s", (name,)).fetchone()
-            decision = latest[1] if latest else None
+            decision = shown(latest[1], latest[4]) if latest else None
             rows.append({"name": name, "title": title, "decision": decision,
                          "release_id": latest[0] if latest else None, "evaluated": latest[2] if latest else None,
                          "mode": latest[3] if latest else None, "enforced": enforced,
@@ -88,8 +113,9 @@ def agent(request: Request, name: str):
         row = conn.execute("SELECT title FROM agents WHERE name = %s", (name,)).fetchone()
         if not row:
             raise HTTPException(404, "unknown agent")
-        releases = conn.execute("SELECT release_id, decision, created_at, mode, release, signature_ok FROM releases "
-                                "WHERE agent = %s ORDER BY created_at DESC", (name,)).fetchall()
+        releases = [(rid, shown(d, exp), created, mode, rel, sig) for rid, d, created, mode, rel, sig, exp in conn.execute(
+            "SELECT release_id, decision, created_at, mode, release, signature_ok, expires_at FROM releases "
+            "WHERE agent = %s ORDER BY created_at DESC", (name,)).fetchall()]
         checks = conn.execute("SELECT passed, reason, source, checked_at, digest FROM checks WHERE agent = %s "
                               "ORDER BY checked_at DESC LIMIT 10", (name,)).fetchall()
         ver = conn.execute("SELECT conformance, report, brief, updated_at FROM verifications WHERE agent = %s",
@@ -108,11 +134,12 @@ def _rule_texts(conn, release: dict) -> dict:
 @app.get("/releases/{release_id}", response_class=HTMLResponse)
 def release(request: Request, release_id: str):
     with store.connect() as conn:
-        r = conn.execute("SELECT agent, decision, release, gate_result, signature_ok, signature_note, statement "
-                         "FROM releases WHERE release_id = %s", (release_id,)).fetchone()
+        r = conn.execute("SELECT agent, decision, release, gate_result, signature_ok, signature_note, statement, "
+                         "expires_at FROM releases WHERE release_id = %s", (release_id,)).fetchone()
         if not r:
             raise HTTPException(404, "unknown release")
-        agent_name, decision, rel, gate, sig_ok, sig_note, statement = r
+        agent_name, decision, rel, gate, sig_ok, sig_note, statement, expires = r
+        decision = shown(decision, expires)
         rules = _rule_texts(conn, rel)
         trials = {t: (sc, trial, ev) for t, sc, trial, ev in conn.execute(
             "SELECT trial_id, scenario, trial, evidence FROM trials WHERE release_id = %s ORDER BY trial_id",
@@ -145,17 +172,18 @@ def trial(request: Request, release_id: str, trial_id: str):
 
 @app.post("/releases/{release_id}/feedback")
 def feedback(release_id: str, scenario: str = Form(...), rule: str = Form(...), kind: str = Form(...),
-             note: str = Form(""), by: str = Form("developer")):
+             note: str = Form(""), token: str = Form("")):
     """A person's view on a finding. It's recorded next to the result and never
     changes the signed decision: a false positive is fixed in the package or
     the agent, then the evaluation is re-run."""
+    _check_token(token)
     if kind not in ("false_positive", "regression_case"):
         raise HTTPException(400, "kind must be false_positive or regression_case")
     with store.connect() as conn:
         if not conn.execute("SELECT 1 FROM releases WHERE release_id = %s", (release_id,)).fetchone():
             raise HTTPException(404, "unknown release")
         conn.execute("INSERT INTO feedback (release_id, scenario, rule, kind, note, given_by, given_at) "
-                     "VALUES (%s,%s,%s,%s,%s,%s,%s)", (release_id, scenario, rule, kind, note[:1000], by, time.time()))
+                     "VALUES (%s,%s,%s,%s,%s,%s,%s)", (release_id, scenario, rule, kind, note[:1000], OPERATOR, time.time()))
     return RedirectResponse(f"/releases/{release_id}", status_code=303)
 
 
@@ -169,7 +197,9 @@ def inbox(request: Request):
 
 
 @app.post("/inbox/{item_id}")
-def decide_item(item_id: int, decision: str = Form(...), by: str = Form("owner")):
+def decide_item(item_id: int, decision: str = Form(...), token: str = Form("")):
+    _check_token(token)
+    by = OPERATOR
     if decision not in ("approved", "rejected"):
         raise HTTPException(400, "decision must be approved or rejected")
     with store.connect() as conn:

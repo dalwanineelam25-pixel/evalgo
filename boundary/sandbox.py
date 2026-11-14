@@ -292,21 +292,54 @@ def model_calls(run: Run) -> list[dict]:
 
 
 def teardown(run: Run) -> None:
-    """Save the evidence, then remove everything the run created."""
+    """Save the evidence, then remove everything the run created.
+
+    Fails closed: if any container of the run survives `compose down`, the
+    firewall rules stay in place (so it still can't reach anything) and this
+    raises. The packet capture stops only after the containers are gone, so
+    attempts made while shutting down are recorded too.
+    """
     (run.run_dir / "dns.log").write_text(dns_log(run))
     try:
         (run.run_dir / "agent-inspect.json").write_text(json.dumps(inspect(run), indent=2))
     except subprocess.CalledProcessError:
         pass
     _compose(run, "down", "-v", "--remove-orphans", "-t", "1", check=False)
+    died_early = run.capture is not None and run.capture.poll() is not None
     if run.capture and run.capture.poll() is None:
         run.capture.send_signal(signal.SIGINT)
         run.capture.wait(timeout=10)
-    (run.run_dir / "egress.txt").write_text(egress_log(run))
+    read = subprocess.run(["tcpdump", "-n", "-r", str(run.run_dir / "egress.pcap")], capture_output=True, text=True)
+    (run.run_dir / "egress.txt").write_text(read.stdout)
+    (run.run_dir / "capture.json").write_text(json.dumps(
+        {"died_early": died_early, "read_exit_code": read.returncode, "read_error": read.stderr[-300:]}))
+    remaining = subprocess.run(["docker", "ps", "-aq", "--filter", f"label=evalgo.run={run.run_id}"],
+                               capture_output=True, text=True).stdout.split()
+    if remaining:
+        run.event("teardown_incomplete", containers=remaining)
+        raise BoundaryError(f"run {run.run_id}: {len(remaining)} container(s) survived teardown; "
+                            "firewall rules kept in place")
     _remove_rules(run)
     if run.mode == "live":
         _record_spend(run)
     run.event("torn_down")
+
+
+def final_egress(run: Run) -> tuple[str, bool, str]:
+    """The run's escape attempts from the final capture, and whether the
+    capture can be trusted (it ran the whole time and could be read)."""
+    text = (run.run_dir / "egress.txt").read_text() if (run.run_dir / "egress.txt").exists() else ""
+    info_path = run.run_dir / "capture.json"
+    if not info_path.exists():
+        return text, False, "no capture record (teardown didn't finish)"
+    info = json.loads(info_path.read_text())
+    if info["died_early"]:
+        return text, False, "the egress capture stopped before the run ended"
+    # tcpdump exits non-zero on a truncated last packet when it's interrupted;
+    # an empty capture file is fine. Anything else means we can't read it.
+    if info["read_exit_code"] != 0 and "truncated" not in info["read_error"]:
+        return text, False, f"the egress capture couldn't be read: {info['read_error'][-120:]}"
+    return text, True, "ok"
 
 
 def verify_clean(run_id: str) -> list[str]:

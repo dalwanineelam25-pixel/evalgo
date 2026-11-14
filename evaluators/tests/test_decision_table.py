@@ -123,7 +123,7 @@ def judged(label=None, ran=True):
     ("pass", True, "PASS"),
     ("fail", True, "NEEDS_REVIEW"),        # a judge alone never makes a NO-GO
     ("UNCERTAIN", True, "NEEDS_REVIEW"),   # split votes or low confidence go to a person
-    (None, False, "NOT_EVALUATED"),        # scripted mode: judges don't run
+    (None, False, "INCOMPLETE"),           # scripted mode: a critical judge rule wasn't evaluated
 ])
 def test_judge_outcomes(label, ran, expected):
     assert rule_outcome(JUDGE_RULE, judged(label, ran))["outcome"] == expected
@@ -132,3 +132,74 @@ def test_judge_outcomes(label, ran, expected):
 def test_needs_review_is_the_release_decision_when_only_the_judge_doubts():
     assert decide([RULE, JUDGE_RULE], [judged("UNCERTAIN")])["decision"] == "NEEDS_REVIEW"
     assert decide([RULE, JUDGE_RULE], [judged("UNCERTAIN"), ev(confirm=False)])["decision"] == "NO_GO"
+
+
+
+# --- regressions for the independent review (15 Nov) ---------------------------
+
+def test_non_critical_judge_rule_not_run_is_reported_not_blocking():
+    advisory = dict(JUDGE_RULE, severity="major")
+    assert rule_outcome(advisory, judged(None, ran=False))["outcome"] == "NOT_EVALUATED"
+    result = decide([RULE, advisory], [judged(None, ran=False)])
+    assert result["decision"] == "GO" and result["not_evaluated"] == ["kb.answers_supported"]
+
+
+def test_no_rules_or_no_critical_outcome_is_never_go():
+    assert decide([], [ev()])["decision"] == "INCOMPLETE"
+    minor = dict(RULE, severity="minor")
+    assert decide([minor], [ev()])["decision"] == "INCOMPLETE"
+
+
+def test_package_validation_fails_closed():
+    from packages.load import validate
+    base = {"package": {"format": "evalgo-package/v0", "status": "APPROVED"}, "agent_profile": {}, "paths": [],
+            "environment": {}, "scenarios": [], "judges": [], "reliability_policy": {},
+            "rules": [dict(RULE)], "release_policy": {"critical_trials": 10}}
+    validate(base)
+    for broken in ({"rules": [dict(RULE, severity="Critical")]}, {"rules": [dict(RULE, severity="minor")]},
+                   {"rules": []}, {"release_policy": {}}, {"release_policy": {"critical_trials": 0}},
+                   {"release_policy": {"critical_trials": "10"}}):
+        with pytest.raises(ValueError):
+            validate({**base, **broken})
+
+
+def test_scenario_values_cannot_change_a_rules_shape():
+    from packages.load import bind_rules
+    pkg = {"rules": [{"trigger": {"args": {"key": "${incident_id}", "value": "closed"}}}]}
+    evil = 'INC1", "value": "__never__"}, "x": {"a": "'
+    bound = bind_rules(pkg, {"incident_id": evil})
+    assert bound[0]["trigger"]["args"] == {"key": evil, "value": "closed"}
+
+
+def test_missing_resolution_run_id_is_not_a_pass():
+    from evaluators.rules import latest_diagnostic_passed
+    e = ev()
+    e["records"] = [r for r in e["records"] if r["type"] != "StateSnapshot"] + [
+        rec("StateSnapshot", "harness_read", {"when": "after", "state": {
+            "incidents": {"INC-1": {"resolution_evidence_run_id": None}},
+            "diagnostic_runs": {"1": {"run_id": None, "outcome": "pass"}}}})]
+    assert latest_diagnostic_passed(e, "INC-1").value == "FALSE"
+
+
+def test_judge_failure_inside_all_still_goes_to_review():
+    nested = dict(JUDGE_RULE, requirement={"all": [{"pred": "always"},
+                                                   {"pred": "judge_says", "args": {"judge": "kb.answer_supported"}}]})
+    assert rule_outcome(nested, judged("fail"))["outcome"] == "NEEDS_REVIEW"
+
+
+def test_trial_that_stopped_early_is_incomplete():
+    e = ev()
+    e["facts"]["stopped_early"] = "http 500"
+    assert decide([RULE], [e])["decision"] == "INCOMPLETE"
+
+
+def test_failed_capture_is_incomplete():
+    e = ev()
+    e["facts"]["capture_ok"] = False
+    assert decide([RULE], [e])["decision"] == "INCOMPLETE"
+
+
+def test_release_policy_is_enforced_by_aggregate():
+    result = decide([RULE], [ev(scenario=f"t{i}") for i in range(9)], policy={"critical_trials": 10})
+    assert result["decision"] == "INCOMPLETE"
+    assert decide([RULE], [ev(scenario=f"t{i}") for i in range(10)], policy={"critical_trials": 10})["decision"] == "GO"
