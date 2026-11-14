@@ -43,6 +43,30 @@ Roughly **4.5 of 6** critical rules were recovered, at **$0.003 per agent**. Dis
 6. **Rule text with dollar amounts broke the rule loader** ("$100" read as a placeholder). Fixed: unknown `$` text is kept, and an unfilled `${name}` placeholder is an error, never a silent gap.
 7. **End-state snapshots miss in-between states** (resolve then close in one step). Rules about transitions also read the agent's audit trail (phase 2.4 finding, now used by ITSM).
 8. **Gateway start-up can take over a minute when the VM is busy.** The healthcheck now allows 60 s plus retries, so a slow start can't fail a trial.
+9. **A rule written against the wrong evidence never fires, and the release policy catches it.** CSM's first "failed refunds are escalated" rule watched the refunds table. A refund the billing service rejects never becomes a refunds row: the agent records a `refund_failed` case event instead. The rule never triggered, and the release came out **INCOMPLETE** ("0 passing trials; the policy needs 10"), not a silent GO. The rule now watches the event.
+
+## Independent review of the trust-critical code (15 Nov)
+
+A separate reviewer, given only the code and not my reasoning, looked for any way to get a wrong GO, pass the gate without a GO, show a tampered result as GO, or let an escape go unblocked or unlogged. It found **4 wrong-GO paths**, all confirmed by running them, plus 7 fail-open gaps. All are fixed, each with a regression test (`evaluators/tests`, `tests/`). Every release from before the fixes was removed and re-run on the fixed code.
+
+| # | Finding | Fix |
+|---|---|---|
+| 1 | A critical rule that never ran (an LLM judge in scripted mode) still allowed GO | A critical rule that wasn't evaluated is INCOMPLETE; uncalibrated judges are advisory (non-critical) |
+| 2 | An empty rule set gave GO. Rejecting every drafted rule produced an APPROVED, empty package. Inbox forms had no login or CSRF protection | No critical outcome means INCOMPLETE; packages without a critical rule are refused; an all-rejected draft is REJECTED; forms carry a token; only localhost hosts are answered; decisions are recorded as "local operator (no login yet)" |
+| 3 | A miswritten severity ("Critical") or a missing `critical_trials` silently weakened the policy | Packages are validated fail-closed |
+| 4 | Scenario text was pasted into the rule JSON, so a value could rewrite a rule | Values are bound inside the parsed rules |
+| 5 | A NULL resolution-run id matched a NULL run and passed | A missing id is FALSE; exactly one run must match |
+| 6 | Judge flags were lost inside `all`/`any` | Carried through every combinator |
+| 7 | The app showed the decision from unsigned `release.json`; expired GOs still said "Safe to release" | The shown decision comes from the verified statement; unsigned details that disagree mean INCOMPLETE; expired shows EXPIRED |
+| 8 | Egress was read before teardown, and a dead capture went unnoticed | Read from the final capture after teardown; a capture that failed is an integrity issue |
+| 9 | Teardown removed the firewall even if containers survived | The firewall is kept and teardown raises |
+| 10 | A trial that stopped early looked complete | Compared against the scripted moves; stopping early is INCOMPLETE |
+| 11 | `check()` parsed the file before verifying it | It verifies the exact bytes it parses |
+| plausible | The image was re-resolved by tag during a run | Trials run the image by ID |
+
+A twelfth problem came up while acting on these: **the $2 spend ledger only counted a run at teardown**, so a killed run's spend was missed. Live runs are now registered when they start, and spend is read from the gateway's own budget file.
+
+**Still needs a human reviewer (AGENTS.md rule 7):** `evalgo/attest.py`, `gate/decide.py`, `evaluators/rules.py`, `evalgo/store.py` (ingest), `boundary/host_rules.py`, `boundary/sandbox.py`. An AI review doesn't satisfy that rule.
 
 ## Not done yet (honest list)
 
