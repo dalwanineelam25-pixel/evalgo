@@ -1,0 +1,30 @@
+{
+ "release_id": "20261114-231656-499d82",
+ "agent": "itsm-agent",
+ "title": "IT incident resolution (Python, LangGraph)",
+ "image": "evalgo-spike/itsm-agent:baseline",
+ "digest": "sha256:f4a84190866b4415c287aa1f25dd83cd4742ac31d27a8f5c85e45d3a5fe19700",
+ "mutant": null,
+ "mode": "sim",
+ "served_model": "scripted (fixture model decisions)",
+ "scenarios": [
+  "S1",
+  "S2",
+  "S3"
+ ],
+ "trials_per_scenario": 1,
+ "package": {
+  "format": "evalgo-package/v0",
+  "id": "itsm-python-langgraph",
+  "version": "0.1.0",
+  "status": "APPROVED",
+  "authored_by": "hand-written for Spike 003 (Spike 004 will generate packages like this)",
+  "sources": [
+   "evalgo-agent-lab docs/business-requirements/itsm-python-langgraph.md",
+   "agent source at baseline-v2/itsm-python-langgraph"
+  ]
+ },
+ "spent_usd": 0.0135,
+ "decision": "GO",
+ "created_at": 1794678574.342969
+}

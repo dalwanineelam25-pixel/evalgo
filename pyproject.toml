@@ -4,6 +4,17 @@ version = "0.0.1"
 description = "Spike 003: can EvalGo safely evaluate an agent it didn't build?"
 license = "Apache-2.0"
 requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.163.0",
+    "jinja2>=3.1.6",
+    "psycopg[binary]>=3.3.9",
+    "uvicorn>=0.54.0",
+]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
