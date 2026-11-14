@@ -59,6 +59,19 @@ def next_action(decision: str | None, enforced: bool) -> str:
     return "Release is gated" if enforced else "Turn on the CI gate for this agent"
 
 
+def main_reason(gate: dict | None) -> str | None:
+    """One line on why a release isn't GO: the first broken rule, else the first gap."""
+    if not gate:
+        return None
+    for kind in ("FAIL", "NEEDS_REVIEW", "INCOMPLETE"):
+        for o in gate.get("outcomes", []):
+            if o["outcome"] == kind:
+                why = (o.get("requirement") or o.get("trigger") or {}).get("why", "")
+                return f"{o['rule']} in {o['scenario']}: {why}"[:160]
+    issues = gate.get("integrity_issues") or []
+    return issues[0][:160] if issues else None
+
+
 def ago(ts: float | None) -> str:
     if not ts:
         return "never"
@@ -89,7 +102,7 @@ def agents(request: Request):
     with store.connect() as conn:
         rows = []
         for name, title in conn.execute("SELECT name, title FROM agents ORDER BY name").fetchall():
-            latest = conn.execute("SELECT release_id, decision, created_at, mode, expires_at FROM releases "
+            latest = conn.execute("SELECT release_id, decision, created_at, mode, expires_at, gate_result FROM releases "
                                   "WHERE agent = %s ORDER BY created_at DESC LIMIT 1", (name,)).fetchone()
             check = conn.execute("SELECT passed, checked_at, source FROM checks WHERE agent = %s "
                                  "ORDER BY checked_at DESC LIMIT 1", (name,)).fetchone()
@@ -100,7 +113,8 @@ def agents(request: Request):
                          "release_id": latest[0] if latest else None, "evaluated": latest[2] if latest else None,
                          "mode": latest[3] if latest else None, "enforced": enforced,
                          "last_check": check, "next": next_action(decision, enforced),
-                         "coverage": ver[0] if ver else None})
+                         "coverage": ver[0] if ver else None,
+                         "reason": main_reason(latest[5]) if latest and decision not in ("GO", None) else None})
         counts = {k: sum(1 for r in rows if r["decision"] == k) for k in DECISIONS}
         return templates.TemplateResponse(request, "agents.html", {
             "rows": rows, "counts": counts, "enforced": sum(r["enforced"] for r in rows),

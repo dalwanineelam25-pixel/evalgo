@@ -15,29 +15,26 @@ from fastapi.testclient import TestClient
 
 from evalgo import store
 from evalgo.web import app as webapp
+from tests.conftest import make_release
 
 REPO = Path(__file__).resolve().parents[1]
 ADMIN_DSN = "postgresql://evalgo:evalgo-local-only@127.0.0.1:5433/evalgo"
-SIGNED_RELEASE = next(p for p in sorted((REPO / "results" / "releases" / "itsm-agent").glob("*"))
-                      if (p / "statement.bundle").exists())
-
-
 @pytest.fixture
-def env(tmp_path, monkeypatch):
-    """A fresh database and a private copy of results/ and packages/."""
+def env(tmp_path, monkeypatch, test_keys):
+    """A fresh database, a signed test release, and a private copy of packages/."""
+    key, pub = test_keys
     db = f"evalgo_test_{uuid.uuid4().hex[:8]}"
     with psycopg.connect(ADMIN_DSN, autocommit=True) as c:
         c.execute(f"CREATE DATABASE {db}")
     monkeypatch.setattr(store, "DSN", ADMIN_DSN.rsplit("/", 1)[0] + "/" + db)
-    releases = tmp_path / "releases" / "itsm-agent"
-    releases.mkdir(parents=True)
-    shutil.copytree(SIGNED_RELEASE, releases / SIGNED_RELEASE.name)
+    monkeypatch.setattr(store, "PUBKEY", pub)
+    release = make_release(tmp_path / "releases", key)
     packages = tmp_path / "packages"
     shutil.copytree(REPO / "packages" / "itsm", packages / "itsm")
     monkeypatch.setattr(store, "RELEASES", tmp_path / "releases")
     monkeypatch.setattr(store, "PACKAGES", packages)
     monkeypatch.setattr(store, "REPO", tmp_path)
-    yield {"release": releases / SIGNED_RELEASE.name, "packages": packages, "tmp": tmp_path}
+    yield {"release": release, "packages": packages, "tmp": tmp_path}
     with psycopg.connect(ADMIN_DSN, autocommit=True) as c:
         c.execute(f"DROP DATABASE {db} WITH (FORCE)")
 
