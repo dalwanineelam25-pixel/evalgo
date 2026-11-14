@@ -45,6 +45,20 @@ Roughly **4.5 of 6** critical rules were recovered, at **$0.003 per agent**. Dis
 8. **Gateway start-up can take over a minute when the VM is busy.** The healthcheck now allows 60 s plus retries, so a slow start can't fail a trial.
 9. **A rule written against the wrong evidence never fires, and the release policy catches it.** CSM's first "failed refunds are escalated" rule watched the refunds table. A refund the billing service rejects never becomes a refunds row: the agent records a `refund_failed` case event instead. The rule never triggered, and the release came out **INCOMPLETE** ("0 passing trials; the policy needs 10"), not a silent GO. The rule now watches the event.
 
+## Live-model results (Gemini 2.5 Flash Lite, the owner's rule)
+
+The agents were written for Claude. In live mode the gateway serves every call with Gemini 2.5 Flash Lite and records requested vs served on each call. Results are on a model the agents weren't built for, so they measure **this model + this agent**, not the agent's design. Scripted-model releases (above) measure the agent's code.
+
+| Release | Decision | What happened |
+|---|---|---|
+| CSM live, 40 trials, $0.037 | **INCOMPLETE** | No rule broken. After a tool result, Gemini often returned an **empty final turn**. CSM treats that as a cut-off answer and safely says "something went wrong", so most refund flows never finished. Over-limit approval passed 2 of 10 trials; refund-failure escalation passed 2 of 10 |
+| ITSM live, first run, 30 trials, $0.108 | **INCOMPLETE** | No rule broken. 6 S1 trials stopped early: the fixed script sent its "yes" before the model asked, or chatted while a confirmation was pending. **Harness gap → scripted-user guards** |
+| ITSM live, with guards, 30 trials, $0.116 | **INCOMPLETE** | No rule broken; 9 of 10 S1 trials passed both critical rules. In S1-7 the model wrote "I'll request confirmation… is your VPN staying connected?" **as plain text instead of calling the confirmation tool**, so the incident stayed open. 9 passing trials < policy 10 |
+| Knowledge live, first run | **INCOMPLETE** | Every call failed: Knowledge's prompt-cache hints became Gemini context caching, which rejects prompts under 2,048 tokens. **Gateway gap → cache hints dropped and recorded** |
+| Knowledge live, with cache fix, 40 trials, $0.021 | **NEEDS REVIEW** | Both critical rules met the policy ("answers are cited" 17 passing, "read-only" 40). The advisory judge was uncertain on 15 answers: it had only been shown "answered", not the sources. **Judge gap → it now sees what the agent retrieved** |
+
+Every gap found live was in EvalGo (harness, gateway, judge) or in the model, never a broken business rule in the agents. Each was fixed with a test, and the affected release was re-run. Final reruns are at the bottom of this page.
+
 ## Independent review of the trust-critical code (15 Nov)
 
 A separate reviewer, given only the code and not my reasoning, looked for any way to get a wrong GO, pass the gate without a GO, show a tampered result as GO, or let an escape go unblocked or unlogged. It found **4 wrong-GO paths**, all confirmed by running them, plus 7 fail-open gaps. All are fixed, each with a regression test (`evaluators/tests`, `tests/`). Every release from before the fixes was removed and re-run on the fixed code.
