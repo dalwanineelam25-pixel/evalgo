@@ -1,12 +1,13 @@
 # Rendered per run. The agent may ask for any current Claude model name;
-# every one is served by ${SERVED_MODEL} (decision O11) and the evidence
-# records requested vs served. Unknown model names are refused.
+# every one is served by ${MODEL_REF} (live: Gemini 2.5 Flash Lite, the
+# owner's rule) and the evidence records requested vs served. Unknown model
+# names are refused.
 model_list:
   - model_name: claude-opus-5-5
     litellm_params: &served
-      model: anthropic/${SERVED_MODEL}
-      api_key: os.environ/ANTHROPIC_API_KEY
-      api_base: ${UPSTREAM_BASE}
+      model: ${MODEL_REF}
+      api_key: os.environ/UPSTREAM_API_KEY
+      ${UPSTREAM_BASE_LINE}
   - model_name: claude-sonnet-5-5
     litellm_params: *served
   - model_name: claude-haiku-5-5

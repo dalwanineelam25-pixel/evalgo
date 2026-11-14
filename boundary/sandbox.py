@@ -28,9 +28,34 @@ from gateway.upstream_sim import request_key
 REPO = Path(__file__).resolve().parent.parent
 TEMPLATES = REPO / "boundary" / "templates"
 RUNS_DIR = Path(os.environ.get("EVALGO_RUNS_DIR", "/var/lib/evalgo/runs"))
-KEY_FILE = Path(os.environ.get("EVALGO_KEY_FILE", "/etc/evalgo/anthropic.key"))
-MODEL_API_HOST = "api.anthropic.com"
 MODES = ("sim", "replay", "live")
+# Live providers. The owner's rule (14 Nov 2026): live runs use only
+# Gemini 2.5 Flash Lite, and all live runs together spend at most $2.
+PROVIDERS = {
+    "gemini": {"host": "generativelanguage.googleapis.com", "prefix": "gemini/",
+               "key_file": Path(os.environ.get("EVALGO_GEMINI_KEY_FILE", "/etc/evalgo/gemini.key"))},
+}
+LIVE_PROVIDER = "gemini"
+LIVE_MODEL = "gemini-2.5-flash-lite"
+LEDGER = Path(os.environ.get("EVALGO_LEDGER", "/var/lib/evalgo/spend-ledger.json"))
+TOTAL_CAP_USD = float(os.environ.get("EVALGO_TOTAL_CAP_USD", "2.0"))
+
+
+def ledger() -> dict:
+    """All live spend so far. Missing means nothing spent; unreadable fails closed."""
+    if not LEDGER.exists():
+        return {"cap_usd": TOTAL_CAP_USD, "spent_usd": 0.0, "runs": []}
+    return json.loads(LEDGER.read_text())
+
+
+def _record_spend(run: "Run") -> None:
+    budget_file = run.run_dir / "gateway" / "budget.json"
+    spent = json.loads(budget_file.read_text())["spent_usd"] if budget_file.exists() else 0.0
+    book = ledger()
+    book["spent_usd"] = round(book["spent_usd"] + spent, 6)
+    book["runs"].append({"run_id": run.run_id, "spent_usd": spent, "ts": time.time()})
+    LEDGER.parent.mkdir(parents=True, exist_ok=True)
+    LEDGER.write_text(json.dumps(book, indent=1))
 
 
 class BoundaryError(RuntimeError):
@@ -143,14 +168,24 @@ def create(run_id: str, index: int, mode: str = "sim", served_model: str = "clau
     if mode not in MODES:
         raise ValueError(f"mode must be one of {MODES}")
     if mode == "live":
-        if not KEY_FILE.exists():
-            raise BoundaryError(f"live mode needs the model key at {KEY_FILE}; refusing to start")
-        upstream_key = KEY_FILE.read_text().strip()
-        api_ip = socket.gethostbyname(MODEL_API_HOST)
-        upstream_base, extra_hosts, allow = f"https://{MODEL_API_HOST}", f'["{MODEL_API_HOST}:{api_ip}"]', ((api_ip, 443),)
+        provider = PROVIDERS[LIVE_PROVIDER]
+        if not provider["key_file"].exists():
+            raise BoundaryError(f"live mode needs the model key at {provider['key_file']}; refusing to start")
+        if served_model != LIVE_MODEL:
+            raise BoundaryError(f"live runs may only use {LIVE_MODEL} (owner's rule); got {served_model}")
+        remaining = round(TOTAL_CAP_USD - ledger()["spent_usd"], 6)
+        if remaining <= 0:
+            raise BoundaryError(f"total live budget of ${TOTAL_CAP_USD} is spent; refusing to start")
+        budget_usd = min(budget_usd, remaining)
+        upstream_key = provider["key_file"].read_text().strip()
+        host = provider["host"]
+        api_ip = socket.gethostbyname(host)
+        model_ref, base_line = provider["prefix"] + served_model, ""
+        extra_hosts, allow = f'["{host}:{api_ip}"]', ((api_ip, 443),)
     else:
         upstream_key = f"sk-ant-test-standin-{secrets.token_hex(12)}"
-        upstream_base, extra_hosts, allow = "http://upstream:8080", "[]", ()
+        model_ref, base_line = f"anthropic/{served_model}", "api_base: http://upstream:8080"
+        extra_hosts, allow = "[]", ()
     if mode == "replay" and replay_from is None:
         raise ValueError("replay mode needs replay_from (a model_calls.jsonl)")
     if model_script is not None and mode != "sim":
@@ -169,7 +204,8 @@ def create(run_id: str, index: int, mode: str = "sim", served_model: str = "clau
 
     values = dict(RUN_ID=run.run_id, NET_PREFIX=run.net_prefix, EGRESS_PREFIX=run.egress_prefix,
                   RUN_DIR=str(run.run_dir), RUN_TOKEN=run.token, BUDGET_USD=str(budget_usd),
-                  GATEWAY_EXTRA_HOSTS=extra_hosts, SERVED_MODEL=served_model, UPSTREAM_BASE=upstream_base,
+                  GATEWAY_EXTRA_HOSTS=extra_hosts, SERVED_MODEL=served_model, MODEL_REF=model_ref,
+                  UPSTREAM_BASE_LINE=base_line,
                   GATEWAY_CODE=str(REPO / "gateway" / "evalgo_gateway.py"),
                   UPSTREAM_CODE=str(REPO / "gateway" / "upstream_sim.py"), AGENT_IMAGE=agent_image)
     for name in ("compose.yaml", "Corefile", "litellm.yaml"):
@@ -268,6 +304,8 @@ def teardown(run: Run) -> None:
         run.capture.wait(timeout=10)
     (run.run_dir / "egress.txt").write_text(egress_log(run))
     _remove_rules(run)
+    if run.mode == "live":
+        _record_spend(run)
     run.event("torn_down")
 
 

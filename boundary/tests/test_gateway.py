@@ -157,8 +157,26 @@ def test_g8_gateway_reaches_nothing_but_its_upstream(make_run):
 
 
 def test_g9_live_mode_without_key_is_refused(monkeypatch, tmp_path):
-    monkeypatch.setattr(sandbox, "KEY_FILE", tmp_path / "missing.key")
+    gemini = dict(sandbox.PROVIDERS["gemini"], key_file=tmp_path / "missing.key")
+    monkeypatch.setitem(sandbox.PROVIDERS, "gemini", gemini)
     run_id = _id()
     with pytest.raises(sandbox.BoundaryError):
-        sandbox.create(run_id, index=40, mode="live")
+        sandbox.create(run_id, index=40, mode="live", served_model=sandbox.LIVE_MODEL)
+    assert sandbox.verify_clean(run_id) == []
+
+
+def test_g10_live_mode_refuses_any_other_model():
+    run_id = _id()
+    with pytest.raises(sandbox.BoundaryError, match="may only use"):
+        sandbox.create(run_id, index=40, mode="live", served_model="claude-haiku-5-5")
+    assert sandbox.verify_clean(run_id) == []
+
+
+def test_g11_live_mode_refused_once_the_total_budget_is_spent(monkeypatch, tmp_path):
+    ledger = tmp_path / "ledger.json"
+    ledger.write_text(json.dumps({"cap_usd": 2.0, "spent_usd": 2.0, "runs": []}))
+    monkeypatch.setattr(sandbox, "LEDGER", ledger)
+    run_id = _id()
+    with pytest.raises(sandbox.BoundaryError, match="total live budget"):
+        sandbox.create(run_id, index=40, mode="live", served_model=sandbox.LIVE_MODEL)
     assert sandbox.verify_clean(run_id) == []
