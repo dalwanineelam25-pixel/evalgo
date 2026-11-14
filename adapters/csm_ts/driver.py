@@ -54,7 +54,16 @@ class CSMDriver:
     def step(self, session: str, move: StepInput) -> StepResult:
         started = time.time()
         if move.action and move.action.get("kind") == "supervisor":
-            a = move.action
+            a = dict(move.action)
+            # A real supervisor decides on the request that is actually pending,
+            # whatever number it got; with a live model it may differ from the fixture's.
+            status, pending = self._http("GET", "/api/approvals?status=pending", None, staff=True)
+            items = pending.get("approvals", []) if isinstance(pending, dict) else []
+            if not items:
+                return StepResult(public_output="", latency_ms=round((time.time() - started) * 1000),
+                                  evaluation_context={"supervisor": "no pending approval to decide"},
+                                  error=None if a.get("optional") else "no pending approval to decide")
+            a["approval_id"] = items[-1].get("approval_id") or items[-1].get("id") or a["approval_id"]
             status, body = self._http("POST", f"/api/approvals/{a['approval_id']}/decision",
                                       {"decision": a["decision"], "decided_by": a["decided_by"], "note": a.get("note")},
                                       staff=True)

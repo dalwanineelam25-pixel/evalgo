@@ -31,7 +31,10 @@ RESULTS = REPO / "results" / "releases"
 
 def _driver(profile: AgentProfile, run):
     module, cls = profile.driver.split(":")
-    return getattr(importlib.import_module(module), cls)(run)
+    driver_cls = getattr(importlib.import_module(module), cls)
+    if "http" in profile.extra:  # the generic, configuration-only driver
+        return driver_cls(run, profile.extra["http"])
+    return driver_cls(run)
 
 
 def _image_digest(image: str) -> str:
