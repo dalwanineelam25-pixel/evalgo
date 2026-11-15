@@ -41,6 +41,26 @@ test("release owner: the CI gate never claims to be enforced", async ({ page }) 
   await expect(page.getByText(/^Enforced/)).toHaveCount(0);
 });
 
+test("release owner: the agent page shows where it is on the path to an enforced release, and what's next", async ({ page }) => {
+  await page.goto("/agents/itsm-agent");
+  const card = page.getByRole("region", { name: /Path to an enforced release/ });
+  await expect(card).toContainText(/\d of 7 done/);
+  await expect(card).toContainText(/Next: \d\. /);
+  await card.getByRole("button", { name: "All stages" }).click();
+  const stages = card.locator("#journey-stages > li");
+  await expect(stages).toHaveCount(7);
+  await expect(stages.nth(5)).toContainText("6. Wire CI · To do");      // never "Done" until CI is proven to block
+  await expect(stages.nth(0)).toContainText("1. Connect");
+});
+
+test("touch screens get tap targets of at least 44 px", async ({ page }, info) => {
+  test.skip(info.project.name !== "phone", "only touch screens");
+  await page.goto("/agents/itsm-agent");
+  await expect(page.getByRole("region", { name: /Path to an enforced release/ })).toBeVisible();
+  const heights = await page.locator("button:visible").evaluateAll((bs) => bs.map((b) => b.getBoundingClientRect().height));
+  expect(Math.min(...heights)).toBeGreaterThanOrEqual(44);
+});
+
 test("domain owner: the Inbox is a queue you can drive from the keyboard", async ({ page }, info) => {
   test.skip(info.project.name === "phone", "keyboard shortcuts are for desktop");
   await page.goto("/inbox");

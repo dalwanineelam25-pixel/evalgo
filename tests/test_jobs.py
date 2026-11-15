@@ -186,3 +186,23 @@ def test_progress_written_by_hand_can_never_produce_a_decision(env, root, monkey
     assert job["state"] == "completed" and job["decision"] is None
     with store.connect() as conn:
         assert conn.execute("SELECT count(*) FROM releases WHERE release_id = '20261115-235959-f0f0f0'").fetchone()[0] == 0
+
+
+def test_preflight_describes_the_run_about_to_start_not_the_last_one(env, root, monkeypatch):  # noqa: F811
+    """The dialog says which version and rules will run (the profile and the package file now),
+    even when the last release was of another version."""
+    monkeypatch.setattr(jobs_api, "registry", lambda: AGENTS)
+    from evalgo.agents import AGENTS as PROFILES
+    pkg = json.loads(PROFILES["itsm-agent"].package.read_text())["package"]
+    p = TestClient(app).get("/api/agents/itsm-agent/preflight").json()
+    assert (p["package_id"], p["package_version"]) == (pkg["id"], pkg["version"])
+    assert p["image"] == PROFILES["itsm-agent"].image() and p["source_ref"] == PROFILES["itsm-agent"].ref
+    monkeypatch.setattr(PROFILES["itsm-agent"], "package", root / "missing.json")
+    p = TestClient(app).get("/api/agents/itsm-agent/preflight").json()
+    assert p["package_id"] is None and p["package_version"] is None   # unreadable: say nothing, never guess
+
+
+def test_a_big_job_gets_time_in_proportion_to_its_size():
+    assert worker.time_limit({"trials": 1, "scenarios": ["S1"]}) == worker.TIMEOUT_S
+    assert worker.time_limit({"trials": 20, "scenarios": ["S1", "S2", "S3"]}) == 60 * worker.PER_TRIAL_S
+    assert worker.time_limit({"trials": 30, "scenarios": ["S1", "S2", "S3", "S6", "S7"]}) == worker.MAX_TIMEOUT_S

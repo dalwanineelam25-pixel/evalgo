@@ -111,6 +111,7 @@ export function RunDialog({ agent, open, onClose, rerun, onStarted }: {
 
             <ul className="space-y-1.5 rounded-md bg-muted p-3 text-sm">
               <li>{count} test conversations{p.package_id ? <> against the rules in {p.package_id} v{p.package_version}</> : null}</li>
+              {p.source_ref && <li className="break-all">Version: <span className="font-mono text-xs">{p.source_ref}</span></li>}
               {p.image && <li className="break-all">Build: <span className="font-mono text-xs">{p.image}</span></li>}
               <li className="flex items-start gap-1.5"><ShieldCheck className="mt-0.5 size-4 shrink-0 text-go" aria-hidden />Sandboxed: no internet, no real credentials, nothing outside the test machine changes.</li>
               {mode === "live" ? (

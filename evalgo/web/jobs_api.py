@@ -7,6 +7,7 @@ spend cap is enforced in the VM. Progress shown here is "reported by the
 harness": a decision only ever comes from a signed, verified release.
 """
 
+import json
 import time
 from typing import Literal
 
@@ -77,6 +78,7 @@ class Preflight(BaseModel):
     package_id: str | None
     package_version: str | None
     image: str | None
+    source_ref: str | None  # the agent version this run will evaluate (a git ref)
     per_trial_usd: float
     estimate_basis: str
     budget: Budget
@@ -150,15 +152,19 @@ def preflight(name: str) -> Preflight:
     known = registry()
     if name not in known:
         raise HTTPException(404, f"EvalGo doesn't know how to run “{name}” yet.")
-    with store.connect() as conn:
-        latest = conn.execute("SELECT release FROM releases WHERE agent = %s AND release->>'mutant' IS NULL "
-                              "ORDER BY created_at DESC LIMIT 1", (name,)).fetchone()
+    from evalgo.agents import AGENTS
+    profile = AGENTS[name]
+    # What this run will use, not what the last one used: the profile's build and the
+    # package file as it is now. If the package can't be read, say nothing rather than guess.
+    try:
+        pkg = json.loads(profile.package.read_text())["package"]
+    except (OSError, ValueError, KeyError):
+        pkg = {}
     per_trial, basis = per_trial_cost(name)
     busy = next((j for j in jobs.list_ids() if (job := jobs.read(j)) and job["request"]["agent"] == name
                  and job["status"].get("state") in jobs.ACTIVE), None)
-    rel = latest[0] if latest else {}
-    return Preflight(agent=name, scenarios=known[name], package_id=(rel.get("package") or {}).get("id"),
-                     package_version=(rel.get("package") or {}).get("version"), image=rel.get("image"),
+    return Preflight(agent=name, scenarios=known[name], package_id=pkg.get("id"), package_version=pkg.get("version"),
+                     image=profile.image(), source_ref=profile.ref,
                      per_trial_usd=round(per_trial, 6), estimate_basis=basis, budget=budget(), busy=busy)
 
 

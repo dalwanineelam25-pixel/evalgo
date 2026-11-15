@@ -19,7 +19,15 @@ from pathlib import Path
 
 from evalgo import jobs
 
-TIMEOUT_S = 45 * 60
+TIMEOUT_S = 45 * 60             # the least time any job gets
+PER_TRIAL_S = 3 * 60            # a real-model conversation takes about a minute; allow three
+MAX_TIMEOUT_S = 6 * 60 * 60
+
+
+def time_limit(req: dict) -> float:
+    """A stuck job is stopped; a big one gets time in proportion to its size."""
+    trials = req.get("trials", 1) * max(len(req.get("scenarios") or []), 1)
+    return min(MAX_TIMEOUT_S, max(TIMEOUT_S, PER_TRIAL_S * trials))
 INDEX = 90                      # this worker's sandbox subnets; the CLI defaults to 80
 MIN_TRIAL_USD = 0.002           # a live job that can't cover one trial is refused before it starts
 TRIAL_BUDGET_USD = 0.25         # the gateway's cap per trial, as for the CLI
@@ -82,10 +90,12 @@ def run_job(folder: Path, root: Path | None = None) -> str:
         jobs.write_status(folder, state=stage, stage=stage, **counts)
         jobs.event(folder, stage, **counts)
 
+    limit = time_limit(req)
+
     def should_stop() -> str | None:
         if jobs.cancel_requested(folder):
             return "canceled"
-        if time.time() - started > TIMEOUT_S:
+        if time.time() - started > limit:
             return "timed_out"
         return None
 
