@@ -11,10 +11,22 @@
 """
 
 import argparse
+import os
 import sys
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
+
+
+def ci_run() -> str | None:
+    """The GitHub Actions run this check is part of, from the variables GitHub sets
+    on every run (GITHUB_ACTIONS is "true" only there); None on a laptop or in
+    ci/run-local.sh. It says where the check ran, not that the pipeline blocks a
+    release without a GO: verifying that is separate (UX spec §8.3)."""
+    env = os.environ
+    if env.get("GITHUB_ACTIONS") != "true":
+        return None
+    return f"{env['GITHUB_SERVER_URL']}/{env['GITHUB_REPOSITORY']}/actions/runs/{env['GITHUB_RUN_ID']}"
 
 
 def main(argv=None) -> int:
@@ -34,7 +46,8 @@ def main(argv=None) -> int:
     c.add_argument("release_dir", type=Path)
     c.add_argument("--candidate", required=True)
     c.add_argument("--pubkey", type=Path, default=REPO / "keys" / "evalgo.pub")
-    c.add_argument("--record", metavar="WHERE", help="also record this check in the store (e.g. 'GitHub Actions', 'local gate run')")
+    c.add_argument("--record", metavar="WHERE", help="also record this check in the store (e.g. 'local gate run'); "
+                   "it counts as a CI check only when it runs inside GitHub Actions")
 
     v = sub.add_parser("verify")
     v.add_argument("agent")
@@ -70,7 +83,7 @@ def main(argv=None) -> int:
             from evalgo import store
             rel = json.loads((args.release_dir / "release.json").read_text())
             with store.connect() as conn:
-                store.record_check(conn, rel["agent"], args.candidate, ok, why, args.record)
+                store.record_check(conn, rel["agent"], args.candidate, ok, why, args.record, ci_run())
         return 0 if ok else 1
     if args.cmd == "verify":
         from evalgo.verify import main as verify_main

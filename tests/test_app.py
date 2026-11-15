@@ -61,17 +61,27 @@ def test_tampered_result_is_stored_as_incomplete_never_go(env):
     assert ok is False and decision == "INCOMPLETE"
 
 
-def test_pages_render_and_enforcement_needs_a_recorded_check(env):
+def test_pages_render_and_only_a_check_run_in_ci_connects_the_gate(env):
     store.ingest_all()
     client = TestClient(webapp.app)
     page = client.get("/agents").text
-    assert "itsm-agent" in page and "no CI check recorded" in page
+    assert "itsm-agent" in page and "no gate check on record" in page and "Not connected" in page
     release_id = env["release"].name
     for path in ["/agents/itsm-agent", f"/releases/{release_id}", "/inbox", "/library"]:
         assert client.get(path).status_code == 200, path
+    # A check run on a laptop (ci/run-local.sh) never connects the gate.
     with store.connect() as conn:
-        store.record_check(conn, "itsm-agent", "sha256:x", True, "GO", "test")
-    assert "last CI check" in client.get("/agents").text
+        store.record_check(conn, "itsm-agent", "sha256:x", True, "GO", "local gate run (ci/run-local.sh)")
+    page = client.get("/agents").text
+    assert "Not connected" in page and "checked locally only" in page and "0 / 3" in page
+    assert "Release through the CI gate" not in page
+    # A check that ran inside CI connects it, and nothing claims blocking is verified.
+    with store.connect() as conn:
+        store.record_check(conn, "itsm-agent", "sha256:x", True, "GO", "GitHub Actions",
+                           "https://github.com/acme/agent/actions/runs/1")
+    page = client.get("/agents").text
+    assert "Connected, not enforced" in page and "last CI check" in page and "1 / 3" in page
+    assert "actions/runs/1" in client.get("/agents/itsm-agent").text
     # Integration Spec conformance from `evalgo verify`: partial means a visible "limited coverage" label.
     assert "limited coverage" in client.get("/agents").text
     assert "Limited coverage" in client.get("/agents/itsm-agent").text
@@ -169,3 +179,56 @@ def test_rejecting_every_rule_never_produces_an_approved_package(env, monkeypatc
         discover.record_rule_decision(str(path.relative_to(env["tmp"])), rule["id"], "rejected", "test")
     final = json.loads(path.read_text())
     assert final["package"]["status"] == "REJECTED" and final["rules"] == []
+
+
+
+# --- regressions for the new-user walkthrough (15 Nov) ---------------------------
+
+def _release(env, test_keys, **kw):
+    """A second test release, built from these options, next to the default one."""
+    rdir = make_release(env["tmp"] / "releases", test_keys[0], release_id="20261115-000001-test02", **kw)
+    store.ingest_all()
+    return rdir.name
+
+
+def test_a_trial_shows_only_its_own_outcomes(env, test_keys):
+    rid = _release(env, test_keys, decision="NO_GO", trials={"S1-1": "PASS", "S1-2": "FAIL"})
+    client = TestClient(webapp.app)
+    passed = client.get(f"/releases/{rid}/trials/S1-1").text
+    failed = client.get(f"/releases/{rid}/trials/S1-2").text
+    assert '<span class="tool">PASS</span>' in passed and '<span class="tool">FAIL</span>' not in passed
+    assert '<span class="tool">FAIL</span>' in failed and '<span class="tool">PASS</span>' not in failed
+    # The release page lists one outcome per trial, not the scenario's outcomes on every trial.
+    assert client.get(f"/releases/{rid}").text.count('<span class="tool">PASS</span>') == 1
+
+
+def test_trials_are_listed_in_natural_order(env, test_keys):
+    rid = _release(env, test_keys, trials={f"S1-{n}": "PASS" for n in range(1, 11)})
+    page = TestClient(webapp.app).get(f"/releases/{rid}").text
+    assert page.index(">S1-2<") < page.index(">S1-10<")
+
+
+def test_an_older_release_never_passes_scenario_outcomes_off_as_one_trials(env, test_keys):
+    rid = _release(env, test_keys, decision="NO_GO", trials={"S1-1": "PASS", "S1-2": "FAIL"}, trial_ids=False)
+    page = TestClient(webapp.app).get(f"/releases/{rid}/trials/S1-1").text
+    assert "signed before EvalGo recorded which trial" in page and "× 1" in page
+
+
+def test_the_same_integrity_issue_is_shown_once_with_a_count(env, test_keys):
+    issue = "S1: the trial stopped early (agent error); rules it didn't reach can't count as passed"
+    rid = _release(env, test_keys, decision="INCOMPLETE", trials={"S1-1": "INCOMPLETE", "S1-2": "INCOMPLETE",
+                                                                  "S1-3": "INCOMPLETE"}, issues=(issue,) * 3)
+    page = TestClient(webapp.app).get(f"/releases/{rid}").text
+    why = page.split("Signed gate result")[0]          # the raw signed statement below lists all three
+    assert why.count("the trial stopped early (agent error)") == 1 and "(in 3 trials)" in why
+
+
+def test_a_check_counts_as_ci_only_inside_github_actions(monkeypatch):
+    from evalgo.cli import ci_run
+    monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
+    assert ci_run() is None
+    monkeypatch.setenv("GITHUB_ACTIONS", "true")
+    monkeypatch.setenv("GITHUB_SERVER_URL", "https://github.com")
+    monkeypatch.setenv("GITHUB_REPOSITORY", "acme/agent")
+    monkeypatch.setenv("GITHUB_RUN_ID", "42")
+    assert ci_run() == "https://github.com/acme/agent/actions/runs/42"

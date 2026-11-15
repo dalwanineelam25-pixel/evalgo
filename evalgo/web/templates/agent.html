@@ -31,14 +31,17 @@
   </tr>
   {% endfor %}
 </table>
-<h2>CI gate checks</h2>
+<h2>CI gate</h2>
+<p><span class="{{ 'yes' if ci.connected else 'warn' }}">{{ ci.status }}</span> <span class="muted small">· {{ ci.note }}</span></p>
 {% if checks %}
 <table>
-  <tr><th>Result</th><th>Reason</th><th>Where</th><th>When</th></tr>
-  {% for passed, reason, source, at, digest in checks %}
+  <tr><th>Result</th><th>Reason</th><th>Where it ran</th><th>When</th></tr>
+  {% for passed, reason, source, at, digest, ci_run in checks %}
   <tr><td>{% if passed %}<span class="yes">Passed</span>{% else %}<span class="no">Blocked</span>{% endif %}</td>
-      <td>{{ reason }}<div class="muted small">{{ digest[:19] }}…</div></td><td>{{ source }}</td><td>{{ ago(at) }}</td></tr>
+      <td>{{ reason }}<div class="muted small">{{ digest[:19] }}…</div></td>
+      <td>{% if ci_run %}<a href="{{ ci_run }}">{{ source }}</a><div class="muted small">CI run</div>{% else %}{{ source }}<div class="muted small">not CI, so it doesn't count as the gate</div>{% endif %}</td>
+      <td>{{ ago(at) }}</td></tr>
   {% endfor %}
 </table>
-{% else %}<p class="muted">No CI check recorded yet, so the gate is not enforced for this agent.</p>{% endif %}
+{% else %}<p class="muted">No gate check recorded yet.</p>{% endif %}
 {% endblock %}

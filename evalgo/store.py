@@ -42,6 +42,7 @@ CREATE TABLE IF NOT EXISTS trials (
 CREATE TABLE IF NOT EXISTS checks (
   id SERIAL PRIMARY KEY, agent TEXT NOT NULL, digest TEXT NOT NULL, passed BOOLEAN NOT NULL,
   reason TEXT NOT NULL, source TEXT NOT NULL, checked_at DOUBLE PRECISION NOT NULL);
+ALTER TABLE checks ADD COLUMN IF NOT EXISTS ci_run TEXT;
 CREATE TABLE IF NOT EXISTS verifications (
   agent TEXT PRIMARY KEY, conformance TEXT NOT NULL, report JSONB NOT NULL, brief JSONB NOT NULL,
   updated_at DOUBLE PRECISION NOT NULL);
@@ -151,9 +152,11 @@ def raise_review_items(conn) -> None:
             ("review_release", agent, release_id, f"Review uncertain results for {agent}", Jsonb(gate), time.time()))
 
 
-def record_check(conn, agent: str, digest: str, passed: bool, reason: str, source: str) -> None:
-    conn.execute("INSERT INTO checks (agent, digest, passed, reason, source, checked_at) VALUES (%s,%s,%s,%s,%s,%s)",
-                 (agent, digest, passed, reason, source, time.time()))
+def record_check(conn, agent: str, digest: str, passed: bool, reason: str, source: str,
+                 ci_run: str | None = None) -> None:
+    """ci_run is the CI run's URL when the check ran inside CI; None anywhere else."""
+    conn.execute("INSERT INTO checks (agent, digest, passed, reason, source, checked_at, ci_run) "
+                 "VALUES (%s,%s,%s,%s,%s,%s,%s)", (agent, digest, passed, reason, source, time.time(), ci_run))
 
 
 def ingest_verifications(conn) -> None:

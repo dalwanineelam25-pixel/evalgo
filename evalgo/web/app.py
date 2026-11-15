@@ -6,8 +6,10 @@ Read-only over the store, except Inbox decisions.
 
 import json
 import os
+import re
 import secrets
 import time
+from collections import Counter
 from pathlib import Path
 
 from fastapi import FastAPI, Form, HTTPException, Request
@@ -26,7 +28,7 @@ app.add_middleware(TrustedHostMiddleware, allowed_hosts=os.environ.get(
 FORM_TOKEN = secrets.token_urlsafe(24)
 OPERATOR = "local operator (no login yet)"
 templates = Jinja2Templates(directory=Path(__file__).parent / "templates")
-ENFORCED_WITHIN_S = 14 * 86400
+CONNECTED_WITHIN_S = 14 * 86400
 
 DECISIONS = {
     "GO": ("GO", "Safe to release", "go"),
@@ -45,7 +47,7 @@ def shown(decision: str | None, expires_at: float | None) -> str | None:
     return decision
 
 
-def next_action(decision: str | None, enforced: bool) -> str:
+def next_action(decision: str | None, connected: bool) -> str:
     if decision is None:
         return "Run a release evaluation"
     if decision == "NO_GO":
@@ -56,7 +58,7 @@ def next_action(decision: str | None, enforced: bool) -> str:
         return "Review the uncertain results in the Inbox"
     if decision == "EXPIRED":
         return "Re-run the evaluation; the last GO has expired"
-    return "Release is gated" if enforced else "Turn on the CI gate for this agent"
+    return "Release through the CI gate" if connected else "Connect the CI gate, so a release needs this GO"
 
 
 def main_reason(gate: dict | None) -> str | None:
@@ -91,6 +93,42 @@ def ago(ts: float | None) -> str:
     return f"{s // 86400} d ago" if s >= 86400 else f"{s // 3600} h ago" if s >= 3600 else f"{s // 60} min ago"
 
 
+def ci_gate(conn, agent: str) -> dict:
+    """The agent's CI gate status, in the UX spec's words (§8.3). Only a check that
+    ran inside CI counts; one run on a laptop or with ci/run-local.sh never does.
+    EvalGo can't yet verify that a pipeline blocks a release without a GO, so no
+    agent is shown as "Enforced" (AGENTS.md rule 13)."""
+    ci = conn.execute("SELECT checked_at FROM checks WHERE agent = %s AND ci_run IS NOT NULL "
+                      "ORDER BY checked_at DESC LIMIT 1", (agent,)).fetchone()
+    local = conn.execute("SELECT checked_at FROM checks WHERE agent = %s AND ci_run IS NULL "
+                         "ORDER BY checked_at DESC LIMIT 1", (agent,)).fetchone()
+    if ci and time.time() - ci[0] < CONNECTED_WITHIN_S:
+        return {"connected": True, "status": "Connected, not enforced",
+                "note": f"last CI check {ago(ci[0])}; blocking a release without a GO isn't verified yet"}
+    if ci:
+        note = f"last CI check {ago(ci[0])}, more than 14 days ago"
+    elif local:
+        note = f"checked locally only ({ago(local[0])}); no CI pipeline runs the gate yet"
+    else:
+        note = "no gate check on record"
+    return {"connected": False, "status": "Not connected", "note": note}
+
+
+def natural(text: str) -> list:
+    """Sort key that puts S1-2 before S1-10."""
+    return [int(p) if p.isdigit() else p for p in re.split(r"(\d+)", text)]
+
+
+def totals(outcomes: list) -> list[tuple[str, str, int]]:
+    """(outcome, rule, how many), for releases signed before outcomes recorded their trial."""
+    return [(o, r, n) for (o, r), n in Counter((o["outcome"], o["rule"]) for o in outcomes).items()]
+
+
+def grouped(lines: list[str]) -> list[tuple[str, int]]:
+    """Each distinct line once, with how many trials reported it."""
+    return list(Counter(lines).items())
+
+
 templates.env.globals.update(DECISIONS=DECISIONS, ago=ago, FORM_TOKEN=FORM_TOKEN)
 
 
@@ -119,20 +157,18 @@ def agents(request: Request):
             latest = conn.execute("SELECT release_id, decision, created_at, mode, expires_at, gate_result FROM releases "
                                   "WHERE agent = %s AND release->>'mutant' IS NULL "
                                   "ORDER BY created_at DESC LIMIT 1", (name,)).fetchone()
-            check = conn.execute("SELECT passed, checked_at, source FROM checks WHERE agent = %s "
-                                 "ORDER BY checked_at DESC LIMIT 1", (name,)).fetchone()
-            enforced = bool(check and time.time() - check[1] < ENFORCED_WITHIN_S)
+            gate = ci_gate(conn, name)
             ver = conn.execute("SELECT conformance FROM verifications WHERE agent = %s", (name,)).fetchone()
             decision = shown(latest[1], latest[4]) if latest else None
             rows.append({"name": name, "title": title, "decision": decision,
                          "release_id": latest[0] if latest else None, "evaluated": latest[2] if latest else None,
-                         "mode": latest[3] if latest else None, "enforced": enforced,
-                         "last_check": check, "next": next_action(decision, enforced),
+                         "mode": latest[3] if latest else None, "ci": gate,
+                         "next": next_action(decision, gate["connected"]),
                          "coverage": ver[0] if ver else None,
                          "reason": main_reason(latest[5]) if latest and decision not in ("GO", None) else None})
         counts = {k: sum(1 for r in rows if r["decision"] == k) for k in DECISIONS}
         return templates.TemplateResponse(request, "agents.html", {
-            "rows": rows, "counts": counts, "enforced": sum(r["enforced"] for r in rows),
+            "rows": rows, "counts": counts, "connected": sum(r["ci"]["connected"] for r in rows),
             "inbox": inbox_count(conn), "nav": "agents"})
 
 
@@ -145,12 +181,13 @@ def agent(request: Request, name: str):
         releases = [(rid, shown(d, exp), created, mode, rel, sig) for rid, d, created, mode, rel, sig, exp in conn.execute(
             "SELECT release_id, decision, created_at, mode, release, signature_ok, expires_at FROM releases "
             "WHERE agent = %s ORDER BY created_at DESC", (name,)).fetchall()]
-        checks = conn.execute("SELECT passed, reason, source, checked_at, digest FROM checks WHERE agent = %s "
-                              "ORDER BY checked_at DESC LIMIT 10", (name,)).fetchall()
+        checks = conn.execute("SELECT passed, reason, source, checked_at, digest, ci_run FROM checks "
+                              "WHERE agent = %s ORDER BY checked_at DESC LIMIT 10", (name,)).fetchall()
         ver = conn.execute("SELECT conformance, report, brief, updated_at FROM verifications WHERE agent = %s",
                            (name,)).fetchone()
         return templates.TemplateResponse(request, "agent.html", {
-            "name": name, "title": row[0], "releases": releases, "checks": checks, "ver": ver,
+            "name": name, "title": row[0], "releases": releases, "checks": checks, "ci": ci_gate(conn, name),
+            "ver": ver,
             "inbox": inbox_count(conn), "nav": "agents"})
 
 
@@ -170,9 +207,9 @@ def release(request: Request, release_id: str):
         agent_name, decision, rel, gate, sig_ok, sig_note, statement, expires = r
         decision = shown(decision, expires)
         rules = _rule_texts(conn, rel)
-        trials = {t: (sc, trial, ev) for t, sc, trial, ev in conn.execute(
-            "SELECT trial_id, scenario, trial, evidence FROM trials WHERE release_id = %s ORDER BY trial_id",
-            (release_id,)).fetchall()}
+        trials = {t: (sc, trial, ev) for t, sc, trial, ev in sorted(conn.execute(
+            "SELECT trial_id, scenario, trial, evidence FROM trials WHERE release_id = %s",
+            (release_id,)).fetchall(), key=lambda row: natural(row[0]))}
         # One line per (scenario, rule, outcome): how many trials, and which.
         groups: dict = {}
         for o in gate["outcomes"]:
@@ -189,13 +226,20 @@ def release(request: Request, release_id: str):
             per_scenario[(o["scenario"], o["rule"])] += 1
         notes = conn.execute("SELECT scenario, rule, kind, note, given_by, given_at FROM feedback "
                              "WHERE release_id = %s ORDER BY given_at", (release_id,)).fetchall()
-        by_scenario = {}
+        # Each trial shows only its own outcomes. Releases signed before outcomes
+        # recorded their trial show per-scenario totals instead, and say so.
+        per_trial = all(o.get("trial") for o in gate["outcomes"])
+        by_trial, by_scenario = {}, {}
         for o in gate["outcomes"]:
+            by_trial.setdefault(o.get("trial"), []).append(o)
             by_scenario.setdefault(o["scenario"], []).append(o)
         return templates.TemplateResponse(request, "release.html", {
             "release_id": release_id, "agent": agent_name, "decision": decision, "rel": rel, "gate": gate,
             "sig_ok": sig_ok, "sig_note": sig_note, "statement": statement, "rules": rules, "problems": problems,
-            "by_scenario": by_scenario, "trials": trials, "notes": notes, "per_scenario": per_scenario,
+            "per_trial": per_trial, "by_trial": by_trial,
+            "scenario_totals": {sc: totals(outs) for sc, outs in by_scenario.items()},
+            "issues": grouped(gate.get("integrity_issues") or []),
+            "trials": trials, "notes": notes, "per_scenario": per_scenario,
             "inbox": inbox_count(conn), "nav": "agents"})
 
 
@@ -207,10 +251,14 @@ def trial(request: Request, release_id: str, trial_id: str):
         if not row:
             raise HTTPException(404, "unknown trial")
         gate = conn.execute("SELECT gate_result, agent FROM releases WHERE release_id = %s", (release_id,)).fetchone()
-        outcomes = [o for o in gate[0]["outcomes"] if o["scenario"] == row[0]]
+        in_scenario = [o for o in gate[0]["outcomes"] if o["scenario"] == row[0]]
+        per_trial = all(o.get("trial") for o in in_scenario)
         return templates.TemplateResponse(request, "trial.html", {
             "release_id": release_id, "trial_id": trial_id, "scenario": row[0], "trial": row[1],
-            "evidence": row[2], "outcomes": outcomes, "agent": gate[1], "inbox": inbox_count(conn), "nav": "agents"})
+            "evidence": row[2], "per_trial": per_trial,
+            "outcomes": [o for o in in_scenario if o.get("trial") == trial_id] if per_trial else [],
+            "scenario_totals": None if per_trial else totals(in_scenario),
+            "agent": gate[1], "inbox": inbox_count(conn), "nav": "agents"})
 
 
 @app.post("/releases/{release_id}/feedback")

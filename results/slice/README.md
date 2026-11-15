@@ -8,7 +8,7 @@ The owner asked for this order: start with two or three agents and complete the 
 2. **Verify**: `evalgo verify` runs a smoke trial in the sandbox and reports Integration Spec S1–S8 with a gap brief. The `/evalgo.integrate` skill applies that brief in the agent's own repo, never EvalGo.
 3. **Discover**: the live model drafts a package from the agent's code and docs. Each rule lands in the Inbox; only a confirmed (APPROVED) package can gate.
 4. **Run a release**: every trial runs in a fresh gVisor sandbox behind the logging firewall and the key-holding gateway. Evidence is captured, the three-valued rules decide, and the result is signed (in-toto + cosign) for the exact image digest.
-5. **Gate in CI**: `evalgo check` passes only a valid, current, signed GO for that build. Each check is recorded, so the app can say truthfully whether the gate is enforced.
+5. **Gate in CI**: `evalgo check` passes only a valid, current, signed GO for that build. Each check is recorded with where it ran. Only a check that ran inside CI connects the gate. EvalGo doesn't yet verify that a pipeline blocks a release without a GO, so the app shows no agent as "Enforced". *Corrected 15 Nov: the app first counted local `ci/run-local.sh` checks as enforcement, which a new-user walkthrough caught.*
 6. **See it**: one web app (Agents, Inbox, Library). It leads with the decision; the failed step and the evidence are one click deeper.
 
 ## Agents
@@ -37,7 +37,10 @@ Roughly **4.5 of 6** critical rules were recovered, at **$0.003 per agent**. Dis
 
 1. **A GO needs the release policy, not just "nothing failed".** An early run signed a GO on 1 trial. The gate now requires 10 passing trials per critical rule (the package's `release_policy`), and the app shows how often the agent could still fail ("up to 25.9% of the time" at 10 trials).
 2. **An unverifiable result can never show as GO.** Ingest re-verifies each signature. A tampered or unsigned result is stored as INCOMPLETE (tested).
-3. **"Gate enforced" must be evidence, not a toggle.** The enforcement map says "Yes" only when a CI check is on record in the last 14 days (AGENTS.md rule 13).
+3. **"Gate enforced" must be evidence, not a toggle (AGENTS.md rule 13).** The enforcement map uses the UX spec's words:
+   - **"Not connected"** until a check that ran inside CI is on record in the last 14 days. Checks run on a laptop or with `ci/run-local.sh` never count.
+   - **"Connected, not enforced"** after that.
+   - **"Enforced"** only once EvalGo verifies the pipeline blocks a release without a GO (UX §8.3, not built yet). All three agents are "Not connected" today.
 4. **CSM's services listen on 127.0.0.1 only**, hard-coded. EvalGo can still drive it (Level A, from inside its sandbox), and the gap brief suggests a host setting (Level B).
 5. **Tooling around an agent phones home too.** `npm run` checks registry.npmjs.org for updates. The boundary caught and logged it (verify S3 failed); the fix is launcher configuration, not agent code.
 6. **Rule text with dollar amounts broke the rule loader** ("$100" read as a placeholder). Fixed: unknown `$` text is kept, and an unfilled `${name}` placeholder is an error, never a silent gap.
@@ -48,7 +51,7 @@ Roughly **4.5 of 6** critical rules were recovered, at **$0.003 per agent**. Dis
 ## Tests on the final code
 
 - **VM: 70 of 70** (`results/final-suite/`): boundary escape tests N1–N14, gateway G1–G12, ITSM trials, live verdicts (S1 GO, S3 not triggered, S5 INCOMPLETE, S6 NO-GO), the release pipeline, the decision table and its regressions, and the scripted-user guards.
-- **Host: 21 of 21**: the CI gate fail-closed matrix, the store and web app, and the review regressions.
+- **Host: 26 of 26**: the CI gate fail-closed matrix, the store and web app, the review regressions, and the new-user walkthrough regressions (each trial shows only its own outcomes; only a check run in CI connects the gate).
 - **Lint:** ruff F/E9/B clean.
 
 ## Live-model results (Gemini 2.5 Flash Lite, the owner's rule)

@@ -3,10 +3,16 @@
 {% block body %}
 <p class="small"><a href="/agents">Agents</a> / <a href="/agents/{{ agent }}">{{ agent }}</a> / <a href="/releases/{{ release_id }}">release</a> /</p>
 <h1>{{ trial_id }}</h1>
+{% if per_trial %}
 {% for o in outcomes %}
 <div class="card"><span class="tool">{{ o.outcome }}</span> <b>{{ o.rule }}</b>
   <div class="small muted">Trigger: {{ o.trigger.why }}{% if o.requirement %} · Requirement: {{ o.requirement.why }}{% endif %}</div></div>
+{% else %}<p class="muted">No rule outcomes were recorded for this trial.</p>
 {% endfor %}
+{% else %}
+<div class="card small"><p class="muted">This release was signed before EvalGo recorded which trial each rule outcome came from. Totals for scenario <b>{{ scenario }}</b> across all its trials:</p>
+  {% for outcome, rule, n in scenario_totals %}<div><span class="tool">{{ outcome }}</span> × {{ n }} <b>{{ rule }}</b></div>{% endfor %}</div>
+{% endif %}
 <h2>What happened</h2>
 {% for s in trial.steps %}
   <div class="step user"><span class="muted small">User</span><br>
