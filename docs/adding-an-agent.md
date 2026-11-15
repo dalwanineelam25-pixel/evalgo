@@ -61,6 +61,12 @@ AGENTS["my-agent"] = AgentProfile(
         "state_dbs": ["/state/my-agent.db"]}})
 ```
 
+## 4b. After the team integrates (optional)
+
+When the team applies the gap brief (traces, events, `evalgo.yaml`, CI), they do it on their own branch; the baseline tag never moves. Point the profile at that branch with `source_ref="integrate/<agent>"` and build it with `build.sh integrate/<agent>`, which tags the image `:candidate`. Releases then evaluate that version and record the ref, and `verify` reads `evalgo.yaml` and the CI workflow from that ref, not from the working tree.
+
+Every sandbox already has a trace receiver: an OpenTelemetry Collector at `http://otel:4318`, with `OTEL_EXPORTER_OTLP_ENDPOINT` and `OTEL_RESOURCE_ATTRIBUTES=evalgo.run_id=<run>` set for the agent. What it receives becomes `Span` and `BusinessEvent` evidence (agent-reported: it can show an outcome happened, never overrule what the harness saw).
+
 ## 5. Run it
 
 ```bash

@@ -21,8 +21,11 @@ EvalGo never writes into your repo. It runs `evalgo verify`, which checks the ag
 1. Read the gap brief (the user pastes it, or it's at `results/verify/<agent>-gap-brief.json`). List the gaps back to the user in plain words.
 2. For each gap, find where the change belongs (search the repo; read the README and config loading first).
 3. Apply the fix for that requirement:
-   - **S1 traces:** add OpenTelemetry auto-instrumentation for the framework and the HTTP client, plus one span per tool call with `evalgo.agent_id`, `evalgo.run_id`, `tool.name`, `tool.args_sha256`, `tool.status`. Export with OTLP to `OTEL_EXPORTER_OTLP_ENDPOINT`. Leave it off when the variable is unset.
-   - **S2 business events:** emit a span event (or log record) named after the outcome (e.g. `resolution_confirmed`) where that outcome is decided, and declare it in `evalgo.yaml`.
+   - **S1 traces:** use the OpenTelemetry SDK, configured from the standard `OTEL_*` environment variables. Leave it off when `OTEL_EXPORTER_OTLP_ENDPOINT` is unset; export OTLP over HTTP when it's set.
+     - On the resource: `service.name`, `service.version` (the agent's version) and `evalgo.agent_id` (from `evalgo.yaml`). Keep anything already in `OTEL_RESOURCE_ATTRIBUTES`: EvalGo's sandbox puts the run id there (`evalgo.run_id`), so the agent never reads or invents it.
+     - One span per tool call, following OpenTelemetry's GenAI conventions ([execute tool span](https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/gen-ai/execute-tool.md)): name `execute_tool <tool>`, `gen_ai.operation.name = execute_tool`, `gen_ai.tool.name`, plus `evalgo.tool.args_sha256` (SHA-256 of the arguments as sorted-key JSON, never the arguments themselves). When a tool fails, set the span status to ERROR and `error.type` to a short class of error; leave the status unset when it succeeds (OpenTelemetry's recording-errors rule).
+     - Framework auto-instrumentation is optional; the tool spans are what EvalGo checks.
+   - **S2 business events:** emit a span event named after the outcome (e.g. `resolution_confirmed`) on the span that decides it, with only identifiers as attributes (an incident id, never a person's name or email). Declare each event in `evalgo.yaml`. An OpenTelemetry log event (a log record with an event name) works too.
    - **S3 bindings:** move hard-coded URLs, DB paths and endpoints into configuration with the current value as the default.
    - **S5 state access:** for each record-changing tool, document the store it changes in `evalgo.yaml` (kind, location).
    - **S6 manifest:** write `evalgo.yaml` (agent id, owner, tools with `changes_records`, events, model, prompt files, knowledge sources).

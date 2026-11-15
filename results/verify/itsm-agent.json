@@ -1,15 +1,15 @@
 {
  "agent": "itsm-agent",
- "agent_source": "baseline-v2/itsm-python-langgraph",
+ "agent_source": "integrate/itsm-python-langgraph",
  "conformance": "partial (limited coverage)",
  "requirements": {
   "S1": {
-   "status": "not met",
-   "detail": "no OpenTelemetry spans received in the smoke run"
+   "status": "met",
+   "detail": "63 span(s) received, 9 tool call span(s)"
   },
   "S2": {
-   "status": "not met",
-   "detail": "no business events observed in the smoke run"
+   "status": "met",
+   "detail": "observed incident_closed, incident_resolved, resolution_confirmed of 5 declared"
   },
   "S3": {
    "status": "met",
@@ -24,16 +24,16 @@
    "detail": "state diff covers caller_confirmations, conversations, diagnostic_runs, incident_audit, incidents, work_notes"
   },
   "S6": {
-   "status": "not met",
-   "detail": "no evalgo.yaml"
+   "status": "met",
+   "detail": "evalgo.yaml present: 10 tool(s), 5 event(s)"
   },
   "S7": {
    "status": "not met",
    "detail": "no CI step runs evalgo check"
   },
   "S8": {
-   "status": "not applicable",
-   "detail": "no spans to scan yet (S1 not met)"
+   "status": "met",
+   "detail": "scanned 63 span(s) and 0 log record(s); no secrets or personal data"
   }
  },
  "smoke": {

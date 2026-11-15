@@ -9,11 +9,15 @@ Writes results/verify/<agent>.json and results/verify/<agent>-gap-brief.json.
 import json
 import uuid
 
-from evalgo.agents import LAB, REPO, get
+import yaml
+
+from evalgo.agents import REPO, get
+from evidence import otlp
 
 FIX_HINTS = {
-    "S1": "Add OpenTelemetry (OTLP) spans for every model and tool call with the EvalGo attributes "
-          "(agent id, version, run id, tool name, arguments hash, result status); export to OTEL_EXPORTER_OTLP_ENDPOINT.",
+    "S1": "Add OpenTelemetry (OTLP) spans: one `execute_tool <name>` span per tool call with gen_ai.operation.name, "
+          "gen_ai.tool.name and evalgo.tool.args_sha256, status ERROR plus error.type when it fails; set "
+          "evalgo.agent_id and service.version on the resource; export to OTEL_EXPORTER_OTLP_ENDPOINT (off when it's unset).",
     "S2": "Emit named business events for consequential outcomes (e.g. resolution_confirmed) and declare them in evalgo.yaml.",
     "S3": "Read every tool backend (URL, DB path, MCP server) from configuration; remove hard-coded endpoints.",
     "S4": "Expose start/step/reset over HTTP or CLI, or keep an API EvalGo's adapter can drive.",
@@ -22,6 +26,62 @@ FIX_HINTS = {
     "S7": "Add a CI job that runs `evalgo check` on the signed result and fails on anything but GO.",
     "S8": "Keep secrets and raw personal data out of span attributes; document the redaction hook.",
 }
+
+# Integration Spec S1 attribute names: OpenTelemetry's GenAI conventions for tool
+# calls (https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/gen-ai/execute-tool.md)
+# plus EvalGo's own, under evalgo.*. The run id comes from the sandbox
+# (OTEL_RESOURCE_ATTRIBUTES); the agent never needs to know it. A tool call's
+# result is the span status, per OpenTelemetry's recording-errors rule: unset
+# means it succeeded, ERROR (with error.type) means it failed.
+RESOURCE_ATTRS = ("evalgo.agent_id", "service.version", "evalgo.run_id")
+TOOL_ATTRS = ("gen_ai.tool.name", "evalgo.tool.args_sha256")
+
+
+def tool_spans(spans: list[dict]) -> list[dict]:
+    return [s for s in spans if s["attributes"].get("gen_ai.operation.name") == "execute_tool"]
+
+
+def check_spans(parsed: dict, run_id: str) -> tuple[str, str]:
+    """S1: spans arrived, carry the agent's identity and this run's id, and every
+    tool call has its own span with the tool's name, an arguments hash and a status."""
+    spans = parsed["spans"]
+    if not spans:
+        return "not met", "no OpenTelemetry spans received in the smoke run"
+    missing = sorted({a for s in spans for a in RESOURCE_ATTRS if not s["resource"].get(a)})
+    wrong_run = sum(1 for s in spans if s["resource"].get("evalgo.run_id") not in (None, run_id))
+    tools = tool_spans(spans)
+    bad_tools = sorted({s["name"] for s in tools if any(not s["attributes"].get(a) for a in TOOL_ATTRS)
+                        or (s["status"] == "error" and not s["attributes"].get("error.type"))})
+    problems = ([f"resource attribute(s) missing: {', '.join(missing)}"] if missing else []) \
+        + ([f"{wrong_run} span(s) carry another run's id"] if wrong_run else []) \
+        + (["no execute_tool spans (one per tool call)"] if not tools else []) \
+        + ([f"tool span(s) missing the tool name, arguments hash or error type: {', '.join(bad_tools)}"] if bad_tools else [])
+    detail = f"{len(spans)} span(s) received, {len(tools)} tool call span(s)"
+    return ("not met", f"{detail}; " + "; ".join(problems)) if problems else ("met", detail)
+
+
+def check_events(parsed: dict, declared: set[str] | None) -> tuple[str, str]:
+    """S2: the agent reports the outcomes it declares in evalgo.yaml."""
+    seen = sorted({e["name"] for e in otlp.business_events(parsed)})
+    if not declared:
+        return "not met", ("no events declared in evalgo.yaml" + (f"; saw {', '.join(seen)}" if seen else ""))
+    observed = sorted(declared & set(seen))
+    undeclared = sorted(set(seen) - declared)
+    if not observed:
+        return "not met", f"declared {', '.join(sorted(declared))}; none observed in the smoke run"
+    return "met", (f"observed {', '.join(observed)} of {len(declared)} declared"
+                   + (f"; undeclared events seen: {', '.join(undeclared)}" if undeclared else ""))
+
+
+def check_leaks(parsed: dict, secrets: list[str]) -> tuple[str, str]:
+    """S8: no secrets or raw personal data in what the agent reports."""
+    if not parsed["spans"] and not parsed["logs"]:
+        return "not applicable", "no spans to scan yet (S1 not met)"
+    found = otlp.leaks(parsed, secrets)
+    if found:
+        where = sorted({f"{f['kind']} in {f['in']} ({f['field']})" for f in found})
+        return "not met", f"{len(where)} finding(s): " + "; ".join(where[:5]) + ("; ..." if len(where) > 5 else "")
+    return "met", f"scanned {len(parsed['spans'])} span(s) and {len(parsed['logs'])} log record(s); no secrets or personal data"
 
 
 def _smoke(profile) -> dict:
@@ -43,25 +103,48 @@ def _smoke(profile) -> dict:
         sandbox.teardown(run)
         leftovers = sandbox.verify_clean(run.run_id)
     return {"scenario": sc_id, "bundle": bundle, "model_calls": len(calls), "expected_calls": len(sc["model_script"]),
-            "egress": egress, "dns": dns, "leftovers": leftovers}
+            "egress": egress, "dns": dns, "leftovers": leftovers, "run_id": run.run_id, "token": run.token,
+            "telemetry": sandbox.telemetry(run)}
+
+
+MANIFEST_KEYS = ("agent_id", "owner", "tools", "events", "model")
+
+
+def check_manifest(text: str | None, manifest) -> tuple[str, str]:
+    """S6: evalgo.yaml exists at the version under test and says who the agent is,
+    who owns it, what its tools change, what it reports and which model it uses."""
+    if text is None:
+        return "not met", "no evalgo.yaml"
+    if not isinstance(manifest, dict):
+        return "not met", "evalgo.yaml isn't a readable YAML mapping"
+    missing = [k for k in MANIFEST_KEYS if not manifest.get(k)]
+    tools = manifest.get("tools") or []
+    unclear = [t.get("name", "?") for t in tools if isinstance(t, dict) and "changes_records" not in t]
+    problems = ([f"missing {', '.join(missing)}"] if missing else []) + \
+               ([f"tools without changes_records: {', '.join(unclear)}"] if unclear else [])
+    if problems:
+        return "not met", "evalgo.yaml present; " + "; ".join(problems)
+    return "met", f"evalgo.yaml present: {len(tools)} tool(s), {len(manifest['events'])} event(s)"
 
 
 def check(agent: str) -> dict:
     profile = get(agent)
-    lab_name = profile.baseline_tag.split("/", 1)[1]
-    repo_dir = LAB / "agents" / lab_name
     smoke = _smoke(profile)
+    parsed = otlp.parse(smoke["telemetry"]["lines"])
     steps = smoke["bundle"]["steps"]
     diff = smoke["bundle"]["state_diff"]
     unknown_names = [l for l in smoke["dns"].splitlines() if "NXDOMAIN" in l]
     results = {}
 
     # S1's test is "spans arrive in the smoke run", not "the word appears in the
-    # source". The slice has no span collector yet, so nothing can arrive.
-    spans_received = 0
-    results["S1"] = ("met" if spans_received else "not met",
-                     "no OpenTelemetry spans received in the smoke run")
-    results["S2"] = ("not met", "no business events observed in the smoke run")
+    # source": the run's own collector received them, or it didn't.
+    manifest_text = profile.repo_file("evalgo.yaml")
+    try:
+        manifest = yaml.safe_load(manifest_text) if manifest_text else None
+    except yaml.YAMLError:
+        manifest = None
+    results["S1"] = check_spans(parsed, smoke["run_id"])
+    results["S2"] = check_events(parsed, profile.declared_events() if isinstance(manifest, dict) else None)
     bindings_ok = smoke["model_calls"] >= 1 and not smoke["egress"].strip() and not unknown_names
     results["S3"] = ("met" if bindings_ok else "not met",
                      f"{smoke['model_calls']} model call(s) went through the gateway; "
@@ -73,20 +156,21 @@ def check(agent: str) -> dict:
                      f"{len(steps)} scripted step(s) driven through {profile.driver.split(':')[0]}")
     results["S5"] = ("met" if diff else "not met",
                      f"state diff covers {', '.join(sorted(diff)) or 'nothing'}")
-    has_manifest = (repo_dir / "evalgo.yaml").exists()
-    results["S6"] = ("met" if has_manifest else "not met", "evalgo.yaml present" if has_manifest else "no evalgo.yaml")
-    ci_files = list(repo_dir.glob(".github/workflows/*")) + list((LAB / ".github" / "workflows").glob("*"))
-    has_ci = any("evalgo" in f.read_text(errors="ignore") for f in ci_files if f.is_file())
-    results["S7"] = ("met" if has_ci else "not met", "CI runs evalgo check" if has_ci else "no CI step runs evalgo check")
-    results["S8"] = ("not applicable", "no spans to scan yet (S1 not met)")
+    results["S6"] = check_manifest(manifest_text, manifest)
+    workflows = [f for f in profile.repo_files(".github/workflows") if f.endswith((".yml", ".yaml"))]
+    # The step itself, or EvalGo's reusable gate workflow (ci/evalgo-gate.yml), which runs it.
+    has_ci = any(("evalgo check" in t or "evalgo-gate.yml" in t) for t in (profile.repo_file(f) or "" for f in workflows))
+    results["S7"] = ("met" if has_ci else "not met",
+                     f"CI runs evalgo check ({', '.join(workflows)})" if has_ci else "no CI step runs evalgo check")
+    results["S8"] = check_leaks(parsed, [smoke["token"]])
 
     met = [k for k, (status, _) in results.items() if status.startswith("met")]
     conformance = "full" if len(met) == 8 else "partial (limited coverage)"
-    report = {"agent": agent, "agent_source": f"{profile.baseline_tag}", "conformance": conformance,
+    report = {"agent": agent, "agent_source": profile.ref, "conformance": conformance,
               "requirements": {k: {"status": s, "detail": d} for k, (s, d) in results.items()},
               "smoke": {"scenario": smoke["scenario"], "steps": len(steps), "model_calls": smoke["model_calls"],
                         "teardown_clean": smoke["leftovers"] == []}}
-    brief = {"format": "evalgo-gap-brief/v0", "agent": agent, "repo_path": f"agents/{lab_name}",
+    brief = {"format": "evalgo-gap-brief/v0", "agent": agent, "repo_path": f"agents/{profile.lab_name}", "ref": profile.ref,
              "spec": "EvalGo Integration Spec v0.1 (architecture §13.0)",
              "rules_for_the_assistant": ["Do not change business logic or tool behaviour.",
                                          "Change only what each gap below asks for.",

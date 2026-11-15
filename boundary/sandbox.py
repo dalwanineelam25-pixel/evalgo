@@ -227,9 +227,10 @@ def create(run_id: str, index: int, mode: str = "sim", served_model: str = "clau
     run = Run(run_id, index, RUNS_DIR / run_id, mode,
               token=f"sk-evalgo-run-{secrets.token_hex(12)}", upstream_key=upstream_key)
     run.run_dir.mkdir(parents=True, exist_ok=False)
-    for sub in ("gateway", "upstream"):
+    for sub in ("gateway", "upstream", "otel"):
         (run.run_dir / sub).mkdir()
         shutil.chown(run.run_dir / sub, 65534, 65534)
+    shutil.copy(TEMPLATES / "otelcol.yaml", run.run_dir / "otelcol.yaml")
     if mode == "replay":
         (run.run_dir / "upstream" / "replay.json").write_text(json.dumps(_replay_recordings(replay_from)))
     if model_script is not None:
@@ -327,6 +328,35 @@ def model_calls(run: Run) -> list[dict]:
     return [json.loads(line) for line in path.read_text().splitlines()] if path.exists() else []
 
 
+TELEMETRY = "otel/otel.jsonl"
+
+
+def settle_telemetry(run: Run, quiet_s: float = 1.0, max_s: float = 5.0) -> None:
+    """Wait until the trace file stops growing. The agent's SDK exports a batch
+    every 200 ms (OTEL_BSP_SCHEDULE_DELAY) and the collector writes each batch
+    at once, so a second of quiet means the last step's spans have landed."""
+    path = run.run_dir / TELEMETRY
+    deadline, last, since = time.time() + max_s, None, time.time()
+    while time.time() < deadline:
+        size = path.stat().st_size if path.exists() else -1
+        if size != last:
+            last, since = size, time.time()
+        elif time.time() - since >= quiet_s:
+            return
+        time.sleep(0.1)
+
+
+def telemetry(run: Run) -> dict:
+    """What the agent reported over OpenTelemetry, as raw OTLP JSON lines.
+    A rotated file means the agent sent more than the collector keeps, so the
+    run's telemetry can't be complete."""
+    folder = run.run_dir / "otel"
+    rotated = sorted(folder.glob("otel-*.jsonl"))
+    files = rotated + ([run.run_dir / TELEMETRY] if (run.run_dir / TELEMETRY).exists() else [])
+    lines = [line for f in files for line in f.read_text(errors="replace").splitlines()]
+    return {"lines": lines, "overflow": bool(rotated), "bytes": sum(f.stat().st_size for f in files)}
+
+
 def teardown(run: Run) -> None:
     """Save the evidence, then remove everything the run created.
 
@@ -335,6 +365,7 @@ def teardown(run: Run) -> None:
     raises. The packet capture stops only after the containers are gone, so
     attempts made while shutting down are recorded too.
     """
+    settle_telemetry(run)
     (run.run_dir / "dns.log").write_text(dns_log(run))
     try:
         (run.run_dir / "agent-inspect.json").write_text(json.dumps(inspect(run), indent=2))

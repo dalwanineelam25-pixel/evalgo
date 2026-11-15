@@ -1,0 +1,45 @@
+# The run's trace receiver: the stock OpenTelemetry Collector (core distribution).
+# The agent exports OTLP over HTTP to http://otel:4318 (OTEL_EXPORTER_OTLP_ENDPOINT);
+# every span and log record lands, unchanged, in the run's evidence folder as
+# newline-delimited OTLP JSON. Nothing is forwarded anywhere: the collector sits
+# only on the run's agent network, which has no way out.
+#
+# Rotation is on so each batch is written straight away (no buffering) and the file
+# can't grow without bound. A rotated file means telemetry overflowed; the harness
+# then treats the run's telemetry as incomplete.
+# Docs: https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/v0.164.0/exporter/fileexporter
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+        max_request_body_size: 4194304
+
+processors:
+  memory_limiter:
+    check_interval: 1s
+    limit_mib: 96
+    spike_limit_mib: 24
+
+exporters:
+  file:
+    path: /evidence/otel.jsonl
+    rotation:
+      max_megabytes: 16
+      max_backups: 1
+
+service:
+  telemetry:
+    metrics:
+      level: none
+    logs:
+      level: warn
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter]
+      exporters: [file]
+    logs:
+      receivers: [otlp]
+      processors: [memory_limiter]
+      exporters: [file]

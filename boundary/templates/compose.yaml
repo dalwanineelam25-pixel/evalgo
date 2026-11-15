@@ -13,6 +13,8 @@
 #   - CoreDNS is the agent's only resolver; harness names only; logs all queries
 #   - the gateway (LiteLLM) is the only service on both networks and holds the
 #     only real key; its own egress is limited to the model API by the firewall
+#   - the trace receiver (OpenTelemetry Collector) sits only on the agent network
+#     and writes what the agent reports into the run's evidence folder
 
 name: evalgo-${RUN_ID}
 
@@ -43,9 +45,36 @@ services:
       ANTHROPIC_BASE_URL: "http://gateway:4000"
       OPENAI_API_KEY: "${RUN_TOKEN}"
       OPENAI_BASE_URL: "http://gateway:4000/v1"
+      # Standard OpenTelemetry SDK settings (Integration Spec S1). An agent that
+      # isn't instrumented ignores them. The run id rides on every span as a
+      # resource attribute, so the agent never has to know it.
+      OTEL_EXPORTER_OTLP_ENDPOINT: "http://otel:4318"
+      OTEL_EXPORTER_OTLP_PROTOCOL: "http/protobuf"
+      OTEL_RESOURCE_ATTRIBUTES: "evalgo.run_id=${RUN_ID}"
+      OTEL_BSP_SCHEDULE_DELAY: "200"
+      OTEL_BLRP_SCHEDULE_DELAY: "200"
+      OTEL_METRICS_EXPORTER: "none"
     networks:
       agentnet:
         ipv4_address: ${NET_PREFIX}.10
+
+  otel:
+    # The run's trace receiver. It parses what the agent sends, so it runs under
+    # gVisor too, with no way out of the agent network.
+    <<: *hardening
+    image: otel/opentelemetry-collector:0.164.0@sha256:28b6d41ac51bff6b41ba5e8fe503569ffb9d6a1ea90f7a78419e86f34e44f750
+    runtime: runsc
+    command: ["--config", "/etc/otelcol/config.yaml"]
+    pids_limit: 256
+    mem_limit: 128m
+    memswap_limit: 128m
+    cpus: 0.5
+    volumes:
+      - ${RUN_DIR}/otelcol.yaml:/etc/otelcol/config.yaml:ro
+      - ${RUN_DIR}/otel:/evidence
+    networks:
+      agentnet:
+        ipv4_address: ${NET_PREFIX}.43
 
   coredns:
     <<: *hardening
