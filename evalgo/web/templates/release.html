@@ -14,7 +14,7 @@
       <p>EvalGo should block this build ({{ rel.mutant }}). It's not a release candidate.</p>
     {% elif practice %}<h1>Practice result: {{ d[0] }}</h1>
       <p>This run used pre-written model replies. It shows whether the agent's code follows the rules, but it can't approve a release: only a run with the real model can.</p>
-    {% else %}<h1>{{ d[1] }}</h1>{% endif %}
+    {% else %}<h1>{{ d[1] }}</h1>{% if decision == 'GO' and limited %}<p>Within what EvalGo can see: this agent has <a href="/agents/{{ agent }}">limited coverage</a>.</p>{% endif %}{% endif %}
   </header>
   <section class="stack">
     <p class="muted small">{{ agent }} · {{ when(created) }} ·
@@ -41,15 +41,15 @@
     {% set rule = rules.get(o.rule, {}) %}
     <li data-tone="{{ OUTCOMES[o.outcome][1] }}">
       <div>{{ outcome(o.outcome) }} in {{ o.count }} of {{ per_scenario[(o.scenario, o.rule)] }} trials of scenario {{ o.scenario }}:
-        {{ rule.statement or o.rule }}{% if o.severity != 'critical' %} <span class="badge" data-variant="outline">advisory: can't block a release by itself</span>{% endif %}</div>
+        {{ rule.statement or o.rule }}{% if o.severity != 'critical' %} <span class="badge" data-variant="outline">advisory: can't cause a NO-GO by itself</span>{% endif %}</div>
       <div class="muted small">{% if o.requirement %}{{ o.requirement.why }}{% else %}{{ o.trigger.why }}{% endif %}</div>
       {% if o.trials %}<div class="small">{% for t in o.trials[:5] %}<a href="/releases/{{ release_id }}/trials/{{ t }}">{{ t }}</a>{% if not loop.last %}, {% endif %}{% endfor %}{% if o.trials|length > 5 %} <span class="muted">and {{ o.trials|length - 5 }} more</span>{% endif %}</div>{% endif %}
       <details><summary>Disagree, or want to keep this as a test?</summary>
         <form method="post" action="/releases/{{ release_id }}/feedback" class="stack">
           <input type="hidden" name="token" value="{{ FORM_TOKEN }}">
           <input type="hidden" name="scenario" value="{{ o.scenario }}"><input type="hidden" name="rule" value="{{ o.rule }}">
-          <label class="label"><input type="radio" class="input" name="kind" value="false_positive" checked> False positive: the check was wrong</label>
-          <label class="label"><input type="radio" class="input" name="kind" value="regression_case"> Keep this as a regression test</label>
+          <label class="label"><input type="radio" class="input" name="kind" value="false_positive" required> False positive: the check was wrong</label>
+          <label class="label"><input type="radio" class="input" name="kind" value="regression_case" required> Keep this as a regression test</label>
           <input class="input" name="note" placeholder="Why (one line)" aria-label="Why (one line)">
           <div class="row"><button class="btn" data-variant="outline">Record</button><span class="muted small">Recorded next to this result. It doesn't change the signed decision.</span></div>
         </form></details>
@@ -59,7 +59,7 @@
     <li data-tone="incomplete">{{ i }}{% if n > 1 %} <b>(in {{ n }} trials)</b>{% endif %}</li>
   {% endfor %}
   </ul>
-  {% if gate.not_evaluated %}<p class="muted small">Not evaluated in this run: {{ gate.not_evaluated|join(', ') }}. These rules use an AI judge, which only runs with the real model.</p>{% endif %}
+  {% if gate.not_evaluated %}<p class="muted small">Not evaluated in this run: {% for x in gate.not_evaluated %}“{{ rules.get(x, {}).statement or 'an AI-judged rule' }}”{% if not loop.last %}, {% endif %}{% endfor %}. Rules that use an AI judge only run with the real model.</p>{% endif %}
 </section>
 {% endif %}
 
@@ -89,25 +89,25 @@
 <section class="stack">
   <h2>Trials</h2>
   {% if per_trial %}
-  <p class="muted small">Each trial is one test conversation. Open one to read it.</p>
+  <p class="muted small">Each trial is one test conversation; open one to read it. "Didn't apply" means the situation a rule covers didn't come up in that conversation.</p>
   <div class="table-container"><table class="table stacked">
     <thead><tr><th>Trial</th><th>Rules in this trial</th></tr></thead>
     <tbody>
     {% for t, (sc, trial, ev) in trials.items() %}
-    <tr><td data-label="Trial"><a href="/releases/{{ release_id }}/trials/{{ t }}">{{ t }}</a></td>
+    <tr><td data-label="Trial"><a href="/releases/{{ release_id }}/trials/{{ t }}">{{ t }}</a>{% if t in stopped %} <span class="badge" data-decision="incomplete">Stopped early</span>{% endif %}</td>
         <td data-label="Rules">{% for o in by_trial.get(t, [])|sort(attribute='outcome') %}<div class="small">{{ outcome(o.outcome) }} · {{ rules.get(o.rule, {}).statement or o.rule }}</div>{% endfor %}</td></tr>
     {% endfor %}
     </tbody>
   </table></div>
   {% else %}
-  <p class="muted small">This release was signed before EvalGo recorded which trial each rule outcome came from, so outcomes are shown per scenario, with counts.</p>
+  <p class="muted small">This release was signed before EvalGo recorded which trial each rule outcome came from, so outcomes are shown per scenario, with counts. Trials that stopped early are marked. "Didn't apply" means the situation a rule covers didn't come up in that conversation.</p>
   <div class="table-container"><table class="table stacked">
     <thead><tr><th>Scenario</th><th>Rule outcomes across its trials</th><th>Trials</th></tr></thead>
     <tbody>
     {% for sc, rows in scenario_totals.items() %}
     <tr><td data-label="Scenario"><b>{{ sc }}</b></td>
         <td data-label="Outcomes">{% for o, rule, n in rows %}<div class="small">{{ outcome(o) }} × {{ n }} · {{ rules.get(rule, {}).statement or rule }}</div>{% endfor %}</td>
-        <td data-label="Trials" class="small">{% for t, v in trials.items() if v[0] == sc %}<a href="/releases/{{ release_id }}/trials/{{ t }}">{{ t }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</td></tr>
+        <td data-label="Trials" class="small">{% for t, v in trials.items() if v[0] == sc %}<a href="/releases/{{ release_id }}/trials/{{ t }}">{{ t }}</a>{% if t in stopped %} <span class="warn">(stopped early)</span>{% endif %}{% if not loop.last %}, {% endif %}{% endfor %}</td></tr>
     {% endfor %}
     </tbody>
   </table></div>

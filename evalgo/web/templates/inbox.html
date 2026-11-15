@@ -2,13 +2,17 @@
 {% block title %}Inbox{% endblock %}
 {% block body %}
 <header class="page-head"><h1>Inbox</h1>
-  <p>Things only a person can decide: rules the AI drafted from an agent's documents, and results a judge was unsure about. Decisions can't be undone in the app yet.</p></header>
+  <p>Things only a person can decide: rules the AI drafted from an agent's documents, and results a judge was unsure about.</p></header>
+<section class="card"><section class="stack small">
+  <p><b>Who decides:</b> the person who owns the agent's business rules, for example the support or IT process owner.</p>
+  <p><b>What approving a rule does:</b> it keeps the rule in that agent's draft package. Once every drafted rule is decided, the package becomes approved if at least one critical rule was approved. Releases keep using the agent's current package until the agent is switched to the new one. A rule EvalGo can't check yet needs engineers to add a check before it can affect a release.</p>
+  <p><b>Decisions can't be undone in the app yet,</b> so each button asks you to confirm.</p>
+</section></section>
 
 {% for agent_name, cards in open_by_agent.items() %}
 <section class="stack">
   <h2>{{ agent_name }} <span class="muted small">· {{ cards|length }} waiting</span></h2>
-  {% set now = latest.get(agent_name) %}
-  {% if cards|selectattr('kind', 'equalto', 'confirm_rule')|list %}<p class="small muted"><b>What approving a rule does:</b> it keeps the rule in the draft package for {{ agent_name }}. Once every drafted rule is decided, that package becomes approved if at least one critical rule was approved.{% if now %} Releases keep using {{ now.package.id }} v{{ now.package.version }} until the agent is switched to the new package.{% endif %}</p>{% endif %}
+  {% set now = latest.get(agent_name) %}{% if now %}<p class="small muted">Releases for {{ agent_name }} use {{ now.package.id }} v{{ now.package.version }}.</p>{% endif %}
   {% for c in cards %}
   <article class="card">
   {% if c.kind == 'review_release' %}
@@ -17,8 +21,8 @@
       {% set now = latest.get(agent_name) %}{% if now and now.release_id != c.ref %}A newer real-model run has since been decided: {{ badge(now.decision) }}{% endif %}</p></header>
     <section><p class="small"><b>What happens:</b> your answer is recorded next to that release. It doesn't change the signed decision; to get a GO, fix the cause and re-run.</p></section>
     <footer class="row">
-      <form method="post" action="/inbox/{{ c.id }}"><input type="hidden" name="token" value="{{ FORM_TOKEN }}"><input type="hidden" name="decision" value="approved"><button class="btn" data-variant="outline">The answers look right</button></form>
-      <form method="post" action="/inbox/{{ c.id }}"><input type="hidden" name="token" value="{{ FORM_TOKEN }}"><input type="hidden" name="decision" value="rejected"><button class="btn" data-variant="outline">The answers are wrong</button></form>
+      <form method="post" action="/inbox/{{ c.id }}" data-confirm="Record that the answers look right? This can't be undone in the app."><input type="hidden" name="token" value="{{ FORM_TOKEN }}"><input type="hidden" name="decision" value="approved"><button class="btn" data-variant="outline">The answers look right</button></form>
+      <form method="post" action="/inbox/{{ c.id }}" data-confirm="Record that the answers are wrong? This can't be undone in the app."><input type="hidden" name="token" value="{{ FORM_TOKEN }}"><input type="hidden" name="decision" value="rejected"><button class="btn" data-variant="outline">The answers are wrong</button></form>
     </footer>
   {% else %}
     {% set r = c.body.rule %}{% set checkable = r.machine_check == 'valid' %}
@@ -33,8 +37,8 @@
          {% else %}<span class="warn">{{ icon('triangle-alert') }} EvalGo can't check this rule yet.</span> Engineers would need to add a check before it can affect a release.{% endif %}</p>
     </section>
     <footer class="row">
-      <form method="post" action="/inbox/{{ c.id }}"><input type="hidden" name="token" value="{{ FORM_TOKEN }}"><input type="hidden" name="decision" value="approved"><button class="btn" data-variant="outline">Approve rule</button></form>
-      <form method="post" action="/inbox/{{ c.id }}"><input type="hidden" name="token" value="{{ FORM_TOKEN }}"><input type="hidden" name="decision" value="rejected"><button class="btn" data-variant="outline">Reject rule</button></form>
+      <form method="post" action="/inbox/{{ c.id }}" data-confirm="Approve this rule for {{ agent_name }}? This can't be undone in the app."><input type="hidden" name="token" value="{{ FORM_TOKEN }}"><input type="hidden" name="decision" value="approved"><button class="btn" data-variant="outline">Approve rule</button></form>
+      <form method="post" action="/inbox/{{ c.id }}" data-confirm="Reject this rule for {{ agent_name }}? This can't be undone in the app."><input type="hidden" name="token" value="{{ FORM_TOKEN }}"><input type="hidden" name="decision" value="rejected"><button class="btn" data-variant="outline">Reject rule</button></form>
       {{ technical("rule-" ~ c.id, r, "Technical view") }}
     </footer>
   {% endif %}

@@ -7,9 +7,9 @@
 </header>
 <dl class="stats">
   <div><dt>Agents</dt><dd>{{ rows|length }}</dd></div>
-  <div><dt>GO</dt><dd>{{ counts['GO'] }}</dd></div>
-  <div><dt>NO-GO</dt><dd>{{ counts['NO_GO'] }}</dd></div>
-  <div><dt>Not ready yet</dt><dd>{{ not_ready }}</dd></div>
+  <div><dt>Cleared (GO)</dt><dd>{{ counts['GO'] }}</dd></div>
+  <div><dt>Blocked (NO-GO)</dt><dd>{{ counts['NO_GO'] }}</dd></div>
+  <div><dt>Not cleared yet</dt><dd>{{ not_ready }}</dd></div>
   <div><dt>Connected to CI</dt><dd>{{ connected }} / {{ rows|length }}</dd></div>
 </dl>
 {% if rows %}
@@ -23,12 +23,13 @@
       <div class="muted small">{{ r.title }}</div>
       {% if r.coverage and r.coverage != 'full' %}<div class="muted small">{{ icon('info') }} Limited coverage: EvalGo can't see everything this agent does</div>{% endif %}</td>
     <td data-label="Release decision">{{ badge(r.decision) }}
+      <div class="small strong">{{ DECISIONS.get(r.decision, DECISIONS[None])[4] }}</div>
       <div class="muted small">{% if r.release_id %}Real model · {{ ago(r.evaluated) }}{% else %}No real-model run yet{% endif %}</div>
       {% if r.practice %}<div class="muted small">{{ icon('flask-conical') }} Practice run: {{ DECISIONS[r.practice.decision][0] }} · {{ ago(r.practice.at) }}</div>{% endif %}</td>
     <td data-label="Next step">{% if r.release_id %}<a href="/releases/{{ r.release_id }}">{{ r.next }}</a>{% else %}{{ r.next }}{% endif %}
       {% if r.reason %}<div class="muted small">{{ r.reason }}</div>{% endif %}</td>
     <td data-label="CI gate"><span class="{{ 'ok' if r.ci.connected else 'warn' }}">{{ r.ci.status }}</span>
-      <div class="muted small">{{ r.ci.note }}</div></td>
+      <div class="small">{{ r.ci.plain }}</div><div class="muted small">{{ r.ci.note }}</div></td>
   </tr>
   {% endfor %}
   </tbody>
@@ -40,5 +41,12 @@
     <p>Run <code>evalgo run &lt;agent&gt;</code> in the harness, then <code>evalgo ingest</code> here.</p></header>
 </section>
 {% endif %}
-<p class="muted small">A practice run uses pre-written model replies: it shows whether the agent's code follows the rules, but it can't approve a release. "Connected" means a gate check that ran inside a CI pipeline is on record in the last 14 days; checks run on a laptop or with <code>ci/run-local.sh</code> don't count. EvalGo doesn't yet test that the pipeline actually blocks a release without a GO, so no agent shows "Enforced" yet.</p>
+<section class="stack small muted">
+  <h2 class="small strong">How to read this</h2>
+  <ul class="stack">
+    <li><b>Trials:</b> EvalGo tests an agent with scripted conversations ("scenarios"), each run several times; one run is a trial. A GO needs enough passing trials for every critical rule.</li>
+    <li><b>Real model or practice run:</b> a practice run uses pre-written model replies. It shows whether the agent's code follows the rules, but only a run with the real model can approve a release.</li>
+    <li><b>CI gate:</b> "Connected" means a gate check that ran inside a CI pipeline is on record in the last 14 days; checks run on a laptop or with <code>ci/run-local.sh</code> don't count. "Enforced" would mean EvalGo has proved the pipeline blocks a release without a GO. It can't test that yet, so no agent shows it.</li>
+  </ul>
+</section>
 {% endblock %}

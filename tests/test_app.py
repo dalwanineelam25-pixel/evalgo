@@ -224,7 +224,19 @@ def test_the_same_integrity_issue_is_shown_once_with_a_count(env, test_keys):
     page = TestClient(webapp.app).get(f"/releases/{rid}").text
     why = page.split('id="why"')[1].split("<h2")[0]   # the steps and the raw signed statement mention it too
     assert why.count("the trial stopped early (agent error)") == 1 and "(in 3 trials)" in why
-    assert "3 trial(s) ended before the conversation finished: agent error." in page
+    assert "3 trials ended before the conversation finished: agent error." in page
+
+
+def test_stopped_trials_are_marked_and_the_next_step_opens_one(env, test_keys):
+    issue = "S1: the trial stopped early (agent error); rules it didn't reach can't count as passed"
+    rid = _release(env, test_keys, decision="INCOMPLETE", trials={"S1-1": "PASS", "S1-2": "INCOMPLETE"},
+                   issues=(issue,), stopped={"S1-2": "agent error"})
+    client = TestClient(webapp.app)
+    page = client.get(f"/releases/{rid}").text
+    assert f'href="/releases/{rid}/trials/S1-2">1 trial ended before the conversation finished' in page
+    assert page.count("Stopped early</span>") == 1
+    trial = client.get(f"/releases/{rid}/trials/S1-2").text
+    assert "This trial stopped early" in trial and "Agent error" in trial
 
 
 def test_a_check_counts_as_ci_only_inside_github_actions(monkeypatch):

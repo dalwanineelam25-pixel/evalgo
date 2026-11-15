@@ -10,6 +10,7 @@
   <div class="row"><h1>Trial {{ trial_id }}</h1>{% if practice %}{{ practice_badge() }}{% endif %}</div>
   <p>One test conversation from scenario {{ scenario }}. EvalGo played the user, then checked what the agent changed.</p>
 </header>
+{% if stopped %}<div class="alert" data-tone="incomplete">{{ icon('triangle-alert') }}<h2>This trial stopped early</h2><section>{{ stopped|capitalize }}. The conversation ended at the step marked below, so rules it didn't reach can't count as passed.</section></div>{% endif %}
 <div class="alert">{{ icon('info') }}<h2>Test data</h2><section>Every person, email address and card number here is made up for testing.</section></div>
 
 <section class="stack">
@@ -44,7 +45,7 @@
       <span class="muted small">Agent · {{ s.result.latency_ms }} ms</span>
       {% if s.result.tool_calls %}<div class="row small">{% for t in s.result.tool_calls %}<span class="badge" data-variant="secondary">{{ t.name }}{% if t.status %} → {{ t.status }}{% endif %}</span>{% endfor %}</div>{% endif %}
       {% if s.result.public_output %}<div>{{ s.result.public_output }}</div>{% endif %}
-      {% if s.result.error %}<div class="bad">{{ s.result.error }}</div>{% endif %}
+      {% if s.result.error %}<div class="bad">{% if stopped %}Stopped here: {% endif %}{{ s.result.error }}</div>{% endif %}
     </li>
     {% endif %}
   {% endfor %}

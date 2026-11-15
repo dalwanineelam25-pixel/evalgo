@@ -7,11 +7,14 @@
   body { font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: #111; max-width: 46rem; margin: 2rem auto; padding: 0 1rem; }
   h1 { font-size: 1.4rem; margin: 0 0 0.25rem; } h2 { font-size: 1.05rem; margin: 1.5rem 0 0.5rem; }
   table { width: 100%; border-collapse: collapse; } th, td { text-align: left; vertical-align: top; padding: 0.35rem 0.5rem; border-bottom: 1px solid #ddd; }
-  th { width: 14rem; font-weight: 600; } .muted { color: #555; } code { font-size: 12px; overflow-wrap: anywhere; }
-  @media print { body { margin: 0; } }
+  th { width: 14rem; font-weight: 600; } .muted { color: #555; } code { font-size: 12px; word-break: break-all; }
+  .actions { display: flex; gap: 0.75rem; margin-bottom: 1.5rem; } .actions a, .actions button { font: inherit; padding: 0.5rem 0.875rem; border: 1px solid #ccc; border-radius: 6px; background: #fff; color: #111; text-decoration: none; cursor: pointer; min-height: 2.75rem; }
+  @media (max-width: 40rem) { th, td { display: block; width: auto; border: 0; padding: 0.15rem 0; } tr { display: block; padding: 0.5rem 0; border-bottom: 1px solid #ddd; } }
+  @media print { body { margin: 0; } .actions { display: none; } }
 </style>
 </head>
 <body>
+<nav class="actions"><a href="/releases/{{ release_id }}">← Back to the release</a><button type="button" onclick="window.print()">Print or save as PDF</button></nav>
 <h1>EvalGo release evidence: {{ DECISIONS.get(decision, DECISIONS[None])[0] }}{% if practice %} (practice run){% endif %}</h1>
 <p class="muted">{{ DECISIONS.get(decision, DECISIONS[None])[1] }}.{% if practice %} A practice run uses pre-written model replies and can't approve a release.{% endif %}{% if rel.mutant %} This is a self-test of EvalGo on a deliberately broken build, not a release candidate.{% endif %}</p>
 
@@ -20,7 +23,7 @@
   <tr><th>Agent</th><td>{{ agent }}</td></tr>
   <tr><th>Release</th><td>{{ release_id }}</td></tr>
   <tr><th>Decided</th><td>{{ when(created) }}</td></tr>
-  <tr><th>Valid until</th><td>{{ when(expires) if expires else "not applicable" }}</td></tr>
+  <tr><th>Valid until</th><td>{{ when(expires) if expires else "not applicable" }}<br><span class="muted">After this date the CI gate refuses this decision, and the agent must be evaluated again.</span></td></tr>
   <tr><th>Agent build (image)</th><td><code>{{ rel.image }}</code><br><code>{{ rel.digest }}</code></td></tr>
   <tr><th>Model</th><td>{% if practice %}Pre-written model replies (practice){% else %}{{ rel.served_model }} (real model){% endif %}</td></tr>
   <tr><th>Rules</th><td>{{ rel.package.id }} v{{ rel.package.version }}{% if pkg.release_policy %}; a GO needs {{ pkg.release_policy.critical_trials }} passing trials per critical rule{% endif %}</td></tr>

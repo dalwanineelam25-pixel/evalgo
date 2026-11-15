@@ -20,7 +20,7 @@
 <section class="card">
   <header><h2>Rules it's held to</h2><p>From the package {{ pkg.package.id }} v{{ pkg.package.version }}. <a href="/library#{{ pkg.package.id }}-{{ pkg.package.version }}">See it in the Library</a></p></header>
   <section><ul class="stack">
-    {% for r in pkg.rules %}<li class="row"><span class="badge" data-variant="{{ 'primary' if r.severity == 'critical' else 'outline' }}">{{ r.severity }}</span> {{ r.statement or r.id }}{% if r.severity != 'critical' %} <span class="muted small">advisory: can't block a release by itself</span>{% endif %}</li>{% endfor %}
+    {% for r in pkg.rules %}<li class="row"><span class="badge" data-variant="{{ 'primary' if r.severity == 'critical' else 'outline' }}">{{ r.severity }}</span> {{ r.statement or r.id }}{% if r.severity != 'critical' %} <span class="muted small">advisory: can't cause a NO-GO by itself</span>{% endif %}</li>{% endfor %}
   </ul></section>
 </section>
 {% endif %}
@@ -37,7 +37,10 @@
     <details><summary>Also checked</summary>
       <ul class="stack">{% for k, v in ver[1].requirements.items() if v.status != 'not met' %}<li>{% if v.status.startswith('met') %}<span class="ok">{{ icon('circle-check') }} {{ SPEC_ITEMS.get(k, k) }}</span>{% else %}<span class="muted">{{ icon('circle-minus') }} {{ SPEC_ITEMS.get(k, k) }} (not applicable)</span>{% endif %}<div class="muted small">{{ v.detail }}</div></li>{% endfor %}</ul>
     </details>
-    {% if ver[2].gaps %}{{ technical("gap-brief", ver[2], "Fix list for the team's coding assistant (" ~ ver[2].gaps|length ~ " items)") }}{% endif %}
+    {% if ver[2].gaps %}<h3 class="strong">Fix list</h3>
+    <p class="small muted">The developer's own coding assistant can make these changes in the agent's repository; EvalGo never edits it.</p>
+    <ol class="steps small">{% for g in ver[2].gaps %}<li>{{ g.fix }}<div class="muted">Now: {{ g.observed }}</div></li>{% endfor %}</ol>
+    {{ technical("gap-brief", ver[2], "Copy the fix list for the coding assistant") }}{% endif %}
   </section>
 </section>
 {% endif %}
@@ -67,21 +70,21 @@
   <p class="muted small">Deliberately broken builds of this agent, used to prove EvalGo blocks them. They never set the agent's decision.</p>
   <div class="table-container"><table class="table stacked">
     <thead><tr><th>Result</th><th>What was broken</th><th>When</th></tr></thead>
-    <tbody>{% for r in selftests %}<tr><td data-label="Result"><a href="/releases/{{ r.id }}">{{ badge(r.decision) }}</a></td><td data-label="Broken">{{ r.rel.mutant }}</td><td data-label="When"><span title="{{ when(r.at) }}">{{ ago(r.at) }}</span></td></tr>{% endfor %}</tbody>
+    <tbody>{% for r in selftests %}<tr><td data-label="Result"><a href="/releases/{{ r.id }}">{{ badge(r.decision) }}</a></td><td data-label="Broken">{{ r.rel.mutant|replace('_', ' ')|capitalize }}</td><td data-label="When"><span title="{{ when(r.at) }}">{{ ago(r.at) }}</span></td></tr>{% endfor %}</tbody>
   </table></div>
 </section>
 {% endif %}
 
 <section class="stack">
   <h2>CI gate</h2>
-  <p><span class="{{ 'ok' if ci.connected else 'warn' }}">{{ ci.status }}</span> <span class="muted small">· {{ ci.note }}</span></p>
+  <p><span class="{{ 'ok' if ci.connected else 'warn' }}">{{ ci.status }}</span> · {{ ci.plain }} <span class="muted small">({{ ci.note }})</span></p>
   {% if checks %}
   <div class="table-container"><table class="table stacked">
     <thead><tr><th>Result</th><th>Reason</th><th>Where it ran</th><th>When</th></tr></thead>
     <tbody>
     {% for passed, reason, source, at, digest, ci_run in checks %}
-    <tr><td data-label="Result">{% if passed %}<span class="ok">Passed</span>{% else %}<span class="bad">Blocked</span>{% endif %}</td>
-        <td data-label="Reason">{{ reason }}<div class="muted small mono">{{ digest[:19] }}…</div></td>
+    <tr><td data-label="Result">{% if not ci_run %}<span class="muted">{{ 'Passed' if passed else 'Blocked' }} (local test)</span>{% elif passed %}<span class="ok">Passed</span>{% else %}<span class="bad">Blocked</span>{% endif %}</td>
+        <td data-label="Reason">{{ reason|plain }}<div class="muted small mono">{{ digest[:19] }}…</div></td>
         <td data-label="Where it ran">{% if ci_run %}<a href="{{ ci_run }}">{{ source }}</a><div class="muted small">CI run</div>{% else %}{{ source }}<div class="muted small">not CI, so it doesn't count as the gate</div>{% endif %}</td>
         <td data-label="When"><span title="{{ when(at) }}">{{ ago(at) }}</span></td></tr>
     {% endfor %}

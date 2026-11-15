@@ -24,9 +24,10 @@
 .badge[data-size=lg] .icon { width: 1.125rem; height: 1.125rem; }
 .ok { color: var(--go); font-weight: 600; } .bad { color: var(--nogo); font-weight: 600; } .warn { color: var(--wait); font-weight: 600; }
 .icon { display: inline-block; flex: none; vertical-align: -0.125em; }
+.alert[data-tone=incomplete] { border-color: var(--wait); color: var(--wait); } .alert[data-tone=incomplete] section { color: var(--foreground); }
 
 /* Page frame */
-a:focus-visible, summary:focus-visible, .btn:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; border-radius: var(--radius-sm); }
+a:focus-visible, summary:focus-visible, .btn:focus-visible, input:focus-visible { outline: 2px solid var(--foreground); outline-offset: 2px; border-radius: var(--radius-sm); }
 .skip { position: absolute; left: -9999px; }
 .skip:focus { left: 1rem; top: 0.5rem; z-index: 10; padding: 0.5rem 0.75rem; background: var(--background); border-radius: var(--radius-md); outline: 2px solid var(--ring); }
 .topbar { display: flex; align-items: center; gap: 1.5rem; padding: 0 1.5rem; height: 3.5rem; border-bottom: 1px solid var(--border); }
@@ -43,8 +44,8 @@ h2 { font-size: 1.125rem; font-weight: 600; }
 .mono { font-family: var(--font-mono); font-size: 0.75rem; overflow-wrap: anywhere; }
 .stack { display: flex; flex-direction: column; gap: 0.5rem; }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }
-a.link, td a, .card a:not(.btn) { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--border); }
-a.link:hover, td a:hover, .card a:not(.btn):hover { text-decoration-color: currentColor; }
+main a:not(.btn):not(.breadcrumb a) { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--muted-foreground); }
+main a:not(.btn):hover { text-decoration-color: currentColor; }
 
 /* Tables wrap long text instead of scrolling sideways */
 .table th, .table td { white-space: normal; vertical-align: top; }
@@ -68,7 +69,10 @@ blockquote { border-left: 2px solid var(--border); padding-left: 0.75rem; color:
 .step { border-left: 3px solid var(--border); padding: 0.25rem 0 0.25rem 0.75rem; }
 .step[data-who=user] { border-color: var(--chart-3); } .step[data-who=agent] { border-color: var(--go); }
 .step[data-who=harness] { border-left-style: dashed; } .step[data-who=error] { border-color: var(--nogo); }
-details > summary { cursor: pointer; font-size: 0.875rem; color: var(--muted-foreground); padding: 0.25rem 0; }
+details > summary { cursor: pointer; font-size: 0.875rem; color: var(--muted-foreground); padding: 0.25rem 0; list-style: none; }
+details > summary::-webkit-details-marker { display: none; }
+details > summary::before { content: "▸"; display: inline-block; width: 1em; transition: transform 0.15s; }
+details[open] > summary::before { transform: rotate(90deg); }
 details > summary:hover { color: var(--foreground); }
 details.technical[open] > summary { margin-bottom: 0.5rem; }
 

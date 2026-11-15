@@ -37,14 +37,17 @@ templates = Jinja2Templates(directory=Path(__file__).parent / "templates")
 app.mount("/static", StaticFiles(directory=Path(__file__).parent / "static"), name="static")
 CONNECTED_WITHIN_S = 14 * 86400
 
-# decision: (label, one plain sentence, badge style, icon)
+# decision: (label, one plain sentence, badge style, icon, can it ship?)
 DECISIONS = {
-    "GO": ("GO", "Safe to release", "go", "circle-check"),
-    "NO_GO": ("NO-GO", "Don't release: a critical rule was broken", "nogo", "circle-x"),
-    "INCOMPLETE": ("INCOMPLETE", "Not enough evidence to decide", "incomplete", "circle-dashed"),
-    "NEEDS_REVIEW": ("NEEDS REVIEW", "A person must look at uncertain results", "review", "circle-help"),
-    "EXPIRED": ("EXPIRED", "This GO has expired; re-run the evaluation before releasing", "expired", "clock"),
-    None: ("NOT EVALUATED", "No real-model run yet", "none", "circle-minus"),
+    "GO": ("GO", "Safe to release", "go", "circle-check", "Yes: cleared to release"),
+    "NO_GO": ("NO-GO", "Don't release: a critical rule was broken", "nogo", "circle-x", "No: a critical rule was broken"),
+    "INCOMPLETE": ("INCOMPLETE", "Not enough evidence to decide", "incomplete", "circle-dashed",
+                   "Not yet: not enough evidence"),
+    "NEEDS_REVIEW": ("NEEDS REVIEW", "A person must look at uncertain results", "review", "circle-help",
+                     "Not yet: a person must review"),
+    "EXPIRED": ("EXPIRED", "This GO has expired; re-run the evaluation before releasing", "expired", "clock",
+                "Not yet: the last GO has expired"),
+    None: ("NOT EVALUATED", "No real-model run yet", "none", "circle-minus", "Not yet: no real-model run"),
 }
 
 # rule outcome: (plain words, style)
@@ -76,6 +79,10 @@ def shown(decision: str | None, expires_at: float | None) -> str | None:
     return decision
 
 
+def trials_n(n: int) -> str:
+    return f"{n} trial" if n == 1 else f"{n} trials"
+
+
 def ago(ts: float | None) -> str:
     if not ts:
         return "never"
@@ -99,14 +106,16 @@ def ci_gate(conn, agent: str) -> dict:
                          "ORDER BY checked_at DESC LIMIT 1", (agent,)).fetchone()
     if ci and time.time() - ci[0] < CONNECTED_WITHIN_S:
         return {"connected": True, "status": "Connected, not enforced",
-                "note": f"last CI check {ago(ci[0])}; blocking a release without a GO isn't verified yet"}
+                "plain": "A release may still ship without a GO: blocking isn't verified yet.",
+                "note": f"last CI check {ago(ci[0])}"}
     if ci:
         note = f"last CI check {ago(ci[0])}, more than 14 days ago"
     elif local:
         note = f"checked locally only ({ago(local[0])}); no CI pipeline runs the gate yet"
     else:
         note = "no gate check on record"
-    return {"connected": False, "status": "Not connected", "note": note}
+    return {"connected": False, "status": "Not connected",
+            "plain": "Not enforced: a release can still ship without a GO.", "note": note}
 
 
 def natural(text: str) -> list:
@@ -172,7 +181,7 @@ def next_action(decision: str | None, connected: bool, diag: dict | None = None)
 
 
 def next_steps(agent: str, decision: str | None, diag: dict, practice: bool, mutant: str | None,
-               connected: bool) -> list[dict]:
+               connected: bool, stopped: list[str] = (), base: str = "") -> list[dict]:
     """What to do next, as steps someone can follow; the command runs in the EvalGo harness."""
     run = f"evalgo run {agent} --mode live --trials 10"
     if mutant:
@@ -185,17 +194,20 @@ def next_steps(agent: str, decision: str | None, diag: dict, practice: bool, mut
         steps.append({"text": f"Fix the agent so this rule holds: “{s}”. Open a failed trial below to see what happened. "
                               "If the check itself is wrong, record a false positive under the rule."})
     for reason, n in diag["stopped"]:
-        steps.append({"text": f"{n} trial(s) ended before the conversation finished: {reason}. "
-                              "Open one below to see where, and fix the cause in the agent or the scenario."})
+        first = next(iter(stopped), None)
+        steps.append({"text": f"{trials_n(n)} ended before the conversation finished: {reason}. "
+                              + (f"Open {first} to see where it stopped" if first else "Open a trial marked “Stopped early” below")
+                              + ", then fix the cause in the agent or the scenario.",
+                      "link": f"{base}/trials/{first}" if first else None})
     for s, have, need in diag["short"]:
         steps.append({"text": f"“{s}” passed in {have} trials; a release needs {need}. Re-run to collect more."})
     for s in diag["unchecked"]:
         steps.append({"text": f"“{s}” couldn't be checked in some trials because evidence was missing. See which trials below."})
     if diag["egress"]:
-        steps.append({"text": f"{diag['egress']} trial(s) tried to reach the internet or another machine. The sandbox "
+        steps.append({"text": f"{trials_n(diag['egress'])} tried to reach the internet or another machine. The sandbox "
                               "blocked it; check the agent's network settings."})
     if diag["capture"]:
-        steps.append({"text": f"EvalGo couldn't record network activity in {diag['capture']} trial(s). Re-run; "
+        steps.append({"text": f"EvalGo couldn't record network activity in {trials_n(diag['capture'])}. Re-run; "
                               "if it happens again, it's an EvalGo problem, not the agent's."})
     if decision == "NEEDS_REVIEW":
         steps.append({"text": "A judge was unsure about some answers. Review them in the Inbox.", "link": "/inbox"})
@@ -217,19 +229,21 @@ def main_reason(diag: dict) -> str | None:
         parts.append(f"broken: {diag['broken'][0]}")
     stopped = sum(n for _, n in diag["stopped"])
     if stopped:
-        parts.append(f"{stopped} trial(s) stopped early")
+        parts.append(f"{trials_n(stopped)} stopped early")
     if diag["short"]:
         fewest, need, n = min(p for _, p, _ in diag["short"]), diag["short"][0][2], len(diag["short"])
         parts.append(f"only {fewest} of {need} passing trials needed ({n} critical rule{'s' if n > 1 else ''})")
     if diag["egress"]:
-        parts.append(f"{diag['egress']} trial(s) tried to reach the outside")
+        parts.append(f"{trials_n(diag['egress'])} tried to reach the outside")
     if diag["review"]:
         parts.append("a judge was unsure")
     return "; ".join(parts) or None
 
 
 templates.env.globals.update(DECISIONS=DECISIONS, OUTCOMES=OUTCOMES, WORST_FIRST=WORST_FIRST, SPEC_ITEMS=SPEC_ITEMS,
-                             ago=ago, when=when, FORM_TOKEN=FORM_TOKEN)
+                             ago=ago, when=when, trials_n=trials_n, FORM_TOKEN=FORM_TOKEN)
+# Decision codes in recorded text ("decision is NEEDS_REVIEW") shown the way the badges say them.
+templates.env.filters["plain"] = lambda t: str(t).replace("NEEDS_REVIEW", "NEEDS REVIEW").replace("NO_GO", "NO-GO")
 templates.env.filters["pretty"] = lambda o: json.dumps(o, indent=2, default=str)
 
 
@@ -346,6 +360,9 @@ def release(request: Request, release_id: str):
         order = {"FAIL": 0, "NEEDS_REVIEW": 1, "INCOMPLETE": 2}
         problems = sorted(groups.values(), key=lambda g: (order[g["outcome"]], g["scenario"], g["rule"]))
         per_scenario = Counter((o["scenario"], o["rule"]) for o in gate["outcomes"])
+        stopped = {t: ev["facts"]["stopped_early"] for t, (_, _, ev) in trials.items()
+                   if (ev.get("facts") or {}).get("stopped_early")}
+        coverage = conn.execute("SELECT conformance FROM verifications WHERE agent = %s", (agent_name,)).fetchone()
         notes = conn.execute("SELECT scenario, rule, kind, note, given_by, given_at FROM feedback "
                              "WHERE release_id = %s ORDER BY given_at", (release_id,)).fetchall()
         # Each trial shows only its own outcomes. Releases signed before outcomes
@@ -360,7 +377,9 @@ def release(request: Request, release_id: str):
             "created": created, "practice": rel.get("mode") != "live", "sig_ok": sig_ok, "sig_note": sig_note,
             "statement": statement, "rules": rules, "pkg": pkg, "problems": problems,
             "steps": next_steps(agent_name, decision, diagnosis(gate, pkg), rel.get("mode") != "live",
-                                rel.get("mutant"), ci_gate(conn, agent_name)["connected"]),
+                                rel.get("mutant"), ci_gate(conn, agent_name)["connected"], list(stopped),
+                                f"/releases/{release_id}"),
+            "stopped": stopped, "limited": bool(coverage and coverage[0] != "full"),
             "per_trial": per_trial, "by_trial": by_trial,
             "scenario_totals": {sc: totals(outs) for sc, outs in by_scenario.items()},
             # Shortfalls against the release policy are in the steps and the critical-rules table.
@@ -439,6 +458,7 @@ def trial(request: Request, release_id: str, trial_id: str):
         return templates.TemplateResponse(request, "trial.html", {
             "release_id": release_id, "trial_id": trial_id, "scenario": row[0], "trial": row[1],
             "evidence": row[2], "per_trial": per_trial, "rules": rules, "practice": rel.get("mode") != "live",
+            "stopped": (row[2].get("facts") or {}).get("stopped_early"),
             "outcomes": [o for o in in_scenario if o.get("trial") == trial_id] if per_trial else [],
             "scenario_totals": None if per_trial else totals(in_scenario),
             "agent": agent_name, "inbox": inbox_count(conn), "nav": "agents"})
@@ -476,7 +496,8 @@ def inbox(request: Request):
                       "WHERE mode = 'live' AND release->>'mutant' IS NULL ORDER BY agent, created_at DESC").fetchall()}
         cards = [{"id": i, "kind": k, "agent": a, "ref": ref, "title": t, "body": b, "status": s, "at": c, "by": by,
                   "severity": (b.get("rule") or {}).get("severity")} for i, k, a, ref, t, b, s, c, by in items]
-        key = lambda c: (c["kind"] != "review_release", SEVERITY_ORDER.get(c["severity"], 3), -c["at"])  # noqa: E731
+        key = lambda c: (c["kind"] != "review_release", SEVERITY_ORDER.get(c["severity"], 3),  # noqa: E731
+                         (c["body"].get("rule") or {}).get("machine_check") != "valid", -c["at"])
         open_by_agent: dict = {}
         for c in sorted((c for c in cards if c["status"] == "open"), key=key):
             open_by_agent.setdefault(c["agent"], []).append(c)

@@ -2,7 +2,8 @@
 {% block title %}Library{% endblock %}
 {% block body %}
 <header class="page-head"><h1>Library</h1>
-  <p>The rules each agent is held to, in packages. Only an approved package can decide a release; drafts wait for a person in the Inbox.</p></header>
+  <p>The rules each agent is held to, in packages. Only an approved package can decide a release; drafts wait for a person in the Inbox.</p>
+  <p class="small">A rule's status says where it came from: "verified (business requirement + policy)" means the team checked it against the agent's requirements and policy documents; "drafted by AI" means a person still has to confirm it.</p></header>
 {% for agent_name, pkgs in by_agent.items() %}
 <section class="stack">
   <h2>{{ agent_name }}</h2>
@@ -18,10 +19,13 @@
       <p>{% if p.drafted %}Drafted by AI from the agent's code and documents.{% if p.status == 'DRAFT' and open_rules.get(agent_name) %} <a href="/inbox">{{ open_rules[agent_name] }} rules waiting in the Inbox</a>{% endif %}{% else %}Written by hand and approved.{% endif %}</p>
     </header>
     <section>
+      {% if p.superseded %}<details><summary>Show its {{ p.body.rules|length }} rules (an older version)</summary>
+      {% elif p.status == 'DRAFT' %}<details><summary>Show the {{ p.body.rules|length }} drafted rules</summary>{% endif %}
       <div class="table-container"><table class="table stacked">
         <thead><tr><th>Rule</th><th>Severity</th><th>Status</th></tr></thead>
         <tbody>{% for r in p.body.rules %}<tr><td data-label="Rule">{{ r.statement or r.id }}</td><td data-label="Severity">{{ r.severity }}{% if r.severity != 'critical' %}<div class="muted small">advisory</div>{% endif %}</td><td data-label="Status" class="small">{{ r.truth_status }}</td></tr>{% endfor %}</tbody>
       </table></div>
+      {% if p.superseded or p.status == 'DRAFT' %}</details>{% endif %}
     </section>
     <footer>{{ technical("pkg-" ~ p.id ~ "-" ~ p.version, p.body, "Technical view: the full package") }}</footer>
   </article>
