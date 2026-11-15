@@ -6,6 +6,7 @@ send a custom header without a CORS preflight, and this API allows none).
 Every decision comes from the signed result; nothing here computes a verdict.
 """
 
+import json
 import secrets
 import time
 from collections import Counter
@@ -39,9 +40,11 @@ class Decision(BaseModel):
 
 class CiGate(BaseModel):
     connected: bool
+    enforced: bool
     status: str
     plain: str
     note: str
+    tone: Literal["go", "nogo", "wait"]
 
 
 class PracticeRun(BaseModel):
@@ -124,9 +127,9 @@ def _agent_row(conn, name: str, title: str) -> AgentRow:
         release_id=latest[0] if latest else None, evaluated_at=latest[2] if latest else None,
         practice=PracticeRun(release_id=practice[0], decision=Decision(**v.decision_view(v.shown(practice[1], practice[3]))),
                              at=practice[2]) if practice else None,
-        next_step=v.next_action(code, gate["connected"], diag),
+        next_step=v.next_action(code, gate["enforced"], diag),
         reason=v.main_reason(diag) if diag and code not in ("GO", None) else None,
-        ci=CiGate(**gate), needs_attention=code != "GO" or not gate["connected"], command=v.run_command(name),
+        ci=CiGate(**gate), needs_attention=code != "GO" or not gate["enforced"], command=v.run_command(name),
         next_trial=_first_stopped(conn, latest[0]) if latest and diag and diag["stopped"] else None)
 
 
@@ -190,6 +193,29 @@ class GateCheck(BaseModel):
     at: float
 
 
+class JourneyAction(BaseModel):
+    label: str
+    tab: Literal["runs", "plan", "gate"] | None = None
+    goto: Literal["inbox"] | None = None
+    run: bool = False
+    command: str | None = None
+
+
+class JourneyStage(BaseModel):
+    n: int
+    name: str
+    status: Literal["done", "partial", "todo"]
+    detail: str
+    action: JourneyAction | None
+
+
+class Journey(BaseModel):
+    """UX §5: from zero to an enforced first release. The server decides every status."""
+    stages: list[JourneyStage]
+    done: int
+    next: int | None
+
+
 class AgentDetail(BaseModel):
     row: AgentRow
     package_id: str | None
@@ -198,6 +224,7 @@ class AgentDetail(BaseModel):
     coverage: Coverage | None
     checks: list[GateCheck]
     command: str
+    journey: Journey
 
 
 @router.get("/agents/{name}")
@@ -213,6 +240,12 @@ def agent(name: str) -> AgentDetail:
                            (name,)).fetchone()
         checks = conn.execute("SELECT passed, reason, source, checked_at, digest, ci_run FROM checks "
                               "WHERE agent = %s ORDER BY checked_at DESC LIMIT 10", (name,)).fetchall()
+        drafted = conn.execute("SELECT body FROM packages WHERE agent = %s AND id LIKE %s ORDER BY updated_at DESC LIMIT 1",
+                               (name, "%-discovered")).fetchone()
+        open_drafts = conn.execute("SELECT count(*) FROM inbox WHERE agent = %s AND kind = 'confirm_rule' AND status = 'open'",
+                                   (name,)).fetchone()[0]
+        live = _latest(conn, name, True)
+        journey = _journey(conn, name, row, ver, drafted[0] if drafted else None, open_drafts, live)
     coverage = None
     if ver:
         items = [SpecItem(code=k, title=v.SPEC_ITEMS.get(k, k), status=x["status"], detail=v.plain_spec(x["detail"]))
@@ -227,7 +260,36 @@ def agent(name: str) -> AgentDetail:
         rules=_rules(pkg), coverage=coverage, command=v.run_command(name),
         checks=[GateCheck(passed=p, reason=r.replace("NEEDS_REVIEW", "NEEDS REVIEW").replace("NO_GO", "NO-GO"),
                           where=src, counts_as_ci=bool(ci), ci_run=ci, digest=d, at=at)
-                for p, r, src, at, d, ci in checks])
+                for p, r, src, at, d, ci in checks],
+        journey=Journey(**journey))
+
+
+def _journey(conn, name: str, row: AgentRow, ver, drafted: dict | None, open_drafts: int, live) -> dict:
+    """The current package is the one the next run will use (the profile's file), not the last run's."""
+    from evalgo.agents import AGENTS
+    profile = AGENTS.get(name)
+    try:
+        package = json.loads(profile.package.read_text()) if profile else None
+    except (OSError, ValueError):
+        package = None
+    return v.journey(
+        name, verify=ver[1] if ver else None, conformance=ver[0] if ver else None, drafted=drafted,
+        open_drafts=open_drafts, package=package,
+        current_ref=profile.ref if profile else "", baseline_ref=profile.baseline_tag if profile else "",
+        latest_live={**live[5], "created_at": live[2]} if live else None,
+        decision=v.decision_view(v.shown(live[1], live[3])) if live else None,
+        next_step=row.next_step, ci=v.ci_gate(conn, name), running=_running(name))
+
+
+def _running(name: str) -> dict | None:
+    """A release run for this agent that's queued or running (informational progress)."""
+    from evalgo import jobs
+    for jid in jobs.list_ids():
+        job = jobs.read(jid)
+        if job and job["request"]["agent"] == name and job["request"].get("kind", "release") == "release" \
+                and job["status"].get("state") in jobs.ACTIVE:
+            return {"mode": job["request"].get("mode"), **{k: job["status"].get(k) for k in ("done", "total")}}
+    return None
 
 
 class ReleaseRow(BaseModel):
@@ -371,7 +433,7 @@ def release(release_id: str) -> ReleaseDetail:
                                      (release_id,)).fetchall(), key=lambda t: v.natural(t[0]))
         notes = conn.execute("SELECT scenario, rule, kind, note, given_by, given_at FROM feedback "
                              "WHERE release_id = %s ORDER BY given_at", (release_id,)).fetchall()
-        connected = v.ci_gate(conn, agent_name)["connected"]
+        connected = v.ci_gate(conn, agent_name)["enforced"]
         ver = conn.execute("SELECT conformance FROM verifications WHERE agent = %s", (agent_name,)).fetchone()
     code = v.shown(code, expires)
     kind = _kind(rel, mode)

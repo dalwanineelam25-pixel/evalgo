@@ -24,8 +24,13 @@ describe("DecisionBadge", () => {
 
 describe("CiStatus", () => {
   it("says plainly that a release can still ship when the gate isn't connected", () => {
-    render(<CiStatus ci={{ connected: false, status: "Not connected", plain: "Not enforced: a release can still ship without a GO.", note: "no gate check on record" }} />);
+    render(<CiStatus ci={{ connected: false, enforced: false, tone: "wait", status: "Not connected", plain: "Not enforced: a release can still ship without a GO.", note: "no gate check on record" }} />);
     expect(screen.getByText("Not connected")).toBeInTheDocument();
     expect(screen.getByText(/can still ship without a GO/)).toBeInTheDocument();
+  });
+
+  it("colours the status from the server's tone, never green for 'connected but not enforced'", () => {
+    render(<CiStatus ci={{ connected: true, enforced: false, tone: "wait", status: "Connected, not enforced", plain: "p", note: "n" }} />);
+    expect(screen.getByText("Connected, not enforced").className).not.toContain("text-go");
   });
 });

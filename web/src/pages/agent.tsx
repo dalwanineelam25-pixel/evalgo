@@ -19,6 +19,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ConnectCi } from "@/components/connect-ci";
+import { JourneyCard } from "@/components/journey";
 import { cn } from "@/lib/utils";
 
 const route = getRouteApi("/agents/$name");
@@ -51,6 +53,7 @@ export function AgentPage() {
                 <p className="text-muted-foreground">{row.title}</p>
               </div>
               <Facts a={agent.data} onPlan={() => { set({ tab: "plan" }); setTimeout(() => document.getElementById("fix-list")?.scrollIntoView({ behavior: "smooth", block: "start" }), 150); }} />
+              <JourneyCard journey={agent.data.journey} go={{ tab: (tab) => set({ tab }), run: () => set({ run: true, rerun: undefined }) }} />
               <Tabs value={search.tab} onValueChange={(t) => set({ tab: t as typeof search.tab })}>
                 <TabsList>
                   <TabsTrigger value="runs">Runs</TabsTrigger>
@@ -106,7 +109,7 @@ function Facts({ a, onPlan }: { a: AgentDetail; onPlan: () => void }) {
         {a.coverage ? (
           <>
             <p className="font-medium">{a.coverage.full ? "Full coverage" : "Limited coverage"}</p>
-            {!a.coverage.full && <p className="text-sm text-muted-foreground">{a.coverage.missing.length} things missing</p>}
+            {!a.coverage.full && <p className="text-sm text-muted-foreground">{a.coverage.missing.length} {a.coverage.missing.length === 1 ? "thing" : "things"} missing</p>}
             {!a.coverage.full && <Button variant="link" className="h-auto justify-start p-0" onClick={onPlan}>See the fix list</Button>}
           </>
         ) : <p className="text-sm text-muted-foreground">Not checked yet: run <code>evalgo verify {r.name}</code>.</p>}
@@ -249,8 +252,9 @@ function Plan({ a, onRun }: { a: AgentDetail; onRun: () => void }) {
 function Gate({ a }: { a: AgentDetail }) {
   return (
     <div className="space-y-4">
-      <CiStatus ci={a.row.ci} />
-      <p className="text-sm text-muted-foreground">To connect it, add the gate step (<code>ci/evalgo-gate.yml</code>) to the agent's pipeline. "Enforced" needs EvalGo to prove the pipeline blocks a release without a GO, which it can't test yet.</p>
+      <ConnectCi agent={a.row.name} />
+      <h3 className="text-sm font-semibold">Other pipelines</h3>
+      <p className="text-sm text-muted-foreground">Any pipeline can run <code>evalgo check</code> offline (template <code>ci/evalgo-gate.yml</code>). EvalGo can't prove such a pipeline blocks a release, so it never shows it as enforced.</p>
       {a.checks.length ? (
         <div className="rounded-lg border">
           <Table>

@@ -49,7 +49,7 @@ export function PracticeBadge() {
 export function CiStatus({ ci, detail = true }: { ci: CiGate; detail?: boolean }) {
   return (
     <div className="space-y-0.5">
-      <div className={cn("text-sm font-semibold", ci.connected ? "text-go" : "text-wait")}>{ci.status}</div>
+      <div className={cn("text-sm font-semibold", { go: "text-go", nogo: "text-nogo", wait: "text-wait" }[ci.tone])}>{ci.status}</div>
       {detail && <div className="text-sm">{ci.plain}</div>}
       {detail && <div className="text-xs text-muted-foreground">{ci.note}</div>}
     </div>

@@ -56,6 +56,7 @@ export type AgentDetail = {
      * Command
      */
     command: string;
+    journey: Journey;
 };
 
 /**
@@ -193,6 +194,10 @@ export type CiGate = {
      */
     connected: boolean;
     /**
+     * Enforced
+     */
+    enforced: boolean;
+    /**
      * Status
      */
     status: string;
@@ -204,6 +209,87 @@ export type CiGate = {
      * Note
      */
     note: string;
+    /**
+     * Tone
+     */
+    tone: 'go' | 'nogo' | 'wait';
+};
+
+/**
+ * CiStep
+ */
+export type CiStep = {
+    /**
+     * N
+     */
+    n: number;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Status
+     */
+    status: 'done' | 'todo';
+    /**
+     * Detail
+     */
+    detail: string;
+};
+
+/**
+ * CiView
+ */
+export type CiView = {
+    /**
+     * Agent
+     */
+    agent: string;
+    /**
+     * Check Name
+     */
+    check_name: string;
+    connection: Connection | null;
+    gate: CiGate;
+    /**
+     * Checked At
+     */
+    checked_at: number | null;
+    /**
+     * Problems
+     */
+    problems: Array<string>;
+    proof: Proof | null;
+    /**
+     * Posts
+     */
+    posts: Array<GatePost>;
+    /**
+     * Steps
+     */
+    steps: Array<CiStep>;
+    /**
+     * App Permissions
+     */
+    app_permissions: Array<string>;
+};
+
+/**
+ * Connection
+ */
+export type Connection = {
+    /**
+     * Repo
+     */
+    repo: string;
+    /**
+     * Branch
+     */
+    branch: string;
+    /**
+     * App Id
+     */
+    app_id: number;
 };
 
 /**
@@ -384,6 +470,50 @@ export type GateCheck = {
      * At
      */
     at: number;
+};
+
+/**
+ * GatePost
+ */
+export type GatePost = {
+    /**
+     * Pr
+     */
+    pr: number;
+    /**
+     * Conclusion
+     */
+    conclusion: 'success' | 'failure';
+    /**
+     * Reason
+     */
+    reason: string;
+    /**
+     * Head Sha
+     */
+    head_sha: string;
+    /**
+     * At
+     */
+    at: number;
+};
+
+/**
+ * GithubConnectionIn
+ */
+export type GithubConnectionIn = {
+    /**
+     * Repo
+     */
+    repo: string;
+    /**
+     * Branch
+     */
+    branch?: string;
+    /**
+     * App Id
+     */
+    app_id: number;
 };
 
 /**
@@ -649,6 +779,75 @@ export type JobOut = {
 };
 
 /**
+ * Journey
+ *
+ * UX §5: from zero to an enforced first release. The server decides every status.
+ */
+export type Journey = {
+    /**
+     * Stages
+     */
+    stages: Array<JourneyStage>;
+    /**
+     * Done
+     */
+    done: number;
+    /**
+     * Next
+     */
+    next: number | null;
+};
+
+/**
+ * JourneyAction
+ */
+export type JourneyAction = {
+    /**
+     * Label
+     */
+    label: string;
+    /**
+     * Tab
+     */
+    tab?: 'runs' | 'plan' | 'gate' | null;
+    /**
+     * Goto
+     */
+    goto?: 'inbox' | null;
+    /**
+     * Run
+     */
+    run?: boolean;
+    /**
+     * Command
+     */
+    command?: string | null;
+};
+
+/**
+ * JourneyStage
+ */
+export type JourneyStage = {
+    /**
+     * N
+     */
+    n: number;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Status
+     */
+    status: 'done' | 'partial' | 'todo';
+    /**
+     * Detail
+     */
+    detail: string;
+    action: JourneyAction | null;
+};
+
+/**
  * Outcome
  */
 export type Outcome = {
@@ -758,6 +957,10 @@ export type Preflight = {
      */
     image: string | null;
     /**
+     * Source Ref
+     */
+    source_ref: string | null;
+    /**
      * Per Trial Usd
      */
     per_trial_usd: number;
@@ -820,6 +1023,20 @@ export type Problem = {
      * Trials
      */
     trials: Array<string>;
+};
+
+/**
+ * Proof
+ */
+export type Proof = {
+    /**
+     * Pr
+     */
+    pr: number;
+    /**
+     * At
+     */
+    at: number;
 };
 
 /**
@@ -1859,6 +2076,108 @@ export type CancelApiJobsJobIdCancelPostResponses = {
 };
 
 export type CancelApiJobsJobIdCancelPostResponse = CancelApiJobsJobIdCancelPostResponses[keyof CancelApiJobsJobIdCancelPostResponses];
+
+export type DisconnectApiAgentsNameCiDeleteData = {
+    body?: never;
+    headers?: {
+        /**
+         * X-Evalgo-Token
+         */
+        'x-evalgo-token'?: string;
+    };
+    path: {
+        /**
+         * Name
+         */
+        name: string;
+    };
+    query?: never;
+    url: '/api/agents/{name}/ci';
+};
+
+export type DisconnectApiAgentsNameCiDeleteErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DisconnectApiAgentsNameCiDeleteError = DisconnectApiAgentsNameCiDeleteErrors[keyof DisconnectApiAgentsNameCiDeleteErrors];
+
+export type DisconnectApiAgentsNameCiDeleteResponses = {
+    /**
+     * Successful Response
+     */
+    200: CiView;
+};
+
+export type DisconnectApiAgentsNameCiDeleteResponse = DisconnectApiAgentsNameCiDeleteResponses[keyof DisconnectApiAgentsNameCiDeleteResponses];
+
+export type CiViewApiAgentsNameCiGetData = {
+    body?: never;
+    path: {
+        /**
+         * Name
+         */
+        name: string;
+    };
+    query?: never;
+    url: '/api/agents/{name}/ci';
+};
+
+export type CiViewApiAgentsNameCiGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type CiViewApiAgentsNameCiGetError = CiViewApiAgentsNameCiGetErrors[keyof CiViewApiAgentsNameCiGetErrors];
+
+export type CiViewApiAgentsNameCiGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: CiView;
+};
+
+export type CiViewApiAgentsNameCiGetResponse = CiViewApiAgentsNameCiGetResponses[keyof CiViewApiAgentsNameCiGetResponses];
+
+export type ConnectGithubApiAgentsNameCiGithubPutData = {
+    body: GithubConnectionIn;
+    headers?: {
+        /**
+         * X-Evalgo-Token
+         */
+        'x-evalgo-token'?: string;
+    };
+    path: {
+        /**
+         * Name
+         */
+        name: string;
+    };
+    query?: never;
+    url: '/api/agents/{name}/ci/github';
+};
+
+export type ConnectGithubApiAgentsNameCiGithubPutErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ConnectGithubApiAgentsNameCiGithubPutError = ConnectGithubApiAgentsNameCiGithubPutErrors[keyof ConnectGithubApiAgentsNameCiGithubPutErrors];
+
+export type ConnectGithubApiAgentsNameCiGithubPutResponses = {
+    /**
+     * Successful Response
+     */
+    200: CiView;
+};
+
+export type ConnectGithubApiAgentsNameCiGithubPutResponse = ConnectGithubApiAgentsNameCiGithubPutResponses[keyof ConnectGithubApiAgentsNameCiGithubPutResponses];
 
 export type SummaryReleasesReleaseIdSummaryGetData = {
     body?: never;

@@ -63,6 +63,16 @@ def second_release(env, test_keys, **kw) -> str:
 
 # --- the store ------------------------------------------------------------------
 
+def test_a_result_whose_rules_were_edited_after_signing_shows_incomplete(env, test_keys):
+    """Tracker #39: the signed result pins the rules' content, not just their ID and version."""
+    rid = second_release(env, test_keys, package_sha256="e" * 64)
+    with store.connect() as conn:
+        decision, note = conn.execute("SELECT decision, signature_note FROM releases WHERE release_id = %s",
+                                      (rid,)).fetchone()
+        assert decision == "INCOMPLETE" and "changed after it was signed" in note
+        assert conn.execute("SELECT decision FROM releases WHERE release_id <> %s", (rid,)).fetchone()[0] == "GO"
+
+
 def test_ingest_verifies_signature_and_keeps_the_decision(env):
     assert store.ingest_all() == 1
     with store.connect() as conn:
@@ -112,6 +122,7 @@ def test_rejecting_every_rule_never_produces_an_approved_package(env, monkeypatc
     monkeypatch.setattr(discover, "REPO", env["tmp"])
     draft = json.loads((REPO / "packages" / "itsm" / "package.json").read_text())
     draft["package"].update(id="itsm-discovered", agent="itsm-agent", status="DRAFT")
+    draft["rules"] = [{k: v for k, v in r.items() if k != "review"} for r in draft["rules"]]  # a draft has no reviews yet
     path = env["packages"] / "itsm" / "package.draft.json"
     path.write_text(json.dumps(draft))
     for rule in draft["rules"]:
@@ -195,6 +206,9 @@ def test_agent_detail_has_rules_coverage_and_the_command_to_run(env):
     detail = client().get("/api/agents/itsm-agent").json()
     assert detail["rules"] and detail["command"] == "evalgo run itsm-agent --mode live --trials 10"
     assert detail["coverage"] is None or {"missing", "fixes"} <= set(detail["coverage"])
+    j = detail["journey"]
+    assert [s["name"] for s in j["stages"]][0::6] == ["Connect", "Release decision"] and len(j["stages"]) == 7
+    assert j["stages"][5]["status"] == "todo"   # no CI gate is enforced in the test data
     assert client().get("/api/agents/no-such-agent").status_code == 404
 
 
@@ -285,6 +299,7 @@ def test_draft_package_needs_every_rule_confirmed_before_it_can_gate(env, monkey
     monkeypatch.setattr(discover, "REPO", env["tmp"])
     draft = json.loads((REPO / "packages" / "itsm" / "package.json").read_text())
     draft["package"].update(id="itsm-discovered", agent="itsm-agent", status="DRAFT")
+    draft["rules"] = [{k: v for k, v in r.items() if k != "review"} for r in draft["rules"]]  # a draft has no reviews yet
     path = env["packages"] / "itsm" / "package.draft.json"
     path.write_text(json.dumps(draft))
     store.ingest_all()
@@ -296,6 +311,9 @@ def test_draft_package_needs_every_rule_confirmed_before_it_can_gate(env, monkey
     assert first["open_count"] == len(queue) - 1
     assert json.loads(path.read_text())["package"]["status"] == "DRAFT"   # one rule still open
     c.post(f"/api/inbox/{queue[1]['id']}", json={"decision": "rejected"}, headers=TOKEN)
+    for item in queue[2:]:
+        assert json.loads(path.read_text())["package"]["status"] == "DRAFT"
+        c.post(f"/api/inbox/{item['id']}", json={"decision": "approved"}, headers=TOKEN)
     final = json.loads(path.read_text())
     assert final["package"]["status"] == "APPROVED"
     assert [r["id"] for r in final["rejected_rules"]] == [next(r["id"] for r in draft["rules"]
@@ -379,6 +397,7 @@ def test_search_finds_rules_waiting_in_the_inbox(env, monkeypatch):
     monkeypatch.setattr(discover, "REPO", env["tmp"])
     draft = json.loads((REPO / "packages" / "itsm" / "package.json").read_text())
     draft["package"].update(id="itsm-discovered", agent="itsm-agent", status="DRAFT")
+    draft["rules"] = [{k: v for k, v in r.items() if k != "review"} for r in draft["rules"]]  # a draft has no reviews yet
     (env["packages"] / "itsm" / "package.draft.json").write_text(json.dumps(draft))
     store.ingest_all()
     word = draft["rules"][0]["statement"].split()[-1].strip(".").lower()

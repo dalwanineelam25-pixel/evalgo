@@ -815,6 +815,153 @@
     }
    }
   },
+  "/api/agents/{name}/ci": {
+   "get": {
+    "summary": "Ci View",
+    "operationId": "ci_view_api_agents__name__ci_get",
+    "parameters": [
+     {
+      "name": "name",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Name"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CiView"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "delete": {
+    "summary": "Disconnect",
+    "description": "Stop checking this agent's repository. The App stays on GitHub until the owner removes it.",
+    "operationId": "disconnect_api_agents__name__ci_delete",
+    "parameters": [
+     {
+      "name": "name",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Name"
+      }
+     },
+     {
+      "name": "x-evalgo-token",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "default": "",
+       "title": "X-Evalgo-Token"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CiView"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/agents/{name}/ci/github": {
+   "put": {
+    "summary": "Connect Github",
+    "description": "Save which repository and App this agent's gate uses. Nothing secret is sent or stored.",
+    "operationId": "connect_github_api_agents__name__ci_github_put",
+    "parameters": [
+     {
+      "name": "name",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Name"
+      }
+     },
+     {
+      "name": "x-evalgo-token",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "default": "",
+       "title": "X-Evalgo-Token"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/GithubConnectionIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CiView"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/releases/{release_id}/summary": {
    "get": {
     "summary": "Summary",
@@ -983,6 +1130,9 @@
      "command": {
       "type": "string",
       "title": "Command"
+     },
+     "journey": {
+      "$ref": "#/components/schemas/Journey"
      }
     },
     "type": "object",
@@ -993,7 +1143,8 @@
      "rules",
      "coverage",
      "checks",
-     "command"
+     "command",
+     "journey"
     ],
     "title": "AgentDetail"
    },
@@ -1244,6 +1395,10 @@
       "type": "boolean",
       "title": "Connected"
      },
+     "enforced": {
+      "type": "boolean",
+      "title": "Enforced"
+     },
      "status": {
       "type": "string",
       "title": "Status"
@@ -1255,16 +1410,170 @@
      "note": {
       "type": "string",
       "title": "Note"
+     },
+     "tone": {
+      "type": "string",
+      "enum": [
+       "go",
+       "nogo",
+       "wait"
+      ],
+      "title": "Tone"
      }
     },
     "type": "object",
     "required": [
      "connected",
+     "enforced",
      "status",
      "plain",
-     "note"
+     "note",
+     "tone"
     ],
     "title": "CiGate"
+   },
+   "CiStep": {
+    "properties": {
+     "n": {
+      "type": "integer",
+      "title": "N"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "done",
+       "todo"
+      ],
+      "title": "Status"
+     },
+     "detail": {
+      "type": "string",
+      "title": "Detail"
+     }
+    },
+    "type": "object",
+    "required": [
+     "n",
+     "title",
+     "status",
+     "detail"
+    ],
+    "title": "CiStep"
+   },
+   "CiView": {
+    "properties": {
+     "agent": {
+      "type": "string",
+      "title": "Agent"
+     },
+     "check_name": {
+      "type": "string",
+      "title": "Check Name"
+     },
+     "connection": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Connection"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "gate": {
+      "$ref": "#/components/schemas/CiGate"
+     },
+     "checked_at": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Checked At"
+     },
+     "problems": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Problems"
+     },
+     "proof": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Proof"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "posts": {
+      "items": {
+       "$ref": "#/components/schemas/GatePost"
+      },
+      "type": "array",
+      "title": "Posts"
+     },
+     "steps": {
+      "items": {
+       "$ref": "#/components/schemas/CiStep"
+      },
+      "type": "array",
+      "title": "Steps"
+     },
+     "app_permissions": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "App Permissions"
+     }
+    },
+    "type": "object",
+    "required": [
+     "agent",
+     "check_name",
+     "connection",
+     "gate",
+     "checked_at",
+     "problems",
+     "proof",
+     "posts",
+     "steps",
+     "app_permissions"
+    ],
+    "title": "CiView"
+   },
+   "Connection": {
+    "properties": {
+     "repo": {
+      "type": "string",
+      "title": "Repo"
+     },
+     "branch": {
+      "type": "string",
+      "title": "Branch"
+     },
+     "app_id": {
+      "type": "integer",
+      "title": "App Id"
+     }
+    },
+    "type": "object",
+    "required": [
+     "repo",
+     "branch",
+     "app_id"
+    ],
+    "title": "Connection"
    },
    "Coverage": {
     "properties": {
@@ -1526,6 +1835,72 @@
      "at"
     ],
     "title": "GateCheck"
+   },
+   "GatePost": {
+    "properties": {
+     "pr": {
+      "type": "integer",
+      "title": "Pr"
+     },
+     "conclusion": {
+      "type": "string",
+      "enum": [
+       "success",
+       "failure"
+      ],
+      "title": "Conclusion"
+     },
+     "reason": {
+      "type": "string",
+      "title": "Reason"
+     },
+     "head_sha": {
+      "type": "string",
+      "title": "Head Sha"
+     },
+     "at": {
+      "type": "number",
+      "title": "At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "pr",
+     "conclusion",
+     "reason",
+     "head_sha",
+     "at"
+    ],
+    "title": "GatePost"
+   },
+   "GithubConnectionIn": {
+    "properties": {
+     "repo": {
+      "type": "string",
+      "maxLength": 200,
+      "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$",
+      "title": "Repo"
+     },
+     "branch": {
+      "type": "string",
+      "maxLength": 200,
+      "minLength": 1,
+      "pattern": "^[^\\s~^:?*\\[\\\\]+$",
+      "title": "Branch",
+      "default": "main"
+     },
+     "app_id": {
+      "type": "integer",
+      "exclusiveMinimum": 0.0,
+      "title": "App Id"
+     }
+    },
+    "type": "object",
+    "required": [
+     "repo",
+     "app_id"
+    ],
+    "title": "GithubConnectionIn"
    },
    "HTTPValidationError": {
     "properties": {
@@ -2071,6 +2446,141 @@
     ],
     "title": "JobOut"
    },
+   "Journey": {
+    "properties": {
+     "stages": {
+      "items": {
+       "$ref": "#/components/schemas/JourneyStage"
+      },
+      "type": "array",
+      "title": "Stages"
+     },
+     "done": {
+      "type": "integer",
+      "title": "Done"
+     },
+     "next": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Next"
+     }
+    },
+    "type": "object",
+    "required": [
+     "stages",
+     "done",
+     "next"
+    ],
+    "title": "Journey",
+    "description": "UX \u00a75: from zero to an enforced first release. The server decides every status."
+   },
+   "JourneyAction": {
+    "properties": {
+     "label": {
+      "type": "string",
+      "title": "Label"
+     },
+     "tab": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "runs",
+         "plan",
+         "gate"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tab"
+     },
+     "goto": {
+      "anyOf": [
+       {
+        "type": "string",
+        "const": "inbox"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Goto"
+     },
+     "run": {
+      "type": "boolean",
+      "title": "Run",
+      "default": false
+     },
+     "command": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Command"
+     }
+    },
+    "type": "object",
+    "required": [
+     "label"
+    ],
+    "title": "JourneyAction"
+   },
+   "JourneyStage": {
+    "properties": {
+     "n": {
+      "type": "integer",
+      "title": "N"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "done",
+       "partial",
+       "todo"
+      ],
+      "title": "Status"
+     },
+     "detail": {
+      "type": "string",
+      "title": "Detail"
+     },
+     "action": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/JourneyAction"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "n",
+     "name",
+     "status",
+     "detail",
+     "action"
+    ],
+    "title": "JourneyStage"
+   },
    "Outcome": {
     "properties": {
      "outcome": {
@@ -2229,6 +2739,17 @@
       ],
       "title": "Image"
      },
+     "source_ref": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source Ref"
+     },
      "per_trial_usd": {
       "type": "number",
       "title": "Per Trial Usd"
@@ -2259,6 +2780,7 @@
      "package_id",
      "package_version",
      "image",
+     "source_ref",
      "per_trial_usd",
      "estimate_basis",
      "budget",
@@ -2331,6 +2853,24 @@
      "trials"
     ],
     "title": "Problem"
+   },
+   "Proof": {
+    "properties": {
+     "pr": {
+      "type": "integer",
+      "title": "Pr"
+     },
+     "at": {
+      "type": "number",
+      "title": "At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "pr",
+     "at"
+    ],
+    "title": "Proof"
    },
    "ReleaseDetail": {
     "properties": {

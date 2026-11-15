@@ -20,7 +20,7 @@ from jinja2 import Environment, FileSystemLoader, select_autoescape
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from evalgo import store
-from evalgo.web import api, jobs_api
+from evalgo.web import api, ci_api, jobs_api
 from evalgo.web import views as v
 
 HERE = Path(__file__).parent
@@ -34,6 +34,7 @@ app.add_middleware(TrustedHostMiddleware, allowed_hosts=os.environ.get(
     "EVALGO_ALLOWED_HOSTS", "localhost,127.0.0.1,testserver").split(","))
 app.include_router(api.router)
 app.include_router(jobs_api.router)
+app.include_router(ci_api.router)
 app.mount("/static", StaticFiles(directory=HERE / "static", check_dir=False), name="static")
 
 documents = Environment(loader=FileSystemLoader(HERE / "templates"), autoescape=select_autoescape())

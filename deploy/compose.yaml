@@ -18,6 +18,7 @@ services:
       retries: 30
   app:
     build: {context: .., dockerfile: deploy/Dockerfile}
+    image: evalgo-app:latest
     environment:
       EVALGO_DB: postgresql://evalgo:evalgo-local-only@db:5432/evalgo
       HOME: /tmp
@@ -29,5 +30,22 @@ services:
     ports: ["127.0.0.1:8080:8080"]
     depends_on:
       db: {condition: service_healthy}
+  gate:
+    # EvalGo's own GitHub check (decision 008a). The only container that can read the
+    # EvalGo GitHub App's private key; the web app never holds it. It polls
+    # api.github.com and posts "EvalGo release gate"; nothing reaches it from outside.
+    image: evalgo-app:latest
+    pull_policy: never
+    command: ["python", "-m", "evalgo.cli", "github-gate"]
+    environment:
+      EVALGO_DB: postgresql://evalgo:evalgo-local-only@db:5432/evalgo
+      HOME: /tmp
+    volumes:
+      - ../results:/app/results:ro
+      - ../packages:/app/packages:ro
+      - ./secrets:/run/secrets:ro   # the owner places github-app.pem here (git-ignored)
+    depends_on:
+      db: {condition: service_healthy}
+      app: {condition: service_started}
 volumes:
   evalgo-db: {}

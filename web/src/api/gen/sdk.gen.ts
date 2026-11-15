@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { AgentApiAgentsNameGetData, AgentApiAgentsNameGetErrors, AgentApiAgentsNameGetResponses, AgentReleasesApiAgentsNameReleasesGetData, AgentReleasesApiAgentsNameReleasesGetErrors, AgentReleasesApiAgentsNameReleasesGetResponses, AgentsApiAgentsGetData, AgentsApiAgentsGetErrors, AgentsApiAgentsGetResponses, CancelApiJobsJobIdCancelPostData, CancelApiJobsJobIdCancelPostErrors, CancelApiJobsJobIdCancelPostResponses, DecideApiInboxItemIdPostData, DecideApiInboxItemIdPostErrors, DecideApiInboxItemIdPostResponses, EvidencePackReleasesReleaseIdEvidenceZipGetData, EvidencePackReleasesReleaseIdEvidenceZipGetErrors, EvidencePackReleasesReleaseIdEvidenceZipGetResponses, FeedbackApiReleasesReleaseIdFeedbackPostData, FeedbackApiReleasesReleaseIdFeedbackPostErrors, FeedbackApiReleasesReleaseIdFeedbackPostResponses, GetBudgetApiBudgetGetData, GetBudgetApiBudgetGetResponses, GetJobApiJobsJobIdGetData, GetJobApiJobsJobIdGetErrors, GetJobApiJobsJobIdGetResponses, InboxApiInboxGetData, InboxApiInboxGetResponses, InboxCountApiInboxCountGetData, InboxCountApiInboxCountGetResponses, LibraryApiLibraryGetData, LibraryApiLibraryGetErrors, LibraryApiLibraryGetResponses, ListJobsApiJobsGetData, ListJobsApiJobsGetErrors, ListJobsApiJobsGetResponses, PreflightApiAgentsNamePreflightGetData, PreflightApiAgentsNamePreflightGetErrors, PreflightApiAgentsNamePreflightGetResponses, ReleaseApiReleasesReleaseIdGetData, ReleaseApiReleasesReleaseIdGetErrors, ReleaseApiReleasesReleaseIdGetResponses, SearchApiSearchGetData, SearchApiSearchGetErrors, SearchApiSearchGetResponses, SessionApiSessionGetData, SessionApiSessionGetResponses, StartApiJobsPostData, StartApiJobsPostErrors, StartApiJobsPostResponses, SummaryReleasesReleaseIdSummaryGetData, SummaryReleasesReleaseIdSummaryGetErrors, SummaryReleasesReleaseIdSummaryGetResponses, TrialApiReleasesReleaseIdTrialsTrialIdGetData, TrialApiReleasesReleaseIdTrialsTrialIdGetErrors, TrialApiReleasesReleaseIdTrialsTrialIdGetResponses } from './types.gen';
+import type { AgentApiAgentsNameGetData, AgentApiAgentsNameGetErrors, AgentApiAgentsNameGetResponses, AgentReleasesApiAgentsNameReleasesGetData, AgentReleasesApiAgentsNameReleasesGetErrors, AgentReleasesApiAgentsNameReleasesGetResponses, AgentsApiAgentsGetData, AgentsApiAgentsGetErrors, AgentsApiAgentsGetResponses, CancelApiJobsJobIdCancelPostData, CancelApiJobsJobIdCancelPostErrors, CancelApiJobsJobIdCancelPostResponses, CiViewApiAgentsNameCiGetData, CiViewApiAgentsNameCiGetErrors, CiViewApiAgentsNameCiGetResponses, ConnectGithubApiAgentsNameCiGithubPutData, ConnectGithubApiAgentsNameCiGithubPutErrors, ConnectGithubApiAgentsNameCiGithubPutResponses, DecideApiInboxItemIdPostData, DecideApiInboxItemIdPostErrors, DecideApiInboxItemIdPostResponses, DisconnectApiAgentsNameCiDeleteData, DisconnectApiAgentsNameCiDeleteErrors, DisconnectApiAgentsNameCiDeleteResponses, EvidencePackReleasesReleaseIdEvidenceZipGetData, EvidencePackReleasesReleaseIdEvidenceZipGetErrors, EvidencePackReleasesReleaseIdEvidenceZipGetResponses, FeedbackApiReleasesReleaseIdFeedbackPostData, FeedbackApiReleasesReleaseIdFeedbackPostErrors, FeedbackApiReleasesReleaseIdFeedbackPostResponses, GetBudgetApiBudgetGetData, GetBudgetApiBudgetGetResponses, GetJobApiJobsJobIdGetData, GetJobApiJobsJobIdGetErrors, GetJobApiJobsJobIdGetResponses, InboxApiInboxGetData, InboxApiInboxGetResponses, InboxCountApiInboxCountGetData, InboxCountApiInboxCountGetResponses, LibraryApiLibraryGetData, LibraryApiLibraryGetErrors, LibraryApiLibraryGetResponses, ListJobsApiJobsGetData, ListJobsApiJobsGetErrors, ListJobsApiJobsGetResponses, PreflightApiAgentsNamePreflightGetData, PreflightApiAgentsNamePreflightGetErrors, PreflightApiAgentsNamePreflightGetResponses, ReleaseApiReleasesReleaseIdGetData, ReleaseApiReleasesReleaseIdGetErrors, ReleaseApiReleasesReleaseIdGetResponses, SearchApiSearchGetData, SearchApiSearchGetErrors, SearchApiSearchGetResponses, SessionApiSessionGetData, SessionApiSessionGetResponses, StartApiJobsPostData, StartApiJobsPostErrors, StartApiJobsPostResponses, SummaryReleasesReleaseIdSummaryGetData, SummaryReleasesReleaseIdSummaryGetErrors, SummaryReleasesReleaseIdSummaryGetResponses, TrialApiReleasesReleaseIdTrialsTrialIdGetData, TrialApiReleasesReleaseIdTrialsTrialIdGetErrors, TrialApiReleasesReleaseIdTrialsTrialIdGetResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -146,6 +146,32 @@ export const getJobApiJobsJobIdGet = <ThrowOnError extends boolean = false>(opti
  * Stops a queued job at once, a running one after its current trial. Nothing is signed.
  */
 export const cancelApiJobsJobIdCancelPost = <ThrowOnError extends boolean = false>(options: Options<CancelApiJobsJobIdCancelPostData, ThrowOnError>): RequestResult<CancelApiJobsJobIdCancelPostResponses, CancelApiJobsJobIdCancelPostErrors, ThrowOnError> => (options.client ?? client).post<CancelApiJobsJobIdCancelPostResponses, CancelApiJobsJobIdCancelPostErrors, ThrowOnError>({ url: '/api/jobs/{job_id}/cancel', ...options });
+
+/**
+ * Disconnect
+ *
+ * Stop checking this agent's repository. The App stays on GitHub until the owner removes it.
+ */
+export const disconnectApiAgentsNameCiDelete = <ThrowOnError extends boolean = false>(options: Options<DisconnectApiAgentsNameCiDeleteData, ThrowOnError>): RequestResult<DisconnectApiAgentsNameCiDeleteResponses, DisconnectApiAgentsNameCiDeleteErrors, ThrowOnError> => (options.client ?? client).delete<DisconnectApiAgentsNameCiDeleteResponses, DisconnectApiAgentsNameCiDeleteErrors, ThrowOnError>({ url: '/api/agents/{name}/ci', ...options });
+
+/**
+ * Ci View
+ */
+export const ciViewApiAgentsNameCiGet = <ThrowOnError extends boolean = false>(options: Options<CiViewApiAgentsNameCiGetData, ThrowOnError>): RequestResult<CiViewApiAgentsNameCiGetResponses, CiViewApiAgentsNameCiGetErrors, ThrowOnError> => (options.client ?? client).get<CiViewApiAgentsNameCiGetResponses, CiViewApiAgentsNameCiGetErrors, ThrowOnError>({ url: '/api/agents/{name}/ci', ...options });
+
+/**
+ * Connect Github
+ *
+ * Save which repository and App this agent's gate uses. Nothing secret is sent or stored.
+ */
+export const connectGithubApiAgentsNameCiGithubPut = <ThrowOnError extends boolean = false>(options: Options<ConnectGithubApiAgentsNameCiGithubPutData, ThrowOnError>): RequestResult<ConnectGithubApiAgentsNameCiGithubPutResponses, ConnectGithubApiAgentsNameCiGithubPutErrors, ThrowOnError> => (options.client ?? client).put<ConnectGithubApiAgentsNameCiGithubPutResponses, ConnectGithubApiAgentsNameCiGithubPutErrors, ThrowOnError>({
+    url: '/api/agents/{name}/ci/github',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
 
 /**
  * Summary

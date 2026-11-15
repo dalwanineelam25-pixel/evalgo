@@ -99,26 +99,43 @@ def grouped(lines: list[str]) -> list[tuple[str, int]]:
 
 
 def ci_gate(conn, agent: str) -> dict:
-    """The agent's CI gate status, in the UX spec's words (§8.3). Only a check that
-    ran inside CI counts; one run on a laptop or with ci/run-local.sh never does.
-    EvalGo can't yet verify that a pipeline blocks a release without a GO, so no
-    agent is shown as "Enforced" (AGENTS.md rule 13)."""
+    """The agent's CI gate status, in the UX spec's words (§8.3). With a GitHub connection
+    (decision 008a) it's what the gate service last found on GitHub; "Enforced at merge"
+    only with the App-pinned rule and a blocked proof. Otherwise only a check that ran
+    inside CI counts as connected, and nothing is ever shown as enforced (rule 13)."""
+    gs = conn.execute("SELECT status, detail, checked_at FROM gate_status WHERE agent = %s", (agent,)).fetchone()
+    link = conn.execute("SELECT repo FROM ci_connections WHERE agent = %s", (agent,)).fetchone()
+    if link and gs:
+        status, d, at = gs
+        problems = d.get("problems") or []
+        if status == "Enforced at merge":
+            note = f"verified {ago(at)} on GitHub; proof: pull request #{d['proof']['pr']}; deploy not checked"
+        elif status == "Can't check":
+            note = f"last known: {d.get('last_known') or 'nothing yet'}"
+        else:
+            note = "; ".join(problems[:2])
+        tone = {"Enforced at merge": "go", "Broken": "nogo"}.get(status, "wait")
+        return {"connected": True, "enforced": status == "Enforced at merge", "status": status, "plain": d["plain"],
+                "note": note, "tone": tone}
+    if link:
+        return {"connected": True, "enforced": False, "status": "Connected, not enforced",
+                "plain": "Waiting for EvalGo's first look at GitHub.", "note": link[0], "tone": "wait"}
     ci = conn.execute("SELECT checked_at FROM checks WHERE agent = %s AND ci_run IS NOT NULL "
                       "ORDER BY checked_at DESC LIMIT 1", (agent,)).fetchone()
     local = conn.execute("SELECT checked_at FROM checks WHERE agent = %s AND ci_run IS NULL "
                          "ORDER BY checked_at DESC LIMIT 1", (agent,)).fetchone()
     if ci and time.time() - ci[0] < CONNECTED_WITHIN_S:
-        return {"connected": True, "status": "Connected, not enforced",
+        return {"connected": True, "enforced": False, "status": "Connected, not enforced",
                 "plain": "A release may still ship without a GO: blocking isn't verified yet.",
-                "note": f"last CI check {ago(ci[0])}"}
+                "note": f"last CI check {ago(ci[0])}", "tone": "wait"}
     if ci:
         note = f"last CI check {ago(ci[0])}, more than 14 days ago"
     elif local:
         note = f"checked locally only ({ago(local[0])}); no CI pipeline runs the gate yet"
     else:
         note = "no gate check on record"
-    return {"connected": False, "status": "Not connected",
-            "plain": "Not enforced: a release can still ship without a GO.", "note": note}
+    return {"connected": False, "enforced": False, "status": "Not connected",
+            "plain": "Not enforced: a release can still ship without a GO.", "note": note, "tone": "wait"}
 
 
 def package(conn, release: dict) -> dict:
@@ -233,3 +250,92 @@ def next_steps(agent: str, decision: str | None, diag: dict, practice: bool, mut
     if decision in ("INCOMPLETE", "NO_GO") and not practice and not any("command" in st for st in steps):
         steps.append({"text": "Then re-run the evaluation with the real model:", "command": run})
     return steps
+
+
+# --- the first-use journey (UX §5) ----------------------------------------------------
+
+JOURNEY = ("Connect", "Understand", "Observe", "Plan", "Run safely", "Wire CI", "Release decision")
+
+
+def journey(agent: str, *, verify: dict | None, conformance: str | None, drafted: dict | None, open_drafts: int,
+            package: dict | None, current_ref: str, baseline_ref: str, latest_live: dict | None,
+            decision: dict | None, next_step: str, ci: dict, running: dict | None = None) -> dict:
+    """Where the agent is on UX §5's path from zero to an enforced first release, with the
+    one thing to do next. Every status comes from evidence EvalGo holds; nothing is
+    marked done on a claim. "partial" means the stage's exit condition is met with a
+    stated limit (e.g. limited coverage), so it doesn't block the next stage."""
+    def stage(status, detail, **action):
+        return {"status": status, "detail": detail, "action": action or None}
+
+    req = (verify or {}).get("requirements", {})
+    met = [k for k, x in req.items() if x["status"].startswith("met")]
+    missing = [SPEC_ITEMS.get(k, k) for k, x in req.items() if x["status"] == "not met"]
+    stages = []
+
+    if not verify:
+        stages.append(stage("todo", "Not checked yet: EvalGo hasn't run the agent in its sandbox.",
+                            label="Check the connection", command=f"evalgo verify {agent}"))
+    elif all(k in met for k in ("S3", "S4")):
+        stages.append(stage("done", "Runs in EvalGo's sandbox, and its model calls go through EvalGo."))
+    else:
+        stages.append(stage("todo", "EvalGo can't run or drive the agent in its sandbox yet.", label="See the fix list", tab="plan"))
+
+    if drafted is None:
+        stages.append(stage("todo", "EvalGo hasn't drafted rules from the agent's code and documents yet.",
+                            label="Draft the rules", command=f"evalgo discover {agent}"))
+    elif drafted["package"]["status"] == "DRAFT":
+        stages.append(stage("todo", f"{open_drafts} drafted rule(s) wait for a decision.", label="Open the Inbox", goto="inbox"))
+    else:
+        kept, dropped = len(drafted.get("rules", [])), len(drafted.get("rejected_rules", []))
+        stages.append(stage("done", f"Every drafted rule has a decision: {kept} kept, {dropped} rejected."))
+
+    if not verify:
+        stages.append(stage("todo", "Not checked yet.", label="Check what EvalGo can see", command=f"evalgo verify {agent}"))
+    elif conformance == "full":
+        stages.append(stage("done", "Full coverage: all 8 integration items are met."))
+    else:
+        stages.append(stage("partial", f"Limited coverage: {len(met)} of {len(req)} integration items met. Missing: "
+                            + "; ".join(missing) + ".", label="See the fix list", tab="plan"))
+
+    meta = (package or {}).get("package", {})
+    rules = (package or {}).get("rules", [])
+    critical = sum(1 for r in rules if r.get("severity") == "critical")
+    if meta.get("status") == "APPROVED" and critical:
+        stages.append(stage("done", f"Rules v{meta['version']}: {critical} must pass, {len(rules) - critical} reported."))
+    else:
+        stages.append(stage("todo", "No approved rules with a must-pass rule yet.", label="See the plan", tab="plan"))
+
+    run_ref = (latest_live or {}).get("source_ref") or baseline_ref
+    run_pkg = ((latest_live or {}).get("package") or {}).get("version")
+    current_run = bool(latest_live) and run_ref == current_ref and run_pkg == meta.get("version")
+    if running:
+        progress = f" (conversation {running['done']} of {running['total']})" if running.get("total") else ""
+        kind = "A real-model run" if running.get("mode") == "live" else "A practice run"
+        stages.append(stage("todo", f"{kind} is in progress{progress}. Its result will show here when it's signed.",
+                            label="Watch it", tab="runs"))
+    elif not latest_live:
+        stages.append(stage("todo", "No real-model run yet.", label="Run evaluation", run=True))
+    elif not current_run:
+        stages.append(stage("todo", f"The last real-model run was of {run_ref} with rules v{run_pkg}; "
+                            f"this version ({current_ref}, rules v{meta.get('version')}) hasn't run yet.",
+                            label="Run evaluation", run=True))
+    else:
+        stages.append(stage("done", f"Real-model run {ago(latest_live.get('created_at'))}: {decision['label']}."))
+
+    enforced = bool(ci.get("enforced"))
+    stages.append(stage("done", f"{ci['status']}: {ci['note']}") if enforced else
+                  stage("todo", f"{ci['status']}. {ci['plain']}", label="Connect CI", tab="gate"))
+
+    if not current_run:
+        stages.append(stage("todo", "Waits for a real-model run of this version."))
+    elif decision["code"] == "GO" and enforced:
+        stages.append(stage("done", "GO, and CI blocks any release without it."))
+    elif decision["code"] == "GO":
+        # Stage 7's exit is "only a valid GO permits release": not true until CI enforces it.
+        stages.append(stage("todo", "GO. But nothing stops a release without it until CI enforces the gate."))
+    else:
+        stages.append(stage("todo", f"{decision['label']}: {next_step}", label="Open the latest release", tab="runs"))
+
+    out = [{"n": i + 1, "name": name, **s} for i, (name, s) in enumerate(zip(JOURNEY, stages, strict=True))]
+    todo = [s["n"] for s in out if s["status"] == "todo"]
+    return {"stages": out, "done": sum(s["status"] != "todo" for s in out), "next": todo[0] if todo else None}

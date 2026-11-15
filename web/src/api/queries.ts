@@ -3,7 +3,7 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { client } from "./gen/client.gen";
 import * as sdk from "./gen/sdk.gen";
-import type { FeedbackIn, InboxDecision, JobIn } from "./gen/types.gen";
+import type { FeedbackIn, GithubConnectionIn, InboxDecision, JobIn } from "./gen/types.gen";
 
 client.setConfig({ baseUrl: "" });
 
@@ -147,4 +147,31 @@ export function useCancelJob() {
       (await sdk.cancelApiJobsJobIdCancelPost({ path: { job_id: id }, headers: { "X-EvalGo-Token": token }, throwOnError: true })).data,
     onSuccess: () => qc.invalidateQueries({ queryKey: ["jobs"] }),
   });
+}
+
+// --- connecting CI on GitHub (decisions 008, 008a) --------------------------------------
+
+export const ciQuery = (name: string) => queryOptions({
+  queryKey: ["ci", name],
+  queryFn: async () => (await sdk.ciViewApiAgentsNameCiGet({ path: { name }, throwOnError: true })).data,
+  refetchInterval: LIVE,
+});
+
+function useCiMutation<T>(fn: (token: string, body: T) => Promise<unknown>) {
+  const qc = useQueryClient();
+  const token = useToken();
+  return useMutation({
+    mutationFn: (body: T) => fn(token, body),
+    onSuccess: () => ["ci", "agent", "agents"].forEach((k) => qc.invalidateQueries({ queryKey: [k] })),
+  });
+}
+
+export function useConnectGithub(name: string) {
+  return useCiMutation<GithubConnectionIn>(async (token, body) =>
+    (await sdk.connectGithubApiAgentsNameCiGithubPut({ path: { name }, body, headers: { "X-EvalGo-Token": token }, throwOnError: true })).data);
+}
+
+export function useDisconnectCi(name: string) {
+  return useCiMutation<void>(async (token) =>
+    (await sdk.disconnectApiAgentsNameCiDelete({ path: { name }, headers: { "X-EvalGo-Token": token }, throwOnError: true })).data);
 }

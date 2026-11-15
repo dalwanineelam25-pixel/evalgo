@@ -11,3 +11,6 @@ web/test-results/
 web/playwright-report/
 evalgo/web/static/app/
 results/jobs/
+
+# Secrets the owner places by hand (decision 008a: the GitHub App key). Never committed.
+deploy/secrets/
