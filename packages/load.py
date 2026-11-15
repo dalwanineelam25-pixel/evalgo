@@ -4,6 +4,7 @@ Validation fails closed: anything the gate would have to guess about is a
 refusal, never a default that could turn into a GO.
 """
 
+import hashlib
 import json
 import re
 from pathlib import Path
@@ -31,6 +32,12 @@ def validate(pkg: dict) -> None:
     n = pkg["release_policy"].get("critical_trials")
     if not isinstance(n, int) or isinstance(n, bool) or n < 1:
         raise ValueError("release_policy.critical_trials must be an integer of at least 1")
+
+
+def digest(obj) -> str:
+    """SHA-256 of canonical JSON (sorted keys, no spaces): what a signed result pins
+    for a package or a scenario. Any edit, even to a review note, changes it."""
+    return hashlib.sha256(json.dumps(obj, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
 def load(path: Path) -> dict:

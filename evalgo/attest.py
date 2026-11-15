@@ -23,17 +23,25 @@ VALID_DAYS = 14
 
 
 def statement(subject_name: str, subject_digest: str, result: dict, package: dict,
-              harness_commit: str, evidence_index: dict, mode: str = "unknown") -> dict:
+              harness_commit: str, evidence_index: dict, mode: str = "unknown",
+              source_tree: str | None = None, inputs: dict | None = None) -> dict:
+    """source_tree: the git tree of the agent's code that was built (decision 008a), so a
+    GO can be checked against the code being merged. inputs: digests of the rules,
+    scenarios and model the decision was made with, so a GO can't outlive a change to them."""
     now = int(time.time())
+    subjects = [{"name": subject_name, "digest": {"sha256": subject_digest.removeprefix("sha256:")}}]
+    if source_tree:
+        subjects.append({"name": "agent-source", "digest": {"gitTree": source_tree}})
     return {
         "_type": "https://in-toto.io/Statement/v1",
-        "subject": [{"name": subject_name, "digest": {"sha256": subject_digest.removeprefix("sha256:")}}],
+        "subject": subjects,
         "predicateType": PREDICATE_TYPE,
         "predicate": {
             "decision": result["decision"],
             "mode": mode,  # "live" (real model) or "sim" (scripted model decisions)
             "experimental": True,
             "package": {"id": package["package"]["id"], "version": package["package"]["version"]},
+            "inputs": inputs or {},
             "harness_commit": harness_commit,
             "issued_at": now, "expires_at": now + VALID_DAYS * 86400,
             "critical_bounds": result["critical_bounds"],
@@ -75,10 +83,16 @@ def verify_signature(statement_path: Path, bundle: Path, pub: Path) -> tuple[boo
     return r.returncode == 0, (r.stderr or r.stdout).strip()[-300:]
 
 
-def check(statement_path: Path, bundle: Path, pub: Path, candidate_digest: str,
-          now: float | None = None) -> tuple[bool, str]:
+def check(statement_path: Path, bundle: Path, pub: Path, candidate_digest: str | None = None,
+          now: float | None = None, candidate_tree: str | None = None,
+          package_sha256: str | None = None) -> tuple[bool, str]:
     """The CI gate. True only for a validly signed, unexpired GO for exactly
-    this candidate. Every other case is a refusal with a reason (fail closed)."""
+    this candidate: the image digest, the code's git tree, or both, whichever the
+    caller gives. With package_sha256, the GO must also have been decided with
+    exactly those rules (decision 008a). Every other case is a refusal with a
+    reason (fail closed)."""
+    if not candidate_digest and not candidate_tree:
+        return False, "no candidate to check against (give the image digest or the code's git tree)"
     statement_path, bundle, pub = (Path(x).resolve() for x in (statement_path, bundle, pub))
     # Read the bytes once, verify exactly those bytes, then parse them, so the
     # file can't change between the signature check and the decision.
@@ -98,12 +112,27 @@ def check(statement_path: Path, bundle: Path, pub: Path, candidate_digest: str,
         st = json.loads(data)
     except ValueError as e:
         return False, f"unreadable gate result: {e}"
-    if st.get("_type") != "https://in-toto.io/Statement/v1" or st.get("predicateType") != PREDICATE_TYPE:
+    if not isinstance(st, dict) or st.get("_type") != "https://in-toto.io/Statement/v1" \
+            or st.get("predicateType") != PREDICATE_TYPE:
         return False, "not an EvalGo gate result"
+    try:
+        return _judge(st, candidate_digest, candidate_tree, package_sha256, now)
+    except (KeyError, TypeError, AttributeError) as e:
+        return False, f"malformed gate result ({type(e).__name__}: {e})"
+
+
+def _judge(st: dict, candidate_digest, candidate_tree, package_sha256, now) -> tuple[bool, str]:
     pred = st["predicate"]
-    digests = [s["digest"].get("sha256") for s in st.get("subject", [])]
-    if candidate_digest.removeprefix("sha256:") not in digests:
+    digests = [s["digest"].get("sha256") for s in st.get("subject", []) if s["digest"].get("sha256")]
+    if candidate_digest and candidate_digest.removeprefix("sha256:") not in digests:
         return False, f"result is for {digests}, not this candidate"
+    trees = [s["digest"]["gitTree"] for s in st.get("subject", []) if s["digest"].get("gitTree")]
+    if candidate_tree and not trees:
+        return False, "this result doesn't name the code it approved, so it can't approve this code"
+    if candidate_tree and candidate_tree not in trees:
+        return False, "no GO for this exact code: the result is for another version of it"
+    if package_sha256 and (pred.get("inputs") or {}).get("package_sha256") != package_sha256:
+        return False, "the GO was decided with other rules than the ones approved now; re-run the evaluation"
     if (now or time.time()) > pred["expires_at"]:
         return False, "gate result expired"
     if pred["decision"] != "GO":

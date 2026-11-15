@@ -32,9 +32,15 @@ def keys(tmp_path_factory):
     return d / "cosign.key", d / "cosign.pub", other / "cosign.pub"
 
 
-def signed(tmp_path: Path, key: Path, decision="GO", digest=DIGEST, mode="live", **pred_overrides) -> tuple[Path, Path]:
+TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
+RULES = "c" * 64
+
+
+def signed(tmp_path: Path, key: Path, decision="GO", digest=DIGEST, mode="live", tree=TREE,
+           inputs=None, **pred_overrides) -> tuple[Path, Path]:
     result = {"decision": decision, "critical_bounds": {}, "integrity_issues": [], "outcomes": []}
-    st = attest.statement("evalgo-spike/test-agent:baseline", digest, result, PKG, "abc123", {}, mode=mode)
+    st = attest.statement("evalgo-spike/test-agent:baseline", digest, result, PKG, "abc123", {}, mode=mode,
+                          source_tree=tree, inputs={"package_sha256": RULES} if inputs is None else inputs)
     st["predicate"].update(pred_overrides)
     path = tmp_path / "statement.json"
     path.write_text(json.dumps(st))
@@ -117,3 +123,53 @@ def test_garbage_file_blocks(tmp_path, keys):
     path.write_text("not json")
     ok, why = attest.check(path, tmp_path / "statement.bundle", pub, DIGEST)
     assert not ok
+
+
+# --- decision 008a: the exact code, and the exact rules --------------------------------------
+
+def test_a_go_for_this_exact_code_and_rules_passes(tmp_path, keys):
+    key, pub, _ = keys
+    st, bundle = signed(tmp_path, key)
+    ok, why = attest.check(st, bundle, pub, candidate_tree=TREE, package_sha256=RULES)
+    assert ok, why
+
+
+def test_other_code_blocks(tmp_path, keys):
+    key, pub, _ = keys
+    st, bundle = signed(tmp_path, key)
+    ok, why = attest.check(st, bundle, pub, candidate_tree="f" * 40)
+    assert not ok and "another version" in why
+
+
+def test_a_result_that_doesnt_name_its_code_cant_approve_code(tmp_path, keys):
+    key, pub, _ = keys
+    st, bundle = signed(tmp_path, key, tree=None)
+    ok, why = attest.check(st, bundle, pub, candidate_tree=TREE)
+    assert not ok and "doesn't name the code" in why
+    assert attest.check(st, bundle, pub, DIGEST)[0]   # the image check still works for it
+
+
+def test_a_go_decided_with_other_rules_blocks(tmp_path, keys):
+    key, pub, _ = keys
+    st, bundle = signed(tmp_path, key)
+    ok, why = attest.check(st, bundle, pub, candidate_tree=TREE, package_sha256="d" * 64)
+    assert not ok and "other rules" in why
+    st, bundle = signed(tmp_path, key, inputs={})   # an older result with no rules digest
+    assert not attest.check(st, bundle, pub, candidate_tree=TREE, package_sha256=RULES)[0]
+
+
+def test_no_candidate_at_all_blocks(tmp_path, keys):
+    key, pub, _ = keys
+    st, bundle = signed(tmp_path, key)
+    ok, why = attest.check(st, bundle, pub)
+    assert not ok and "no candidate" in why
+
+
+def test_a_malformed_signed_result_is_refused_not_a_crash(tmp_path, keys):
+    key, pub, _ = keys
+    path = tmp_path / "statement.json"
+    path.write_text(json.dumps({"_type": "https://in-toto.io/Statement/v1", "predicateType": attest.PREDICATE_TYPE,
+                                "subject": [{"name": "x"}], "predicate": {"decision": "GO"}}))
+    bundle = attest.sign(path, key)
+    ok, why = attest.check(path, bundle, pub, DIGEST)
+    assert not ok and "malformed" in why

@@ -16,6 +16,7 @@ import psycopg
 from psycopg.types.json import Jsonb
 
 from evalgo import attest
+from packages.load import digest as package_digest
 
 REPO = Path(__file__).resolve().parent.parent
 RELEASES = REPO / "results" / "releases"
@@ -50,6 +51,18 @@ CREATE TABLE IF NOT EXISTS feedback (
   id SERIAL PRIMARY KEY, release_id TEXT NOT NULL, scenario TEXT NOT NULL, rule TEXT NOT NULL,
   kind TEXT NOT NULL CHECK (kind IN ('false_positive', 'regression_case')), note TEXT NOT NULL,
   given_by TEXT NOT NULL, given_at DOUBLE PRECISION NOT NULL);
+CREATE TABLE IF NOT EXISTS ci_connections (
+  agent TEXT PRIMARY KEY, provider TEXT NOT NULL, repo TEXT NOT NULL, branch TEXT NOT NULL,
+  app_id BIGINT NOT NULL, created_at DOUBLE PRECISION NOT NULL);
+CREATE TABLE IF NOT EXISTS gate_posts (
+  id SERIAL PRIMARY KEY, agent TEXT NOT NULL, repo TEXT NOT NULL, pr INTEGER NOT NULL, head_sha TEXT NOT NULL,
+  tree TEXT NOT NULL, conclusion TEXT NOT NULL, reason TEXT NOT NULL, release_id TEXT, check_run_id BIGINT,
+  posted_at DOUBLE PRECISION NOT NULL);
+CREATE TABLE IF NOT EXISTS gate_proofs (
+  agent TEXT NOT NULL, pr INTEGER NOT NULL, head_sha TEXT NOT NULL, observed_at DOUBLE PRECISION NOT NULL,
+  PRIMARY KEY (agent, pr, head_sha));
+CREATE TABLE IF NOT EXISTS gate_status (
+  agent TEXT PRIMARY KEY, status TEXT NOT NULL, detail JSONB NOT NULL, checked_at DOUBLE PRECISION NOT NULL);
 CREATE TABLE IF NOT EXISTS inbox (
   id SERIAL PRIMARY KEY, kind TEXT NOT NULL, agent TEXT NOT NULL, ref TEXT NOT NULL, title TEXT NOT NULL,
   body JSONB NOT NULL, status TEXT NOT NULL DEFAULT 'open', decided_by TEXT, decided_at DOUBLE PRECISION,
@@ -99,8 +112,14 @@ def ingest_release(conn, rdir: Path) -> bool:
     if st:
         pred = st["predicate"]
         signed_outcomes = sorted((o["scenario"], o["rule"], o["outcome"]) for o in pred["outcomes"])
+        signed_pkg = (pred.get("inputs") or {}).get("package_sha256")
+        row = conn.execute("SELECT body FROM packages WHERE id = %s AND version = %s",
+                           (pred["package"]["id"], pred["package"]["version"])).fetchone()
         if signed_outcomes != sorted((o["scenario"], o["rule"], o["outcome"]) for o in gate["outcomes"]):
             decision, note = "INCOMPLETE", "unsigned details don't match the signed result"
+        elif signed_pkg and row and package_digest(row[0]) != signed_pkg:
+            # Tracker #39: the rules file with this ID and version was edited after signing.
+            decision, note = "INCOMPLETE", "the rules this result names were changed after it was signed"
         else:
             decision = pred["decision"]
         digest = "sha256:" + st["subject"][0]["digest"]["sha256"]
@@ -182,8 +201,8 @@ def ingest_all(rebuild: bool = False) -> int:
         if rebuild:
             conn.execute("DELETE FROM trials")
             conn.execute("DELETE FROM releases")
+        ingest_packages(conn)  # first: a release's signed package digest is compared with it
         new = sum(ingest_release(conn, d) for d in sorted(RELEASES.glob("*/*")) if (d / "release.json").exists())
         ingest_verifications(conn)
-        ingest_packages(conn)
         raise_review_items(conn)
         return new

@@ -45,7 +45,9 @@ def main(argv=None) -> int:
 
     c = sub.add_parser("check")
     c.add_argument("release_dir", type=Path)
-    c.add_argument("--candidate", required=True)
+    c.add_argument("--candidate", help="the image digest being released (sha256:...)")
+    c.add_argument("--candidate-tree", help="the git tree of the code being merged (decision 008a)")
+    c.add_argument("--package-digest", help="require the GO to have been decided with exactly these rules (sha256)")
     c.add_argument("--pubkey", type=Path, default=REPO / "keys" / "evalgo.pub")
     c.add_argument("--record", metavar="WHERE", help="also record this check in the store (e.g. 'local gate run'); "
                    "it counts as a CI check only when it runs inside GitHub Actions")
@@ -63,6 +65,9 @@ def main(argv=None) -> int:
     w = sub.add_parser("worker", help="run the app's evaluation requests, one at a time (in the VM; decision 007)")
     w.add_argument("--once", action="store_true", help="run what's queued now, then exit")
 
+    g = sub.add_parser("github-gate", help="post EvalGo's own merge check on GitHub (decision 008a; the gate service)")
+    g.add_argument("--once", action="store_true", help="one pass over every connection, then exit")
+
     i = sub.add_parser("ingest")
     i.add_argument("--rebuild", action="store_true", help="re-derive every release from its signed files")
 
@@ -79,15 +84,21 @@ def main(argv=None) -> int:
     if args.cmd == "check":
         from evalgo.attest import check
         ok, why = check(args.release_dir / "statement.json", args.release_dir / "statement.bundle",
-                        args.pubkey, args.candidate)
+                        args.pubkey, args.candidate, candidate_tree=args.candidate_tree,
+                        package_sha256=args.package_digest)
         print(("PASS " if ok else "BLOCKED ") + why)
         if args.record:
             import json
             from evalgo import store
             rel = json.loads((args.release_dir / "release.json").read_text())
             with store.connect() as conn:
-                store.record_check(conn, rel["agent"], args.candidate, ok, why, args.record, ci_run())
+                store.record_check(conn, rel["agent"], args.candidate or f"tree:{args.candidate_tree}", ok, why,
+                                   args.record, ci_run())
         return 0 if ok else 1
+    if args.cmd == "github-gate":
+        from evalgo.github_gate import serve as gate_serve
+        gate_serve(once=args.once)
+        return 0
     if args.cmd == "worker":
         from evalgo.worker import serve
         serve(once=args.once)

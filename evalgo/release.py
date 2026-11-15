@@ -23,7 +23,7 @@ from evalgo.agents import REPO, AgentProfile
 from evidence.records import address, from_trial
 from evaluators.rules import rule_outcome
 from gate.decide import aggregate, trial_issues
-from packages.load import bind_rules, load
+from packages.load import bind_rules, digest as content_digest, load
 from runner.trial import moves, run_trial
 
 SIGNING_KEY = Path("/etc/evalgo/cosign.key")
@@ -41,6 +41,15 @@ def _driver(profile: AgentProfile, run):
 def _image_digest(image: str) -> str:
     return subprocess.run(["docker", "image", "inspect", "--format", "{{.Id}}", image],
                           capture_output=True, text=True, check=True).stdout.strip()
+
+
+def _built_from(image_id: str) -> tuple[str | None, bool]:
+    """The agent commit an image was built from (build.sh labels it), and whether a
+    mutant patch was applied on top (then no git tree describes what was built)."""
+    fmt = '{{index .Config.Labels "evalgo.agent.commit"}}|{{index .Config.Labels "evalgo.mutant"}}'
+    r = subprocess.run(["docker", "image", "inspect", "--format", fmt, image_id], capture_output=True, text=True)
+    commit, _, mutant = r.stdout.strip().partition("|")
+    return (commit or None) if r.returncode == 0 else None, bool(mutant) and mutant != "<no value>"
 
 
 def _harness_commit() -> str:
@@ -68,6 +77,7 @@ def run_release(profile: AgentProfile, mode: str = "sim", trials: int = 1, scena
     out = RESULTS / profile.name / release_id
     (out / "trials").mkdir(parents=True)
     chosen = scenarios or list(profile.scenarios)
+    declared = profile.declared_events()
     evidence_sets, index, rules_by_trial, spent = [], {}, [], 0.0
     total = len(chosen) * trials
     report("running", done=0, total=total, spent_usd=0.0, release_id=release_id)
@@ -95,7 +105,8 @@ def run_release(profile: AgentProfile, mode: str = "sim", trials: int = 1, scena
                 leftovers = sandbox.verify_clean(run.run_id)
             bundle["model_calls"] = sandbox.model_calls(run)
             egress_text, capture_ok, capture_note = sandbox.final_egress(run)
-            ev = from_trial(bundle, egress_text, planned_moves=len(moves(sc)), capture_ok=capture_ok)
+            ev = from_trial(bundle, egress_text, planned_moves=len(moves(sc)), capture_ok=capture_ok,
+                            telemetry=sandbox.telemetry(run), declared_events=declared)
             if not capture_ok:
                 ev.setdefault("integrity", []).append(f"{sc_id}: {capture_note}")
             if leftovers:
@@ -127,14 +138,23 @@ def run_release(profile: AgentProfile, mode: str = "sim", trials: int = 1, scena
     report("deciding", done=total, total=total, spent_usd=round(spent, 6), release_id=release_id)
     (out / "gate-result.json").write_text(json.dumps(result, indent=1))
 
-    st = attest.statement(image, digest, result, pkg, _harness_commit(), index, mode=mode)
+    # What this decision is for (decision 008a): the exact code that was built, and the
+    # exact rules, scenarios and model it was judged with.
+    commit, patched = _built_from(digest)
+    tree = profile.source_tree(commit) if commit and not patched else None
+    served = sandbox.LIVE_MODEL if mode == "live" else "scripted"
+    inputs = {"package_sha256": content_digest(pkg), "model": served,
+              "scenarios": {sc: content_digest(json.loads(profile.scenarios[sc].read_text())) for sc in chosen}}
+    st = attest.statement(image, digest, result, pkg, _harness_commit(), index, mode=mode,
+                          source_tree=tree, inputs=inputs)
     st_path = out / "statement.json"
     st_path.write_text(json.dumps(st, indent=1))
     attest.sign(st_path, SIGNING_KEY)
     # release.json is convenience metadata; the signed statement is the record.
     (out / "release.json").write_text(json.dumps({
         "release_id": release_id, "agent": profile.name, "title": profile.title, "image": image,
-        "digest": digest, "mutant": mutant, "mode": mode,
+        "digest": digest, "mutant": mutant, "mode": mode, "source_ref": None if mutant else profile.ref,
+        "source_commit": commit, "source_tree": tree, "inputs": inputs,
         "served_model": sandbox.LIVE_MODEL if mode == "live" else "scripted (fixture model decisions)",
         "scenarios": chosen, "trials_per_scenario": trials, "package": pkg["package"],
         # Only live runs spend money; scripted runs price made-up token counts.

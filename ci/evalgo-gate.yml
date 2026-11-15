@@ -1,7 +1,13 @@
-# EvalGo release gate for GitHub Actions (template; copy to .github/workflows/).
+# EvalGo release gate for a pipeline (template).
 # Fails the build unless EvalGo issued a validly signed, current GO for exactly
 # the image this pipeline is about to release. Fail closed: a missing,
 # unsigned, expired, tampered or non-GO result blocks the release.
+#
+# On GitHub, prefer EvalGo's own check (decision 008a): EvalGo posts "EvalGo release
+# gate" through the team's EvalGo GitHub App, and the branch rule accepts it only from
+# that App, so nothing in a pull request can fake it. A workflow like this one lives in
+# the repository, so a pull request can change it: EvalGo shows such a pipeline as
+# "Connected, not enforced" at most.
 name: evalgo-gate
 on:
   workflow_call:

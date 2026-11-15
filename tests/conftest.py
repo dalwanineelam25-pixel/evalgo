@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 
 from evalgo import attest
+from packages.load import digest
 
 DIGEST = "sha256:" + "ab" * 32
 
@@ -25,7 +26,8 @@ def test_keys(tmp_path_factory):
 
 def make_release(root: Path, key: Path, release_id: str = "20261115-000000-test01", decision: str = "GO",
                  agent: str = "itsm-agent", trials: dict[str, str] | None = None, trial_ids: bool = True,
-                 issues: tuple[str, ...] = (), mode: str = "live", stopped: dict[str, str] | None = None) -> Path:
+                 issues: tuple[str, ...] = (), mode: str = "live", stopped: dict[str, str] | None = None,
+                 package_sha256: str | None = None, source_tree: str | None = None) -> Path:
     """A signed release folder shaped exactly like evalgo.release produces.
 
     trials maps a trial id to its one rule outcome (default: one trial, S1-1).
@@ -50,9 +52,11 @@ def make_release(root: Path, key: Path, release_id: str = "20261115-000000-test0
         (rdir / "trials" / tid / "evidence.json").write_text(json.dumps(
             {"scenario": tid.split("-")[0], "records": [], "facts": facts}))
     (rdir / "gate-result.json").write_text(json.dumps(gate))
-    pkg = {"package": {"id": "itsm-python-langgraph", "version": "0.1.0"}}
+    current = json.loads((Path(__file__).resolve().parents[1] / "packages" / "itsm" / "package.json").read_text())
+    pkg = {"package": {"id": "itsm-python-langgraph", "version": current["package"]["version"]}}
     st = attest.statement(f"evalgo-spike/{agent}:baseline", DIGEST, gate, pkg, "test", {t: "x" for t in trials},
-                          mode=mode)
+                          mode=mode, inputs={"package_sha256": package_sha256 or digest(current)},
+                          source_tree=source_tree)
     (rdir / "statement.json").write_text(json.dumps(st))
     attest.sign(rdir / "statement.json", key)
     (rdir / "release.json").write_text(json.dumps({
