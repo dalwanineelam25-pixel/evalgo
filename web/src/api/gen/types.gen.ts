@@ -126,6 +126,10 @@ export type AgentRow = {
      * Command
      */
     command: string;
+    /**
+     * Next Trial
+     */
+    next_trial?: string | null;
 };
 
 /**
@@ -445,6 +449,14 @@ export type InboxItem = {
      */
     release_id: string | null;
     newer_decision: Decision | null;
+    /**
+     * Outdated
+     */
+    outdated: boolean;
+    /**
+     * Answers
+     */
+    answers: Array<UnsureAnswer>;
     /**
      * Rule
      */
@@ -826,7 +838,7 @@ export type SearchHit = {
     /**
      * Kind
      */
-    kind: 'agent' | 'release' | 'rule';
+    kind: 'agent' | 'release' | 'rule' | 'inbox';
     /**
      * Label
      */
@@ -843,6 +855,10 @@ export type SearchHit = {
      * Release Id
      */
     release_id?: string | null;
+    /**
+     * Item
+     */
+    item?: number | null;
 };
 
 /**
@@ -1068,6 +1084,28 @@ export type TrialRow = {
      * Outcomes
      */
     outcomes: Array<Outcome>;
+};
+
+/**
+ * UnsureAnswer
+ */
+export type UnsureAnswer = {
+    /**
+     * Statement
+     */
+    statement: string;
+    /**
+     * Why
+     */
+    why: string;
+    /**
+     * Count
+     */
+    count: number;
+    /**
+     * Trials
+     */
+    trials: Array<string>;
 };
 
 /**

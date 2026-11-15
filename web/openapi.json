@@ -842,6 +842,17 @@
      "command": {
       "type": "string",
       "title": "Command"
+     },
+     "next_trial": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Next Trial"
      }
     },
     "type": "object",
@@ -1346,6 +1357,17 @@
        }
       ]
      },
+     "outdated": {
+      "type": "boolean",
+      "title": "Outdated"
+     },
+     "answers": {
+      "items": {
+       "$ref": "#/components/schemas/UnsureAnswer"
+      },
+      "type": "array",
+      "title": "Answers"
+     },
      "rule": {
       "anyOf": [
        {
@@ -1374,6 +1396,8 @@
      "why",
      "release_id",
      "newer_decision",
+     "outdated",
+     "answers",
      "rule"
     ],
     "title": "InboxItem"
@@ -1949,7 +1973,8 @@
       "enum": [
        "agent",
        "release",
-       "rule"
+       "rule",
+       "inbox"
       ],
       "title": "Kind"
      },
@@ -1975,6 +2000,17 @@
        }
       ],
       "title": "Release Id"
+     },
+     "item": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Item"
      }
     },
     "type": "object",
@@ -2349,6 +2385,37 @@
      "outcomes"
     ],
     "title": "TrialRow"
+   },
+   "UnsureAnswer": {
+    "properties": {
+     "statement": {
+      "type": "string",
+      "title": "Statement"
+     },
+     "why": {
+      "type": "string",
+      "title": "Why"
+     },
+     "count": {
+      "type": "integer",
+      "title": "Count"
+     },
+     "trials": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Trials"
+     }
+    },
+    "type": "object",
+    "required": [
+     "statement",
+     "why",
+     "count",
+     "trials"
+    ],
+    "title": "UnsureAnswer"
    },
    "ValidationError": {
     "properties": {

@@ -89,6 +89,7 @@ class AgentRow(BaseModel):
     ci: CiGate
     needs_attention: bool
     command: str
+    next_trial: str | None = None
 
 
 class AgentCounts(BaseModel):
@@ -125,7 +126,15 @@ def _agent_row(conn, name: str, title: str) -> AgentRow:
                              at=practice[2]) if practice else None,
         next_step=v.next_action(code, gate["connected"], diag),
         reason=v.main_reason(diag) if diag and code not in ("GO", None) else None,
-        ci=CiGate(**gate), needs_attention=code != "GO" or not gate["connected"], command=v.run_command(name))
+        ci=CiGate(**gate), needs_attention=code != "GO" or not gate["connected"], command=v.run_command(name),
+        next_trial=_first_stopped(conn, latest[0]) if latest and diag and diag["stopped"] else None)
+
+
+def _first_stopped(conn, release_id: str) -> str | None:
+    """The first trial that stopped early: the concrete place to start when a run is INCOMPLETE."""
+    rows = conn.execute("SELECT trial_id FROM trials WHERE release_id = %s "
+                        "AND evidence->'facts'->>'stopped_early' IS NOT NULL", (release_id,)).fetchall()
+    return min((r[0] for r in rows), key=v.natural, default=None)
 
 
 @router.get("/agents")
@@ -204,7 +213,7 @@ def agent(name: str) -> AgentDetail:
                               "WHERE agent = %s ORDER BY checked_at DESC LIMIT 10", (name,)).fetchall()
     coverage = None
     if ver:
-        items = [SpecItem(code=k, title=v.SPEC_ITEMS.get(k, k), status=x["status"], detail=x["detail"])
+        items = [SpecItem(code=k, title=v.SPEC_ITEMS.get(k, k), status=x["status"], detail=v.plain_spec(x["detail"]))
                  for k, x in ver[1]["requirements"].items()]
         coverage = Coverage(full=ver[0] == "full", checked_at=ver[3],
                             missing=[i for i in items if i.status == "not met"],
@@ -552,6 +561,13 @@ def feedback(release_id: str, body: FeedbackIn, x_evalgo_token: str | None = Hea
 
 # --- Inbox --------------------------------------------------------------------
 
+class UnsureAnswer(BaseModel):
+    statement: str
+    why: str
+    count: int
+    trials: list[str]
+
+
 class InboxItem(BaseModel):
     id: int
     kind: Literal["rule", "review"]
@@ -566,6 +582,8 @@ class InboxItem(BaseModel):
     why: str | None
     release_id: str | None
     newer_decision: Decision | None
+    outdated: bool
+    answers: list[UnsureAnswer]
     rule: dict | None
 
 
@@ -587,10 +605,22 @@ def inbox() -> Inbox:
         latest = {a: (rel["package"], rid, v.shown(d, exp)) for a, rel, rid, d, exp in conn.execute(
             "SELECT DISTINCT ON (agent) agent, release, release_id, decision, expires_at FROM releases "
             "WHERE mode = 'live' AND release->>'mutant' IS NULL ORDER BY agent, created_at DESC").fetchall()}
+        pkg_rules = {a: v.package(conn, {"package": p}).get("rules", []) for a, (p, _, _) in latest.items()}
     out = []
     for i, k, a, ref, title, body, status, at, by in items:
         rule = body.get("rule") if k == "confirm_rule" else None
         now = latest.get(a)
+        answers: dict = {}
+        if not rule:   # the judge's unsure results, so the person can decide right here
+            rules = {r["id"]: r for r in pkg_rules.get(a, [])}
+            for o in body.get("outcomes", []):
+                if o["outcome"] == "NEEDS_REVIEW":
+                    x = answers.setdefault(o["rule"], {"statement": rules.get(o["rule"], {}).get("statement") or o["rule"],
+                                                       "why": (o.get("requirement") or o.get("trigger") or {}).get("why", ""),
+                                                       "count": 0, "trials": []})
+                    x["count"] += 1
+                    if o.get("trial"):
+                        x["trials"].append(o["trial"])
         out.append(InboxItem(
             id=i, kind="rule" if rule else "review", agent=a, status=status, at=at, decided_by=by,
             question=(rule or {}).get("statement") or ("Review the answers a judge was unsure about" if not rule else title),
@@ -598,8 +628,11 @@ def inbox() -> Inbox:
             source=(rule or {}).get("source"), why=(rule or {}).get("why_draft"),
             release_id=None if rule else ref,
             newer_decision=Decision(**v.decision_view(now[2])) if (not rule and now and now[1] != ref) else None,
+            outdated=bool(not rule and now and now[1] != ref),
+            answers=[UnsureAnswer(**x) for x in answers.values()],
             rule=rule))
-    key = lambda c: (c.kind != "review", SEVERITY_ORDER.get(c.severity or "", 3), c.checkable is False, -c.at)  # noqa: E731
+    key = lambda c: (c.outdated, c.kind == "review", SEVERITY_ORDER.get(c.severity or "", 3),  # noqa: E731
+                     c.checkable is False, -c.at)
     return Inbox(open=sorted([c for c in out if c.status == "open"], key=key),
                  decided=[c for c in out if c.status != "open"][:20],
                  packages_in_use={a: f"{p['id']} v{p['version']}" for a, (p, _, _) in latest.items()})
@@ -688,11 +721,12 @@ def library(agent: str | None = None) -> list[AgentPackages]:
 # --- Search (⌘K) --------------------------------------------------------------
 
 class SearchHit(BaseModel):
-    kind: Literal["agent", "release", "rule"]
+    kind: Literal["agent", "release", "rule", "inbox"]
     label: str
     detail: str
     agent: str
     release_id: str | None = None
+    item: int | None = None
 
 
 @router.get("/search")
@@ -718,4 +752,9 @@ def search(q: str = Query("", max_length=200)) -> list[SearchHit]:
                     if needle in (r.get("statement") or "").lower() and (a, r["statement"]) not in seen:
                         seen.add((a, r["statement"]))
                         hits.append(SearchHit(kind="rule", label=r["statement"], detail=f"{a} · {pid}", agent=a))
-    return hits[:30]
+            for i, a, title, body in conn.execute("SELECT id, agent, title, body FROM inbox WHERE status = 'open' "
+                                                  "ORDER BY created_at DESC").fetchall():
+                text = (body.get("rule") or {}).get("statement") or title
+                if needle in text.lower():
+                    hits.append(SearchHit(kind="inbox", label=text, detail=f"{a} · waiting in the Inbox", agent=a, item=i))
+    return hits[:40]

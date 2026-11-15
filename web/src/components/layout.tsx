@@ -2,7 +2,7 @@
 // are and the screen's actions, and ⌘K "Go to…" (UX §3.1, §3.4; evalgo-app-ui skill).
 import { useQuery } from "@tanstack/react-query";
 import { Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
-import { Bot, ChevronRight, FileText, Inbox, Library, Search, ShieldCheck } from "lucide-react";
+import { Bot, ChevronRight, FileText, Inbox, Library, ListChecks, Search, ShieldCheck } from "lucide-react";
 import { createContext, Fragment, useContext, useDeferredValue, useEffect, useState, type ReactNode } from "react";
 import { inboxCountQuery, searchQuery } from "@/api/queries";
 import {
@@ -157,11 +157,11 @@ function CommandMenu({ open, onOpenChange }: { open: boolean; onOpenChange: (o: 
             ))}
           </CommandGroup>
         )}
-        {(["agent", "release", "rule"] as const).map((kind) => {
+        {(["agent", "release", "inbox", "rule"] as const).map((kind) => {
           const group = hits.filter((h) => h.kind === kind);
           if (!group.length) return null;
           return (
-            <CommandGroup key={kind} heading={{ agent: "Agents", release: "Releases", rule: "Rules" }[kind]}>
+            <CommandGroup key={kind} heading={{ agent: "Agents", release: "Releases", inbox: "Waiting in the Inbox", rule: "Approved rules" }[kind]}>
               {group.map((h) => (
                 <CommandItem
                   key={`${kind}-${h.label}-${h.detail}`}
@@ -169,10 +169,11 @@ function CommandMenu({ open, onOpenChange }: { open: boolean; onOpenChange: (o: 
                   onSelect={() => go(() => {
                     if (kind === "agent") navigate({ to: "/agents/$name", params: { name: h.agent } });
                     else if (kind === "release" && h.release_id) navigate({ to: "/releases/$releaseId", params: { releaseId: h.release_id } });
+                    else if (kind === "inbox" && h.item != null) navigate({ to: "/inbox", search: { item: h.item } });
                     else navigate({ to: "/library", search: { agent: h.agent } });
                   })}
                 >
-                  {kind === "agent" ? <Bot /> : kind === "release" ? <FileText /> : <Library />}
+                  {kind === "agent" ? <Bot /> : kind === "release" ? <FileText /> : kind === "inbox" ? <ListChecks /> : <Library />}
                   <span className="truncate">{h.label}</span>
                   <span className="ml-auto truncate text-xs text-muted-foreground">{h.detail}</span>
                 </CommandItem>

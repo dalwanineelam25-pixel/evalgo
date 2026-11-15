@@ -90,3 +90,22 @@ test("an unknown address shows a page with a way back", async ({ page }) => {
   await expect(page.getByText("We couldn't find that page")).toBeVisible();
   await expect(page.getByRole("link", { name: "Back to Agents" })).toBeVisible();
 });
+
+test("keyboard: Tab to an agent row and press Enter to open it; J opens the first", async ({ page }, info) => {
+  test.skip(info.project.name === "phone", "keyboard checks are for desktop");
+  await page.goto("/agents");
+  await page.getByRole("row", { name: /csm-agent/ }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/peek=csm-agent/);
+  await page.keyboard.press("Escape");
+  await expect(page).not.toHaveURL(/peek=/);
+  await page.keyboard.press("j");
+  await expect(page).toHaveURL(/peek=/);
+});
+
+test("release owner: the agent panel goes straight to the trial that stopped", async ({ page }) => {
+  await page.goto("/agents?peek=csm-agent");
+  await page.getByRole("link", { name: /^Open trial C2-\d+, where it stopped$/ }).click();
+  await expect(page.getByText("This trial stopped early")).toBeVisible();
+  await expect(page).toHaveURL(/\/agents\/csm-agent\?.*trial=C2-/);
+});

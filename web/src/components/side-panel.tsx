@@ -70,12 +70,12 @@ export function SidePanel({ title, description, open, onClose, onPrev, onNext, f
     return (
       <Sheet open onOpenChange={(o) => !o && onClose()}>
         <SheetContent side="bottom" className="h-[92dvh] gap-0 p-0" aria-describedby={undefined}>
-          <SheetHeader className="flex-row items-center justify-between border-b px-4 py-2">
+          <SheetHeader className="flex-row items-center justify-between gap-2 border-b py-2 pl-4 pr-14">
             <SheetTitle className="truncate">{title}</SheetTitle>
             {description && <SheetDescription className="sr-only">{description}</SheetDescription>}
             <div className="flex items-center gap-1">
-              {onPrev && <Button variant="ghost" size="icon" onClick={onPrev} aria-label="Previous"><ChevronUp /></Button>}
-              {onNext && <Button variant="ghost" size="icon" onClick={onNext} aria-label="Next"><ChevronDown /></Button>}
+              {onPrev && <Button variant="ghost" size="icon" className="size-11" onClick={onPrev} aria-label="Previous"><ChevronUp /></Button>}
+              {onNext && <Button variant="ghost" size="icon" className="size-11" onClick={onNext} aria-label="Next"><ChevronDown /></Button>}
             </div>
           </SheetHeader>
           <div className="overflow-y-auto p-4">{children}</div>

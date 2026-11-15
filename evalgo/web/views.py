@@ -45,6 +45,11 @@ SPEC_ITEMS = {
 }
 
 
+def plain_spec(text: str) -> str:
+    """Integration Spec details mention items by code ("(S1 not met)"); say their names instead."""
+    return re.sub(r"\bS(\d)\b", lambda m: f"“{SPEC_ITEMS.get('S' + m.group(1), 'S' + m.group(1))}”", text)
+
+
 def shown(decision: str | None, expires_at: float | None) -> str | None:
     """What the app shows: a GO past its expiry is not a GO."""
     if decision == "GO" and (expires_at is None or time.time() > expires_at):

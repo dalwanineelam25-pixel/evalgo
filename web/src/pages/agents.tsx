@@ -5,13 +5,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { getRouteApi, Link } from "@tanstack/react-router";
 import { flexRender, getCoreRowModel, useReactTable, type ColumnDef } from "@tanstack/react-table";
-import { ArrowDown, Bot, FlaskConical, Info, Search } from "lucide-react";
+import { ArrowDown, Bot, ChevronRight, FlaskConical, Info, Search } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import type { AgentRow } from "@/api/gen/types.gen";
 import { agentsQuery } from "@/api/queries";
 import { Ago, CiStatus, DecisionBadge } from "@/components/decision";
 import { PageHeader } from "@/components/layout";
-import { SidePanel } from "@/components/side-panel";
+import { SidePanel, useKeys } from "@/components/side-panel";
 import { CopyText, EmptyState, ErrorState, LoadingRows } from "@/components/states";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -47,6 +47,8 @@ export function AgentsPage() {
     { id: "ci", header: "CI gate", cell: ({ row: { original: a } }) => <CiStatus ci={a.ci} detail={false} /> },
   ], []);
   // With the side panel open, the list keeps only what you need to pick a row (the panel has the rest).
+  // J/K work from the list too: J opens the first agent; the panel takes over from there.
+  useKeys({ j: () => rows[0] && open(rows[0].name) }, !peek);
   const table = useReactTable({
     data: rows, columns, getCoreRowModel: getCoreRowModel(), manualSorting: true,
     state: { columnVisibility: peek ? { next: false, ci: false } : {} },
@@ -120,6 +122,7 @@ export function AgentsPage() {
                             ) : flexRender(h.column.columnDef.header, h.getContext())}
                           </TableHead>
                         ))}
+                        <TableHead className="w-8"><span className="sr-only">Open</span></TableHead>
                       </TableRow>
                     ))}
                   </TableHeader>
@@ -127,16 +130,30 @@ export function AgentsPage() {
                     {table.getRowModel().rows.map((r) => (
                       <TableRow
                         key={r.id} data-state={r.original.name === peek ? "selected" : undefined}
-                        className="cursor-pointer align-top" onClick={() => open(r.original.name)}
+                        className="group cursor-pointer align-top" onClick={() => open(r.original.name)}
+                        tabIndex={0} aria-label={`${r.original.name}: ${r.original.decision.answer}. Open details`}
+                        onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(r.original.name); } }}
                       >
                         {r.getVisibleCells().map((c) => (
                           <TableCell key={c.id} className="whitespace-normal py-3">{flexRender(c.column.columnDef.cell, c.getContext())}</TableCell>
                         ))}
+                        <TableCell className="w-8 py-3 text-muted-foreground"><ChevronRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden /></TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
                 </Table>
               </div>
+              <details className="group rounded-lg border px-4 py-3 text-sm md:order-last">
+                <summary className="cursor-pointer list-none text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">
+                  <span className="mr-1 inline-block transition-transform group-open:rotate-90">▸</span>How to read this
+                </summary>
+                <ul className="mt-2 space-y-1.5 text-muted-foreground">
+                  <li><b className="text-foreground">Trials:</b> EvalGo tests an agent with scripted conversations; one conversation is a trial. A GO needs enough passing trials for every <b className="text-foreground">critical rule</b> (a rule that blocks a release when broken).</li>
+                  <li><b className="text-foreground">Real model or practice run:</b> a practice run uses pre-written model replies. It checks the agent's code, but only a run with the real model can approve a release.</li>
+                  <li><b className="text-foreground">Limited coverage:</b> EvalGo can't see everything the agent does, so its decision only covers what it can observe. The agent's Plan tab lists what's missing.</li>
+                  <li><b className="text-foreground">CI gate:</b> the check in the team's release pipeline that blocks a release without a GO. "Not connected" means a release can still ship without one.</li>
+                </ul>
+              </details>
               <ul className="space-y-3 md:hidden">
                 {rows.map((a) => (
                   <li key={a.name}>
@@ -199,7 +216,7 @@ function DecisionCell({ a }: { a: AgentRow }) {
       </div>
       {a.practice && (
         <div className="text-xs text-muted-foreground">
-          <FlaskConical className="mr-1 inline size-3.5 align-[-2px]" aria-hidden />Practice run: {a.practice.decision.label} · <Ago at={a.practice.at} />
+          <FlaskConical className="mr-1 inline size-3.5 align-[-2px]" aria-hidden />Practice run (can't approve a release): {a.practice.decision.label} · <Ago at={a.practice.at} />
         </div>
       )}
     </div>
@@ -219,8 +236,15 @@ function AgentPeek({ a }: { a: AgentRow }) {
         <h3 className="text-sm font-semibold">Next step</h3>
         <p>{a.next_step}</p>
         {a.reason && <p className="text-sm text-muted-foreground">Why: {a.reason}</p>}
+        {a.next_trial && a.release_id && (
+          <Button variant="outline" asChild>
+            <Link to="/agents/$name" params={{ name: a.name }} search={{ tab: "runs", release: a.release_id, trial: a.next_trial }}>
+              Open trial {a.next_trial}, where it stopped
+            </Link>
+          </Button>
+        )}
         {a.decision.code !== "GO" && <CopyText text={a.command} />}
-        {a.decision.code !== "GO" && <p className="text-xs text-muted-foreground">Evaluations run in EvalGo's isolated harness, not from this app.</p>}
+        {a.decision.code !== "GO" && <p className="text-xs text-muted-foreground">Then re-run. A developer runs this command in EvalGo's harness, the isolated test machine; it can't be started from this app yet.</p>}
       </section>
       <section className="space-y-2">
         <h3 className="text-sm font-semibold">CI gate</h3>

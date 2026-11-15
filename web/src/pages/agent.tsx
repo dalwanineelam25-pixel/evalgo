@@ -45,7 +45,7 @@ export function AgentPage() {
                 <h1 className="text-2xl font-semibold tracking-tight">{row.name}</h1>
                 <p className="text-muted-foreground">{row.title}</p>
               </div>
-              <Facts a={agent.data} onPlan={() => set({ tab: "plan" })} />
+              <Facts a={agent.data} onPlan={() => { set({ tab: "plan" }); setTimeout(() => document.getElementById("fix-list")?.scrollIntoView({ behavior: "smooth", block: "start" }), 150); }} />
               <Tabs value={search.tab} onValueChange={(t) => set({ tab: t as typeof search.tab })}>
                 <TabsList>
                   <TabsTrigger value="runs">Runs</TabsTrigger>
@@ -98,7 +98,7 @@ function Facts({ a, onPlan }: { a: AgentDetail; onPlan: () => void }) {
           <>
             <p className="font-medium">{a.coverage.full ? "Full coverage" : "Limited coverage"}</p>
             {!a.coverage.full && <p className="text-sm text-muted-foreground">{a.coverage.missing.length} things missing</p>}
-            {!a.coverage.full && <Button variant="link" className="h-auto p-0" onClick={onPlan}>See the fix list</Button>}
+            {!a.coverage.full && <Button variant="link" className="h-auto justify-start p-0" onClick={onPlan}>See the fix list</Button>}
           </>
         ) : <p className="text-sm text-muted-foreground">Not checked yet: run <code>evalgo verify {r.name}</code>.</p>}
       </Fact>
@@ -216,7 +216,7 @@ function Plan({ a }: { a: AgentDetail }) {
           </ul>
           {a.coverage.fixes.length > 0 && (
             <div className="space-y-2">
-              <h3 className="font-semibold">Fix list</h3>
+              <h3 id="fix-list" className="scroll-mt-20 font-semibold">Fix list</h3>
               <p className="text-sm text-muted-foreground">The developer's own coding assistant can make these changes in the agent's repository; EvalGo never edits it.</p>
               <ol className="list-decimal space-y-2 pl-5">
                 {a.coverage.fixes.map((f, i) => <li key={i}><p>{f.fix}</p><p className="text-sm text-muted-foreground">Now: {f.observed}</p></li>)}

@@ -8,7 +8,7 @@ import { CircleCheck, Inbox as InboxIcon, Info, TriangleAlert } from "lucide-rea
 import { useState } from "react";
 import { toast } from "sonner";
 import type { InboxItem } from "@/api/gen/types.gen";
-import { errorText, inboxQuery, useDecide } from "@/api/queries";
+import { errorText, inboxQuery, sessionQuery, useDecide } from "@/api/queries";
 import { Ago, DecisionBadge } from "@/components/decision";
 import { PageHeader } from "@/components/layout";
 import { SidePanel, useKeys, useWide } from "@/components/side-panel";
@@ -31,6 +31,7 @@ export function InboxPage() {
   const inbox = useQuery(inboxQuery);
   const decide = useDecide();
   const wide = useWide();
+  const operator = useQuery(sessionQuery).data?.operator;
   // The question stays set while the dialog fades out, so its text never goes blank.
   const [asking, setAskingState] = useState<{ item: InboxItem; decision: Verdict } | null>(null);
   const [askOpen, setAskOpen] = useState(false);
@@ -115,6 +116,7 @@ export function InboxPage() {
                       {it.kind === "review" ? <Badge variant="outline" className="border-review text-review">review</Badge>
                         : <Badge variant={it.severity === "critical" ? "default" : "outline"}>{it.severity}</Badge>}
                       <span>{it.agent}</span>
+                      {it.outdated && <Badge variant="outline">outdated</Badge>}
                       {it.status !== "open" && <span className="ml-auto">{it.status}</span>}
                     </div>
                     <p className="line-clamp-2 text-sm">{it.question}</p>
@@ -138,7 +140,10 @@ export function InboxPage() {
             <DialogTitle>{asking?.item.kind === "review"
               ? (asking.decision === "approved" ? "Record that the answers look right?" : "Record that the answers are wrong?")
               : `${asking?.decision === "approved" ? "Approve" : "Reject"} this rule for ${asking?.item.agent}?`}</DialogTitle>
-            <DialogDescription>{asking?.item.question}. This can't be undone in the app.</DialogDescription>
+            <DialogDescription>
+              {asking?.item.question.replace(/[.\s]+$/, "")}. This can't be undone in the app.
+              {operator && <span className="mt-2 block">Recorded as: {operator}.</span>}
+            </DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setAsking(null)}>Cancel</Button>
@@ -164,9 +169,31 @@ function ItemDetail({ item, usedPackage, position, onDecide }: {
       {item.kind === "review" ? (
         <>
           <h2 className="text-xl font-semibold">Review the answers a judge was unsure about</h2>
-          <p>An AI judge couldn't decide whether some of the agent's answers were supported by its sources.</p>
-          {item.release_id && <Button variant="outline" asChild><Link to="/releases/$releaseId" params={{ releaseId: item.release_id }}>Open release {item.release_id}</Link></Button>}
-          {item.newer_decision && <p className="flex flex-wrap items-center gap-2 text-sm">A newer real-model run has since been decided: <DecisionBadge decision={item.newer_decision} /></p>}
+          {item.outdated && item.newer_decision && (
+            <p className="flex flex-wrap items-center gap-2 rounded-md border border-wait px-3 py-2 text-sm">
+              <TriangleAlert className="size-4 text-wait" aria-hidden />
+              <span><b>Outdated:</b> a newer real-model run has been decided since</span> <DecisionBadge decision={item.newer_decision} />
+              <span className="text-muted-foreground">You can still record your view on this older run.</span>
+            </p>
+          )}
+          <p>An AI judge couldn't decide whether these answers were supported by the sources the agent used. Open a conversation to read the answer and its sources.</p>
+          <ul className="space-y-2">
+            {item.answers.map((a, n) => (
+              <li key={n} className="space-y-1.5 rounded-md border p-3">
+                <p className="font-medium">{a.statement}</p>
+                <p className="text-sm text-muted-foreground">Judge unsure in {a.count} conversation{a.count === 1 ? "" : "s"}{a.why ? ` · ${a.why}` : ""}</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {a.trials.slice(0, 8).map((t) => item.release_id && (
+                    <Button key={t} size="sm" variant="outline" asChild>
+                      <Link to="/releases/$releaseId" params={{ releaseId: item.release_id }} search={{ trial: t }}>Read {t}</Link>
+                    </Button>
+                  ))}
+                  {a.trials.length > 8 && <span className="text-sm text-muted-foreground">and {a.trials.length - 8} more</span>}
+                </div>
+              </li>
+            ))}
+          </ul>
+          {item.release_id && <Button variant="ghost" size="sm" asChild><Link to="/releases/$releaseId" params={{ releaseId: item.release_id }}>Open the whole release</Link></Button>}
           <p className="text-sm text-muted-foreground"><b className="text-foreground">What happens:</b> your answer is recorded next to that release. It doesn't change the signed decision; to get a GO, fix the cause and re-run.</p>
           {onDecide && (
             <div className="flex flex-wrap gap-2">

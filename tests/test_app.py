@@ -345,3 +345,47 @@ def test_the_typed_client_matches_the_api():
     """The web app's client is generated from this schema (decision 006); regenerate with `npm run api` in web/."""
     committed = json.loads((REPO / "web" / "openapi.json").read_text())
     assert committed == json.loads(json.dumps(app.openapi())), "web/openapi.json is out of date: run `npm run api` in web/"
+
+
+# --- walkthrough 3 (15 Nov) ------------------------------------------------------------
+
+def test_a_judge_review_shows_its_answers_and_is_marked_outdated_by_a_newer_run(env, test_keys):
+    store.ingest_all()                                                     # default: real-model GO, older
+    with store.connect() as conn:
+        conn.execute("UPDATE releases SET created_at = 1")
+    rid = second_release(env, test_keys, decision="NEEDS_REVIEW", trials={"S1-1": "NEEDS_REVIEW", "S1-2": "PASS"})
+    c = client()
+    review = next(i for i in c.get("/api/inbox").json()["open"] if i["kind"] == "review")
+    assert review["release_id"] == rid and not review["outdated"]
+    assert review["answers"][0]["count"] == 1 and review["answers"][0]["trials"] == ["S1-1"]
+    with store.connect() as conn:                                          # a newer real-model run lands
+        conn.execute("UPDATE releases SET created_at = 9999999999 WHERE release_id = %s", (env["release"].name,))
+    review = next(i for i in c.get("/api/inbox").json()["open"] if i["kind"] == "review")
+    assert review["outdated"] and review["newer_decision"]["code"] == "GO"
+    assert c.get("/api/inbox").json()["open"][-1]["id"] == review["id"]   # outdated items go last
+
+
+def test_the_agents_list_points_at_the_first_trial_that_stopped(env, test_keys):
+    issue = "S1: the trial stopped early (agent error); rules it didn't reach can't count as passed"
+    second_release(env, test_keys, decision="INCOMPLETE", trials={"S1-1": "PASS", "S1-2": "INCOMPLETE", "S1-10": "INCOMPLETE"},
+                   issues=(issue, issue), stopped={"S1-2": "agent error", "S1-10": "agent error"})
+    with store.connect() as conn:
+        conn.execute("UPDATE releases SET created_at = 9999999999 WHERE release_id = '20261115-000001-test02'")
+    assert row(client().get("/api/agents").json(), "itsm-agent")["next_trial"] == "S1-2"
+
+
+def test_search_finds_rules_waiting_in_the_inbox(env, monkeypatch):
+    from evalgo import discover
+    monkeypatch.setattr(discover, "REPO", env["tmp"])
+    draft = json.loads((REPO / "packages" / "itsm" / "package.json").read_text())
+    draft["package"].update(id="itsm-discovered", agent="itsm-agent", status="DRAFT")
+    (env["packages"] / "itsm" / "package.draft.json").write_text(json.dumps(draft))
+    store.ingest_all()
+    word = draft["rules"][0]["statement"].split()[-1].strip(".").lower()
+    hits = client().get(f"/api/search?q={word}").json()
+    assert any(h["kind"] == "inbox" and h["item"] for h in hits)
+
+
+def test_integration_details_name_items_instead_of_codes():
+    from evalgo.web.views import plain_spec
+    assert plain_spec("no spans to scan yet (S1 not met)") == "no spans to scan yet (“Model and tool calls are traced” not met)"

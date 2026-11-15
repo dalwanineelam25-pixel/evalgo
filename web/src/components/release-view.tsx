@@ -97,7 +97,7 @@ function Summary({ r, onOpenTrial }: { r: ReleaseDetail; onOpenTrial: (t: string
       )}
       <div className="flex flex-wrap gap-2 border-t pt-4">
         <Button variant="outline" asChild>
-          <a href={`/releases/${r.id}/evidence.zip`} download><Download /> Download evidence pack</a>
+          <a href={`/releases/${r.id}/evidence.zip`} download onClick={() => toast.info(`Downloading evalgo-${r.agent}-${r.id}.zip`)}><Download /> Download evidence pack</a>
         </Button>
         <Button variant="ghost" asChild>
           <a href={`/releases/${r.id}/summary`} target="_blank" rel="noreferrer"><FileText /> Printable summary</a>
@@ -117,7 +117,7 @@ function Findings({ r, onOpenTrial }: { r: ReleaseDetail; onOpenTrial: (t: strin
           <div className="flex flex-wrap items-center gap-2">
             <OutcomeText label={p.label} tone={p.tone} />
             <span className="text-sm text-muted-foreground">in {p.count} of {p.of} trials of scenario {p.scenario}</span>
-            {p.advisory && <Badge variant="outline">advisory: can't cause a NO-GO by itself</Badge>}
+            {p.advisory && <Badge variant="outline">{p.outcome === "NEEDS_REVIEW" ? "advisory: can't cause a NO-GO, but an unsure judge needs a person" : "advisory: can't cause a NO-GO by itself"}</Badge>}
           </div>
           <p className="font-medium">{p.statement}</p>
           {p.why && <p className="text-sm text-muted-foreground">{p.why}</p>}
@@ -191,9 +191,12 @@ function CriticalRules({ r }: { r: ReleaseDetail }) {
             {r.critical.map((c) => (
               <TableRow key={c.rule_id} className="align-top">
                 <TableCell className="whitespace-normal">{c.statement}</TableCell>
-                <TableCell className="tabular-nums">{c.passing}{r.needed_trials ? ` of ${r.needed_trials}` : ""}</TableCell>
+                <TableCell className="whitespace-nowrap tabular-nums">
+                  {c.passing} passed{r.needed_trials ? <> · needs {r.needed_trials}{c.passing >= r.needed_trials && <span className="text-go"> ✓</span>}</> : ""}
+                </TableCell>
                 <TableCell className="whitespace-normal text-sm text-muted-foreground">
-                  {c.bound_pct != null ? `With ${c.passing} passing trials and no failures, we're 95% sure it fails less than ${c.bound_pct}% of the time. More trials narrow this.` : "No evidence yet."}
+                  <b className="text-foreground">{r.needed_trials && c.passing >= r.needed_trials ? "Enough passing trials." : "Not enough evidence yet."}</b>{" "}
+                  {c.bound_pct != null ? `With ${c.passing} passing trials and no failures, we're 95% sure it fails less than ${c.bound_pct}% of the time. More trials narrow this.` : "No passing trials yet."}
                 </TableCell>
               </TableRow>
             ))}
