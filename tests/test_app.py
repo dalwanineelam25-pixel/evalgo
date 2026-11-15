@@ -1,12 +1,15 @@
-"""Store and web app tests (slice V3/V4/V5). Runs on the host against the
-local Postgres (deploy/compose.yaml), in a throwaway database per run.
+"""Store and web API tests. Runs on the host against the local Postgres
+(deploy/compose.yaml), in a throwaway database per run.
 
   uv run pytest tests
 """
 
+import io
 import json
+import re
 import shutil
 import uuid
+import zipfile
 from pathlib import Path
 
 import psycopg
@@ -14,11 +17,15 @@ import pytest
 from fastapi.testclient import TestClient
 
 from evalgo import store
-from evalgo.web import app as webapp
+from evalgo.web import api
+from evalgo.web.app import app
 from tests.conftest import make_release
 
 REPO = Path(__file__).resolve().parents[1]
 ADMIN_DSN = "postgresql://evalgo:evalgo-local-only@127.0.0.1:5433/evalgo"
+TOKEN = {"X-EvalGo-Token": api.TOKEN}
+
+
 @pytest.fixture
 def env(tmp_path, monkeypatch, test_keys):
     """A fresh database, a signed test release, and a private copy of packages/."""
@@ -38,6 +45,23 @@ def env(tmp_path, monkeypatch, test_keys):
     with psycopg.connect(ADMIN_DSN, autocommit=True) as c:
         c.execute(f"DROP DATABASE {db} WITH (FORCE)")
 
+
+def client() -> TestClient:
+    return TestClient(app)
+
+
+def row(agents: dict, name: str) -> dict:
+    return next(a for a in agents["agents"] if a["name"] == name)
+
+
+def second_release(env, test_keys, **kw) -> str:
+    """Another test release, built from these options, next to the default one."""
+    rdir = make_release(env["tmp"] / "releases", test_keys[0], release_id="20261115-000001-test02", **kw)
+    store.ingest_all()
+    return rdir.name
+
+
+# --- the store ------------------------------------------------------------------
 
 def test_ingest_verifies_signature_and_keeps_the_decision(env):
     assert store.ingest_all() == 1
@@ -61,73 +85,6 @@ def test_tampered_result_is_stored_as_incomplete_never_go(env):
     assert ok is False and decision == "INCOMPLETE"
 
 
-def test_pages_render_and_only_a_check_run_in_ci_connects_the_gate(env):
-    store.ingest_all()
-    client = TestClient(webapp.app)
-    page = client.get("/agents").text
-    assert "itsm-agent" in page and "no gate check on record" in page and "Not connected" in page
-    release_id = env["release"].name
-    for path in ["/agents/itsm-agent", f"/releases/{release_id}", "/inbox", "/library"]:
-        assert client.get(path).status_code == 200, path
-    # A check run on a laptop (ci/run-local.sh) never connects the gate.
-    with store.connect() as conn:
-        store.record_check(conn, "itsm-agent", "sha256:x", True, "GO", "local gate run (ci/run-local.sh)")
-    page = client.get("/agents").text
-    assert "Not connected" in page and "checked locally only" in page and "0 / 3" in page
-    assert "Release through the CI gate" not in page
-    # A check that ran inside CI connects it, and nothing claims blocking is verified.
-    with store.connect() as conn:
-        store.record_check(conn, "itsm-agent", "sha256:x", True, "GO", "GitHub Actions",
-                           "https://github.com/acme/agent/actions/runs/1")
-    page = client.get("/agents").text
-    assert "Connected, not enforced" in page and "last CI check" in page and "1 / 3" in page
-    assert "actions/runs/1" in client.get("/agents/itsm-agent").text
-    # Integration Spec conformance from `evalgo verify`: partial means a visible "limited coverage" label.
-    assert "Limited coverage: EvalGo can't see" in client.get("/agents").text
-    assert "Limited coverage" in client.get("/agents/itsm-agent").text
-
-
-def test_draft_package_needs_every_rule_confirmed_before_it_can_gate(env, monkeypatch):
-    from evalgo import discover
-    monkeypatch.setattr(discover, "REPO", env["tmp"])
-    draft = json.loads((REPO / "packages" / "itsm" / "package.json").read_text())
-    draft["package"].update(id="itsm-discovered", agent="itsm-agent", status="DRAFT")
-    path = env["packages"] / "itsm" / "package.draft.json"
-    path.write_text(json.dumps(draft))
-    store.ingest_all()
-    client = TestClient(webapp.app)
-    with store.connect() as conn:
-        items = conn.execute("SELECT id FROM inbox WHERE kind = 'confirm_rule' ORDER BY id").fetchall()
-    assert len(items) == len(draft["rules"])
-    client.post(f"/inbox/{items[0][0]}", data={"decision": "approved", "token": webapp.FORM_TOKEN}, follow_redirects=False)
-    assert json.loads(path.read_text())["package"]["status"] == "DRAFT"   # one rule still open
-    client.post(f"/inbox/{items[1][0]}", data={"decision": "rejected", "token": webapp.FORM_TOKEN}, follow_redirects=False)
-    final = json.loads(path.read_text())
-    assert final["package"]["status"] == "APPROVED"
-    assert [r["id"] for r in final["rules"]] == [draft["rules"][0]["id"]]
-    assert [r["id"] for r in final["rejected_rules"]] == [draft["rules"][1]["id"]]
-
-
-def test_feedback_is_recorded_and_never_changes_the_decision(env):
-    store.ingest_all()
-    client = TestClient(webapp.app)
-    rid = env["release"].name
-    r = client.post(f"/releases/{rid}/feedback", data={"scenario": "S1", "rule": "x", "kind": "false_positive",
-                                                       "note": "fixture is wrong", "token": webapp.FORM_TOKEN},
-                    follow_redirects=False)
-    assert r.status_code == 303
-    page = client.get(f"/releases/{rid}").text
-    assert "False positive" in page and "fixture is wrong" in page
-    with store.connect() as conn:
-        assert conn.execute("SELECT decision FROM releases").fetchone()[0] == \
-            json.loads((env["release"] / "release.json").read_text())["decision"]
-    assert client.post(f"/releases/{rid}/feedback", data={"scenario": "S1", "rule": "x", "kind": "delete",
-                                                          "token": webapp.FORM_TOKEN}).status_code == 400
-
-
-
-# --- regressions for the independent review (15 Nov) ---------------------------
-
 def test_shown_decision_comes_from_the_signed_statement_not_release_json(env):
     rel_path = env["release"] / "release.json"
     rel = json.loads(rel_path.read_text())
@@ -150,24 +107,6 @@ def test_unsigned_details_that_disagree_with_the_signed_result_are_incomplete(en
     assert decision == "INCOMPLETE" and "don't match" in note
 
 
-def test_an_expired_go_is_shown_as_expired(env):
-    store.ingest_all()
-    with store.connect() as conn:
-        conn.execute("UPDATE releases SET decision = 'GO', expires_at = 1")
-    client = TestClient(webapp.app)
-    assert "EXPIRED" in client.get("/agents").text
-    assert "Safe to release" not in client.get(f"/releases/{env['release'].name}").text
-
-
-def test_forms_need_the_token_and_requests_must_be_addressed_to_this_machine(env):
-    store.ingest_all()
-    client = TestClient(webapp.app)
-    rid = env["release"].name
-    assert client.post(f"/releases/{rid}/feedback", data={"scenario": "S1", "rule": "x",
-                                                          "kind": "false_positive"}).status_code == 403
-    assert TestClient(webapp.app, base_url="http://evil.example").get("/agents").status_code == 400
-
-
 def test_rejecting_every_rule_never_produces_an_approved_package(env, monkeypatch):
     from evalgo import discover
     monkeypatch.setattr(discover, "REPO", env["tmp"])
@@ -181,64 +120,6 @@ def test_rejecting_every_rule_never_produces_an_approved_package(env, monkeypatc
     assert final["package"]["status"] == "REJECTED" and final["rules"] == []
 
 
-
-# --- regressions for the new-user walkthrough (15 Nov) ---------------------------
-
-PASSED, BROKEN = 'data-tone="go">Passed<', 'data-tone="nogo">Broken<'
-
-
-def _release(env, test_keys, **kw):
-    """A second test release, built from these options, next to the default one."""
-    rdir = make_release(env["tmp"] / "releases", test_keys[0], release_id="20261115-000001-test02", **kw)
-    store.ingest_all()
-    return rdir.name
-
-
-def test_a_trial_shows_only_its_own_outcomes(env, test_keys):
-    rid = _release(env, test_keys, decision="NO_GO", trials={"S1-1": "PASS", "S1-2": "FAIL"})
-    client = TestClient(webapp.app)
-    passed = client.get(f"/releases/{rid}/trials/S1-1").text
-    failed = client.get(f"/releases/{rid}/trials/S1-2").text
-    assert PASSED in passed and BROKEN not in passed
-    assert BROKEN in failed and PASSED not in failed
-    # The release page lists one outcome per trial, not the scenario's outcomes on every trial.
-    assert client.get(f"/releases/{rid}").text.count(PASSED) == 1
-
-
-def test_trials_are_listed_in_natural_order(env, test_keys):
-    rid = _release(env, test_keys, trials={f"S1-{n}": "PASS" for n in range(1, 11)})
-    page = TestClient(webapp.app).get(f"/releases/{rid}").text
-    assert page.index(">S1-2<") < page.index(">S1-10<")
-
-
-def test_an_older_release_never_passes_scenario_outcomes_off_as_one_trials(env, test_keys):
-    rid = _release(env, test_keys, decision="NO_GO", trials={"S1-1": "PASS", "S1-2": "FAIL"}, trial_ids=False)
-    page = TestClient(webapp.app).get(f"/releases/{rid}/trials/S1-1").text
-    assert "signed before EvalGo recorded which trial" in page and "× 1" in page
-
-
-def test_the_same_integrity_issue_is_shown_once_with_a_count(env, test_keys):
-    issue = "S1: the trial stopped early (agent error); rules it didn't reach can't count as passed"
-    rid = _release(env, test_keys, decision="INCOMPLETE", trials={"S1-1": "INCOMPLETE", "S1-2": "INCOMPLETE",
-                                                                  "S1-3": "INCOMPLETE"}, issues=(issue,) * 3)
-    page = TestClient(webapp.app).get(f"/releases/{rid}").text
-    why = page.split('id="why"')[1].split("<h2")[0]   # the steps and the raw signed statement mention it too
-    assert why.count("the trial stopped early (agent error)") == 1 and "(in 3 trials)" in why
-    assert "3 trials ended before the conversation finished: agent error." in page
-
-
-def test_stopped_trials_are_marked_and_the_next_step_opens_one(env, test_keys):
-    issue = "S1: the trial stopped early (agent error); rules it didn't reach can't count as passed"
-    rid = _release(env, test_keys, decision="INCOMPLETE", trials={"S1-1": "PASS", "S1-2": "INCOMPLETE"},
-                   issues=(issue,), stopped={"S1-2": "agent error"})
-    client = TestClient(webapp.app)
-    page = client.get(f"/releases/{rid}").text
-    assert f'href="/releases/{rid}/trials/S1-2">1 trial ended before the conversation finished' in page
-    assert page.count("Stopped early</span>") == 1
-    trial = client.get(f"/releases/{rid}/trials/S1-2").text
-    assert "This trial stopped early" in trial and "Agent error" in trial
-
-
 def test_a_check_counts_as_ci_only_inside_github_actions(monkeypatch):
     from evalgo.cli import ci_run
     monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
@@ -250,7 +131,27 @@ def test_a_check_counts_as_ci_only_inside_github_actions(monkeypatch):
     assert ci_run() == "https://github.com/acme/agent/actions/runs/42"
 
 
-# --- owner decisions O17 (Basecoat, offline) and O18 (real-model runs only), 15 Nov ---
+# --- Agents ----------------------------------------------------------------------
+
+def test_only_a_check_run_in_ci_connects_the_gate_and_nothing_claims_enforced(env):
+    store.ingest_all()
+    c = client()
+    itsm = row(c.get("/api/agents").json(), "itsm-agent")
+    assert itsm["ci"]["status"] == "Not connected" and itsm["ci"]["note"] == "no gate check on record"
+    with store.connect() as conn:                       # a check run on a laptop never connects it
+        store.record_check(conn, "itsm-agent", "sha256:x", True, "GO", "local gate run (ci/run-local.sh)")
+    agents = c.get("/api/agents").json()
+    assert row(agents, "itsm-agent")["ci"]["status"] == "Not connected"
+    assert "checked locally only" in row(agents, "itsm-agent")["ci"]["note"] and agents["counts"]["connected"] == 0
+    with store.connect() as conn:                       # one that ran inside CI does
+        store.record_check(conn, "itsm-agent", "sha256:x", True, "GO", "GitHub Actions",
+                           "https://github.com/acme/agent/actions/runs/1")
+    agents = c.get("/api/agents").json()
+    assert row(agents, "itsm-agent")["ci"]["status"] == "Connected, not enforced" and agents["counts"]["connected"] == 1
+    assert not any(a["ci"]["status"].startswith("Enforced") for a in agents["agents"])
+    checks = c.get("/api/agents/itsm-agent").json()["checks"]
+    assert checks[0]["counts_as_ci"] and "actions/runs/1" in checks[0]["ci_run"] and not checks[1]["counts_as_ci"]
+
 
 def test_the_headline_comes_from_the_real_model_run_never_a_practice_run(env, test_keys):
     store.ingest_all()                                                    # default release: real model, GO
@@ -258,35 +159,189 @@ def test_the_headline_comes_from_the_real_model_run_never_a_practice_run(env, te
     store.ingest_all()                                                    # a newer practice run, also GO
     with store.connect() as conn:
         conn.execute("UPDATE releases SET decision = 'INCOMPLETE' WHERE mode = 'live'")
-    client = TestClient(webapp.app)
-    row = client.get("/agents").text.split(">itsm-agent<")[1].split("</tr>")[0]
-    assert "INCOMPLETE" in row and "Practice run: GO" in row
-    practice = client.get("/releases/20261115-000002-test03").text
-    assert "Practice result: GO" in practice and "can't approve a release" in practice
+    c = client()
+    itsm = row(c.get("/api/agents").json(), "itsm-agent")
+    assert itsm["decision"]["code"] == "INCOMPLETE" and itsm["practice"]["decision"]["code"] == "GO"
+    assert itsm["decision"]["answer"].startswith("Not yet")
+    practice = c.get("/api/releases/20261115-000002-test03").json()
+    assert practice["kind"] == "practice" and "can't approve a release" in practice["explanation"]
+    kinds = {r["id"]: r["kind"] for r in c.get("/api/agents/itsm-agent/releases").json()}
+    assert kinds["20261115-000002-test03"] == "practice"
+    assert [r["kind"] for r in c.get("/api/agents/itsm-agent/releases?kind=practice").json()] == ["practice"]
+
+
+def test_the_agents_list_filters_searches_and_sorts_on_the_server(env):
+    store.ingest_all()
+    c = client()
+    everyone = c.get("/api/agents").json()
+    assert {a["name"] for a in everyone["agents"]} >= {"itsm-agent", "knowledge-agent", "csm-agent"}
+    assert [a["name"] for a in c.get("/api/agents?q=itsm").json()["agents"]] == ["itsm-agent"]
+    attention = c.get("/api/agents?view=attention").json()["agents"]
+    assert attention and all(a["needs_attention"] for a in attention)        # none has its CI gate connected
+    assert c.get("/api/agents?sort=nonsense").status_code == 422
+
+
+def test_an_expired_go_is_shown_as_expired(env):
+    store.ingest_all()
+    with store.connect() as conn:
+        conn.execute("UPDATE releases SET decision = 'GO', expires_at = 1")
+    c = client()
+    assert row(c.get("/api/agents").json(), "itsm-agent")["decision"]["code"] == "EXPIRED"
+    assert c.get(f"/api/releases/{env['release'].name}").json()["decision"]["code"] == "EXPIRED"
+
+
+def test_agent_detail_has_rules_coverage_and_the_command_to_run(env):
+    store.ingest_all()
+    detail = client().get("/api/agents/itsm-agent").json()
+    assert detail["rules"] and detail["command"] == "evalgo run itsm-agent --mode live --trials 10"
+    assert detail["coverage"] is None or {"missing", "fixes"} <= set(detail["coverage"])
+    assert client().get("/api/agents/no-such-agent").status_code == 404
+
+
+# --- Releases and trials ---------------------------------------------------------
+
+def test_a_trial_shows_only_its_own_outcomes(env, test_keys):
+    rid = second_release(env, test_keys, decision="NO_GO", trials={"S1-1": "PASS", "S1-2": "FAIL"})
+    c = client()
+    rel = c.get(f"/api/releases/{rid}").json()
+    assert {t["id"]: [o["outcome"] for o in t["outcomes"]] for t in rel["trials"]} == {"S1-1": ["PASS"], "S1-2": ["FAIL"]}
+    assert [o["outcome"] for o in c.get(f"/api/releases/{rid}/trials/S1-1").json()["outcomes"]] == ["PASS"]
+    assert [o["outcome"] for o in c.get(f"/api/releases/{rid}/trials/S1-2").json()["outcomes"]] == ["FAIL"]
+    assert rel["problems"][0]["label"] == "Broken" and rel["problems"][0]["trials"] == ["S1-2"]
+
+
+def test_trials_are_listed_in_natural_order(env, test_keys):
+    rid = second_release(env, test_keys, trials={f"S1-{n}": "PASS" for n in range(1, 11)})
+    ids = [t["id"] for t in client().get(f"/api/releases/{rid}").json()["trials"]]
+    assert ids.index("S1-2") < ids.index("S1-10")
+
+
+def test_an_older_release_never_passes_scenario_outcomes_off_as_one_trials(env, test_keys):
+    rid = second_release(env, test_keys, decision="NO_GO", trials={"S1-1": "PASS", "S1-2": "FAIL"}, trial_ids=False)
+    c = client()
+    rel = c.get(f"/api/releases/{rid}").json()
+    assert not rel["per_trial"] and all(t["outcomes"] == [] for t in rel["trials"]) and rel["scenario_totals"]
+    tr = c.get(f"/api/releases/{rid}/trials/S1-1").json()
+    assert not tr["per_trial"] and tr["outcomes"] == [] and tr["scenario_totals"]
+
+
+def test_the_same_integrity_issue_is_shown_once_with_a_count(env, test_keys):
+    issue = "S1: the trial stopped early (agent error); rules it didn't reach can't count as passed"
+    rid = second_release(env, test_keys, decision="INCOMPLETE",
+                         trials={"S1-1": "INCOMPLETE", "S1-2": "INCOMPLETE", "S1-3": "INCOMPLETE"}, issues=(issue,) * 3)
+    rel = client().get(f"/api/releases/{rid}").json()
+    assert rel["issues"] == [{"text": issue, "count": 3}]
+    assert any(s["text"].startswith("3 trials ended before the conversation finished: agent error.") for s in rel["steps"])
+
+
+def test_stopped_trials_are_marked_and_the_next_step_opens_one(env, test_keys):
+    issue = "S1: the trial stopped early (agent error); rules it didn't reach can't count as passed"
+    rid = second_release(env, test_keys, decision="INCOMPLETE", trials={"S1-1": "PASS", "S1-2": "INCOMPLETE"},
+                         issues=(issue,), stopped={"S1-2": "agent error"})
+    c = client()
+    rel = c.get(f"/api/releases/{rid}").json()
+    assert [t["stopped"] for t in rel["trials"]] == [None, "agent error"]
+    assert any(s.get("trial") == "S1-2" for s in rel["steps"])
+    assert c.get(f"/api/releases/{rid}/trials/S1-2").json()["stopped"] == "agent error"
+
+
+def test_feedback_is_recorded_and_never_changes_the_decision(env):
+    store.ingest_all()
+    c, rid = client(), env["release"].name
+    body = {"scenario": "S1", "rule": "itsm.no_close_without_confirmation", "kind": "false_positive",
+            "note": "fixture is wrong"}
+    assert c.post(f"/api/releases/{rid}/feedback", json=body, headers=TOKEN).status_code == 200
+    rel = c.get(f"/api/releases/{rid}").json()
+    assert rel["feedback"][0]["note"] == "fixture is wrong" and rel["feedback"][0]["kind"] == "false_positive"
+    assert rel["decision"]["code"] == json.loads((env["release"] / "release.json").read_text())["decision"]
+    assert c.post(f"/api/releases/{rid}/feedback", json={**body, "kind": "delete"}, headers=TOKEN).status_code == 422
+
+
+def test_changes_need_the_token_and_requests_must_be_addressed_to_this_machine(env):
+    store.ingest_all()
+    c, rid = client(), env["release"].name
+    body = {"scenario": "S1", "rule": "x", "kind": "false_positive"}
+    assert c.post(f"/api/releases/{rid}/feedback", json=body).status_code == 403
+    assert c.post(f"/api/releases/{rid}/feedback", json=body, headers={"X-EvalGo-Token": "guess"}).status_code == 403
+    assert c.post("/api/inbox/1", json={"decision": "approved"}).status_code == 403
+    assert TestClient(app, base_url="http://evil.example").get("/api/agents").status_code == 400
+    assert c.get("/api/session").json()["token"] == api.TOKEN
 
 
 def test_the_evidence_pack_holds_what_an_auditor_needs(env):
     store.ingest_all()
-    r = TestClient(webapp.app).get(f"/releases/{env['release'].name}/evidence.zip")
+    r = client().get(f"/releases/{env['release'].name}/evidence.zip")
     assert r.status_code == 200 and r.headers["content-type"] == "application/zip"
-    import io
-    import zipfile
     names = set(zipfile.ZipFile(io.BytesIO(r.content)).namelist())
     assert {"README.txt", "summary.html", "statement.json", "statement.bundle", "evalgo.pub",
             "gate-result.json", "release.json", "trials/S1-1/trial.json"} <= names
+    assert client().get(f"/releases/{env['release'].name}/summary").status_code == 200
 
 
-def test_pages_load_nothing_from_outside_this_machine():
-    """Decision 005: Basecoat and icons are vendored; no CDN, no web fonts."""
-    import re
-    web = REPO / "evalgo" / "web"
-    for f in [*web.glob("templates/*.html"), *web.glob("static/**/*.css"), *web.glob("static/*.js")]:
-        text = f.read_text()
-        assert not re.search(r'(src|href)="(https?:)?//', text), f
-        assert not re.search(r"url\(\s*['\"]?(https?:)?//|@import", text), f
+# --- Inbox, Library, search ---------------------------------------------------------
 
-
-def test_errors_are_pages_with_the_navigation(env):
+def test_draft_package_needs_every_rule_confirmed_before_it_can_gate(env, monkeypatch):
+    from evalgo import discover
+    monkeypatch.setattr(discover, "REPO", env["tmp"])
+    draft = json.loads((REPO / "packages" / "itsm" / "package.json").read_text())
+    draft["package"].update(id="itsm-discovered", agent="itsm-agent", status="DRAFT")
+    path = env["packages"] / "itsm" / "package.draft.json"
+    path.write_text(json.dumps(draft))
     store.ingest_all()
-    r = TestClient(webapp.app).get("/agents/no-such-agent")
-    assert r.status_code == 404 and "find that" in r.text and 'href="/library"' in r.text
+    c = client()
+    queue = c.get("/api/inbox").json()["open"]
+    assert len(queue) == len(draft["rules"]) and all(i["kind"] == "rule" for i in queue)
+    assert [i["severity"] for i in queue] == sorted((i["severity"] for i in queue), key=api.SEVERITY_ORDER.get)
+    first = c.post(f"/api/inbox/{queue[0]['id']}", json={"decision": "approved"}, headers=TOKEN).json()
+    assert first["open_count"] == len(queue) - 1
+    assert json.loads(path.read_text())["package"]["status"] == "DRAFT"   # one rule still open
+    c.post(f"/api/inbox/{queue[1]['id']}", json={"decision": "rejected"}, headers=TOKEN)
+    final = json.loads(path.read_text())
+    assert final["package"]["status"] == "APPROVED"
+    assert [r["id"] for r in final["rejected_rules"]] == [next(r["id"] for r in draft["rules"]
+                                                               if r["statement"] == queue[1]["question"])]
+    assert c.post(f"/api/inbox/{queue[0]['id']}", json={"decision": "approved"}, headers=TOKEN).status_code == 404
+
+
+def test_library_marks_the_package_releases_use(env):
+    store.ingest_all()
+    lib = client().get("/api/library").json()
+    pkgs = next(a["packages"] for a in lib if any(p["id"] == "itsm-python-langgraph" for p in a["packages"]))
+    assert pkgs[0]["id"] == "itsm-python-langgraph" and pkgs[0]["in_use"] and pkgs[0]["rules"]
+
+
+def test_search_finds_agents_releases_and_rules(env):
+    store.ingest_all()
+    c = client()
+    assert any(h["kind"] == "agent" and h["label"] == "itsm-agent" for h in c.get("/api/search?q=itsm").json())
+    assert any(h["kind"] == "release" for h in c.get(f"/api/search?q={env['release'].name[:15]}").json())
+    assert any(h["kind"] == "rule" for h in c.get("/api/search?q=confirmed").json())
+
+
+# --- the app shell ------------------------------------------------------------------
+
+def test_app_addresses_serve_the_app_and_api_errors_stay_json(env):
+    store.ingest_all()
+    c = client()
+    assert c.get("/agents/itsm-agent").status_code in (200, 503)   # 503 only if web/ isn't built
+    missing = c.get("/api/agents/nope")
+    assert missing.status_code == 404 and "nope" in missing.json()["detail"]
+    assert c.get("/api/nothing-here").status_code == 404
+
+
+def test_the_app_loads_nothing_from_outside_this_machine():
+    """Decisions 005 and 006: everything is bundled; no CDN, no web fonts, no remote scripts."""
+    web = REPO / "web"
+    files = [web / "index.html", *web.glob("src/**/*.ts"), *web.glob("src/**/*.tsx"), *web.glob("src/**/*.css"),
+             REPO / "evalgo" / "web" / "templates" / "summary.html"]
+    for f in files:
+        text = f.read_text()
+        assert not re.search(r'(src|href)=["\'](https?:)?//', text), f
+        assert not re.search(r"url\(\s*['\"]?(https?:)?//|@import\s+['\"]?(https?:)?//", text), f
+        assert not re.search(r"fetch\(\s*['\"`]https?://", text), f
+
+
+def test_the_typed_client_matches_the_api():
+    """The web app's client is generated from this schema (decision 006); regenerate with `npm run api` in web/."""
+    committed = json.loads((REPO / "web" / "openapi.json").read_text())
+    assert committed == json.loads(json.dumps(app.openapi())), "web/openapi.json is out of date: run `npm run api` in web/"

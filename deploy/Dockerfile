@@ -1,4 +1,13 @@
 # EvalGo web app (trusted side). The harness runs separately, in the isolated VM.
+
+# Build the front end (decision 006). Node is only used here; the running image has none.
+FROM node:24.11.1-slim AS web
+WORKDIR /src/web
+COPY web/package.json web/package-lock.json ./
+RUN npm ci --ignore-scripts --no-audit --no-fund
+COPY web/ ./
+RUN npm run build
+
 FROM python:3.12-slim
 COPY --from=ghcr.io/sigstore/cosign/cosign:v2.6.1 /ko-app/cosign /usr/local/bin/cosign
 COPY --from=ghcr.io/astral-sh/uv:0.9.7 /uv /usr/local/bin/uv
@@ -6,6 +15,7 @@ WORKDIR /app
 COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-dev --no-install-project
 COPY evalgo ./evalgo
+COPY --from=web /src/evalgo/web/static/app ./evalgo/web/static/app
 COPY evaluators ./evaluators
 COPY evidence ./evidence
 COPY gate ./gate

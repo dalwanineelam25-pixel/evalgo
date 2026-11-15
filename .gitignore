@@ -6,3 +6,7 @@ experiments/*/data/
 experiments/*/logs/
 results/releases/*/*/trials/
 results/final-suite/runs/
+web/node_modules/
+web/test-results/
+web/playwright-report/
+evalgo/web/static/app/

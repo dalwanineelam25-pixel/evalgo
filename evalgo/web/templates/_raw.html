@@ -1,9 +1,0 @@
-{# Raw data, one click deeper, with a Copy button (AGENTS.md rule 12). #}
-{% macro technical(id, data, label="Technical view") -%}
-<details class="technical"><summary>{{ label }}</summary>
-  <div class="row"><button type="button" class="btn" data-variant="outline" data-size="sm" data-copy="{{ id }}">Copy</button></div>
-  <pre class="raw" id="{{ id }}">{{ data|pretty }}</pre>
-</details>
-{%- endmacro %}
-{# A rule outcome in plain words, with its colour. #}
-{% macro outcome(o) -%}{% set x = OUTCOMES.get(o, (o, "none")) %}<span class="outcome" data-tone="{{ x[1] }}">{{ x[0] }}</span>{%- endmacro %}

@@ -1,0 +1,116 @@
+// Server data for every screen, through the client generated from FastAPI's schema.
+// The backend decides everything; these hooks only fetch and cache (decision 006).
+import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { client } from "./gen/client.gen";
+import * as sdk from "./gen/sdk.gen";
+import type { FeedbackIn, InboxDecision } from "./gen/types.gen";
+
+client.setConfig({ baseUrl: "" });
+
+/** Lists refresh on their own, so a decision that lands while you watch shows up. */
+const LIVE = 30_000;
+
+export type AgentsSearch = { view: "all" | "attention"; q: string; sort: "name" | "decision" | "evaluated" };
+export type ReleaseKind = "all" | "real" | "practice" | "selftest";
+
+export const sessionQuery = queryOptions({
+  queryKey: ["session"],
+  queryFn: async () => (await sdk.sessionApiSessionGet({ throwOnError: true })).data,
+  staleTime: Infinity,
+});
+
+export const agentsQuery = (search: AgentsSearch) => queryOptions({
+  queryKey: ["agents", search],
+  queryFn: async () => (await sdk.agentsApiAgentsGet({ query: search, throwOnError: true })).data,
+  refetchInterval: LIVE,
+});
+
+export const agentQuery = (name: string) => queryOptions({
+  queryKey: ["agent", name],
+  queryFn: async () => (await sdk.agentApiAgentsNameGet({ path: { name }, throwOnError: true })).data,
+  refetchInterval: LIVE,
+});
+
+export const agentReleasesQuery = (name: string, kind: ReleaseKind) => queryOptions({
+  queryKey: ["agent-releases", name, kind],
+  queryFn: async () =>
+    (await sdk.agentReleasesApiAgentsNameReleasesGet({ path: { name }, query: { kind }, throwOnError: true })).data,
+  refetchInterval: LIVE,
+});
+
+export const releaseQuery = (id: string) => queryOptions({
+  queryKey: ["release", id],
+  queryFn: async () => (await sdk.releaseApiReleasesReleaseIdGet({ path: { release_id: id }, throwOnError: true })).data,
+});
+
+export const trialQuery = (releaseId: string, trialId: string) => queryOptions({
+  queryKey: ["trial", releaseId, trialId],
+  queryFn: async () =>
+    (await sdk.trialApiReleasesReleaseIdTrialsTrialIdGet({
+      path: { release_id: releaseId, trial_id: trialId }, throwOnError: true,
+    })).data,
+});
+
+export const inboxQuery = queryOptions({
+  queryKey: ["inbox"],
+  queryFn: async () => (await sdk.inboxApiInboxGet({ throwOnError: true })).data,
+  refetchInterval: LIVE,
+});
+
+export const inboxCountQuery = queryOptions({
+  queryKey: ["inbox-count"],
+  queryFn: async () => (await sdk.inboxCountApiInboxCountGet({ throwOnError: true })).data,
+  refetchInterval: LIVE,
+});
+
+export const libraryQuery = queryOptions({
+  queryKey: ["library"],
+  queryFn: async () => (await sdk.libraryApiLibraryGet({ throwOnError: true })).data,
+});
+
+export const searchQuery = (q: string) => queryOptions({
+  queryKey: ["search", q],
+  queryFn: async () => (await sdk.searchApiSearchGet({ query: { q }, throwOnError: true })).data,
+  staleTime: 10_000,
+});
+
+function useToken() {
+  return useQuery(sessionQuery).data?.token ?? "";
+}
+
+/** Approve or reject an Inbox item. It can't be undone in the app, so screens ask first. */
+export function useDecide() {
+  const qc = useQueryClient();
+  const token = useToken();
+  return useMutation({
+    mutationFn: async ({ id, decision }: { id: number; decision: InboxDecision["decision"] }) =>
+      (await sdk.decideApiInboxItemIdPost({
+        path: { item_id: id }, body: { decision }, headers: { "X-EvalGo-Token": token }, throwOnError: true,
+      })).data,
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["inbox"] });
+      qc.invalidateQueries({ queryKey: ["inbox-count"] });
+      qc.invalidateQueries({ queryKey: ["library"] });
+    },
+  });
+}
+
+/** A person's view on a finding; recorded next to the result, never changes the decision. */
+export function useFeedback(releaseId: string) {
+  const qc = useQueryClient();
+  const token = useToken();
+  return useMutation({
+    mutationFn: async (body: FeedbackIn) =>
+      (await sdk.feedbackApiReleasesReleaseIdFeedbackPost({
+        path: { release_id: releaseId }, body, headers: { "X-EvalGo-Token": token }, throwOnError: true,
+      })).data,
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["release", releaseId] }),
+  });
+}
+
+/** FastAPI errors carry a plain-language `detail`; anything else falls back to its text. */
+export function errorText(error: unknown): string {
+  if (error && typeof error === "object" && "detail" in error && typeof error.detail === "string") return error.detail;
+  if (error instanceof Error) return error.message;
+  return "Something went wrong talking to EvalGo.";
+}

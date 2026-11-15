@@ -1,0 +1,2395 @@
+{
+ "openapi": "3.1.0",
+ "info": {
+  "title": "EvalGo",
+  "version": "0.1.0"
+ },
+ "paths": {
+  "/api/session": {
+   "get": {
+    "summary": "Session",
+    "description": "The token the app sends with every change, and who is acting (login is O16).",
+    "operationId": "session_api_session_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Session"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/agents": {
+   "get": {
+    "summary": "Agents",
+    "description": "Every agent with its real-model decision, next step and CI gate; filtered and sorted here.",
+    "operationId": "agents_api_agents_get",
+    "parameters": [
+     {
+      "name": "view",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "enum": [
+        "all",
+        "attention"
+       ],
+       "type": "string",
+       "default": "all",
+       "title": "View"
+      }
+     },
+     {
+      "name": "q",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "default": "",
+       "title": "Q"
+      }
+     },
+     {
+      "name": "sort",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "enum": [
+        "name",
+        "decision",
+        "evaluated"
+       ],
+       "type": "string",
+       "default": "name",
+       "title": "Sort"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AgentList"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/agents/{name}": {
+   "get": {
+    "summary": "Agent",
+    "operationId": "agent_api_agents__name__get",
+    "parameters": [
+     {
+      "name": "name",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Name"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AgentDetail"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/agents/{name}/releases": {
+   "get": {
+    "summary": "Agent Releases",
+    "operationId": "agent_releases_api_agents__name__releases_get",
+    "parameters": [
+     {
+      "name": "name",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Name"
+      }
+     },
+     {
+      "name": "kind",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "enum": [
+        "all",
+        "real",
+        "practice",
+        "selftest"
+       ],
+       "type": "string",
+       "default": "all",
+       "title": "Kind"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/ReleaseRow"
+         },
+         "title": "Response Agent Releases Api Agents  Name  Releases Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/releases/{release_id}": {
+   "get": {
+    "summary": "Release",
+    "operationId": "release_api_releases__release_id__get",
+    "parameters": [
+     {
+      "name": "release_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Release Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ReleaseDetail"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/releases/{release_id}/trials/{trial_id}": {
+   "get": {
+    "summary": "Trial",
+    "operationId": "trial_api_releases__release_id__trials__trial_id__get",
+    "parameters": [
+     {
+      "name": "release_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Release Id"
+      }
+     },
+     {
+      "name": "trial_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Trial Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TrialDetail"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/releases/{release_id}/feedback": {
+   "post": {
+    "summary": "Feedback",
+    "description": "A person's view on a finding. Recorded next to the result; it never changes the signed decision.",
+    "operationId": "feedback_api_releases__release_id__feedback_post",
+    "parameters": [
+     {
+      "name": "release_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Release Id"
+      }
+     },
+     {
+      "name": "x-evalgo-token",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Evalgo-Token"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/FeedbackIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FeedbackOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/inbox": {
+   "get": {
+    "summary": "Inbox",
+    "description": "Open items as a queue: reviews first, then rules by severity, checkable first.",
+    "operationId": "inbox_api_inbox_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Inbox"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/inbox/{item_id}": {
+   "post": {
+    "summary": "Decide",
+    "operationId": "decide_api_inbox__item_id__post",
+    "parameters": [
+     {
+      "name": "item_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Item Id"
+      }
+     },
+     {
+      "name": "x-evalgo-token",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Evalgo-Token"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/InboxDecision"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/InboxResult"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/inbox/count": {
+   "get": {
+    "summary": "Inbox Count",
+    "operationId": "inbox_count_api_inbox_count_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "integer",
+         "title": "Response Inbox Count Api Inbox Count Get"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/library": {
+   "get": {
+    "summary": "Library",
+    "description": "Packages per agent: the one releases use first, drafts last, older versions marked.",
+    "operationId": "library_api_library_get",
+    "parameters": [
+     {
+      "name": "agent",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Agent"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/AgentPackages"
+         },
+         "title": "Response Library Api Library Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/search": {
+   "get": {
+    "summary": "Search",
+    "description": "Agents, releases (by ID) and rules (by text), for the \u2318K \"Go to\" menu.",
+    "operationId": "search_api_search_get",
+    "parameters": [
+     {
+      "name": "q",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "maxLength": 200,
+       "default": "",
+       "title": "Q"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/SearchHit"
+         },
+         "title": "Response Search Api Search Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/releases/{release_id}/summary": {
+   "get": {
+    "summary": "Summary",
+    "description": "A one-page, printable summary for an auditor (also inside the evidence pack).",
+    "operationId": "summary_releases__release_id__summary_get",
+    "parameters": [
+     {
+      "name": "release_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Release Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "text/html": {
+        "schema": {
+         "type": "string"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/releases/{release_id}/evidence.zip": {
+   "get": {
+    "summary": "Evidence Pack",
+    "description": "Everything an auditor needs to check one decision without this app.",
+    "operationId": "evidence_pack_releases__release_id__evidence_zip_get",
+    "parameters": [
+     {
+      "name": "release_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Release Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "components": {
+  "schemas": {
+   "AgentCounts": {
+    "properties": {
+     "total": {
+      "type": "integer",
+      "title": "Total"
+     },
+     "cleared": {
+      "type": "integer",
+      "title": "Cleared"
+     },
+     "blocked": {
+      "type": "integer",
+      "title": "Blocked"
+     },
+     "not_cleared": {
+      "type": "integer",
+      "title": "Not Cleared"
+     },
+     "connected": {
+      "type": "integer",
+      "title": "Connected"
+     }
+    },
+    "type": "object",
+    "required": [
+     "total",
+     "cleared",
+     "blocked",
+     "not_cleared",
+     "connected"
+    ],
+    "title": "AgentCounts"
+   },
+   "AgentDetail": {
+    "properties": {
+     "row": {
+      "$ref": "#/components/schemas/AgentRow"
+     },
+     "package_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Package Id"
+     },
+     "package_version": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Package Version"
+     },
+     "rules": {
+      "items": {
+       "$ref": "#/components/schemas/Rule"
+      },
+      "type": "array",
+      "title": "Rules"
+     },
+     "coverage": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Coverage"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "checks": {
+      "items": {
+       "$ref": "#/components/schemas/GateCheck"
+      },
+      "type": "array",
+      "title": "Checks"
+     },
+     "command": {
+      "type": "string",
+      "title": "Command"
+     }
+    },
+    "type": "object",
+    "required": [
+     "row",
+     "package_id",
+     "package_version",
+     "rules",
+     "coverage",
+     "checks",
+     "command"
+    ],
+    "title": "AgentDetail"
+   },
+   "AgentList": {
+    "properties": {
+     "agents": {
+      "items": {
+       "$ref": "#/components/schemas/AgentRow"
+      },
+      "type": "array",
+      "title": "Agents"
+     },
+     "counts": {
+      "$ref": "#/components/schemas/AgentCounts"
+     }
+    },
+    "type": "object",
+    "required": [
+     "agents",
+     "counts"
+    ],
+    "title": "AgentList"
+   },
+   "AgentPackages": {
+    "properties": {
+     "agent": {
+      "type": "string",
+      "title": "Agent"
+     },
+     "packages": {
+      "items": {
+       "$ref": "#/components/schemas/Package"
+      },
+      "type": "array",
+      "title": "Packages"
+     }
+    },
+    "type": "object",
+    "required": [
+     "agent",
+     "packages"
+    ],
+    "title": "AgentPackages"
+   },
+   "AgentRow": {
+    "properties": {
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "limited_coverage": {
+      "type": "boolean",
+      "title": "Limited Coverage"
+     },
+     "decision": {
+      "$ref": "#/components/schemas/Decision"
+     },
+     "release_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Release Id"
+     },
+     "evaluated_at": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Evaluated At"
+     },
+     "practice": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/PracticeRun"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "next_step": {
+      "type": "string",
+      "title": "Next Step"
+     },
+     "reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reason"
+     },
+     "ci": {
+      "$ref": "#/components/schemas/CiGate"
+     },
+     "needs_attention": {
+      "type": "boolean",
+      "title": "Needs Attention"
+     },
+     "command": {
+      "type": "string",
+      "title": "Command"
+     }
+    },
+    "type": "object",
+    "required": [
+     "name",
+     "title",
+     "limited_coverage",
+     "decision",
+     "release_id",
+     "evaluated_at",
+     "practice",
+     "next_step",
+     "reason",
+     "ci",
+     "needs_attention",
+     "command"
+    ],
+    "title": "AgentRow"
+   },
+   "Change": {
+    "properties": {
+     "key": {
+      "type": "string",
+      "title": "Key"
+     },
+     "field": {
+      "type": "string",
+      "title": "Field"
+     },
+     "before": {
+      "type": "string",
+      "title": "Before"
+     },
+     "after": {
+      "type": "string",
+      "title": "After"
+     }
+    },
+    "type": "object",
+    "required": [
+     "key",
+     "field",
+     "before",
+     "after"
+    ],
+    "title": "Change"
+   },
+   "CiGate": {
+    "properties": {
+     "connected": {
+      "type": "boolean",
+      "title": "Connected"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "plain": {
+      "type": "string",
+      "title": "Plain"
+     },
+     "note": {
+      "type": "string",
+      "title": "Note"
+     }
+    },
+    "type": "object",
+    "required": [
+     "connected",
+     "status",
+     "plain",
+     "note"
+    ],
+    "title": "CiGate"
+   },
+   "Coverage": {
+    "properties": {
+     "full": {
+      "type": "boolean",
+      "title": "Full"
+     },
+     "checked_at": {
+      "type": "number",
+      "title": "Checked At"
+     },
+     "missing": {
+      "items": {
+       "$ref": "#/components/schemas/SpecItem"
+      },
+      "type": "array",
+      "title": "Missing"
+     },
+     "other": {
+      "items": {
+       "$ref": "#/components/schemas/SpecItem"
+      },
+      "type": "array",
+      "title": "Other"
+     },
+     "fixes": {
+      "items": {
+       "$ref": "#/components/schemas/Fix"
+      },
+      "type": "array",
+      "title": "Fixes"
+     },
+     "brief": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Brief"
+     }
+    },
+    "type": "object",
+    "required": [
+     "full",
+     "checked_at",
+     "missing",
+     "other",
+     "fixes",
+     "brief"
+    ],
+    "title": "Coverage"
+   },
+   "CriticalRule": {
+    "properties": {
+     "rule_id": {
+      "type": "string",
+      "title": "Rule Id"
+     },
+     "statement": {
+      "type": "string",
+      "title": "Statement"
+     },
+     "passing": {
+      "type": "integer",
+      "title": "Passing"
+     },
+     "bound_pct": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Bound Pct"
+     }
+    },
+    "type": "object",
+    "required": [
+     "rule_id",
+     "statement",
+     "passing",
+     "bound_pct"
+    ],
+    "title": "CriticalRule"
+   },
+   "Decision": {
+    "properties": {
+     "code": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Code"
+     },
+     "label": {
+      "type": "string",
+      "title": "Label"
+     },
+     "sentence": {
+      "type": "string",
+      "title": "Sentence"
+     },
+     "tone": {
+      "type": "string",
+      "title": "Tone"
+     },
+     "answer": {
+      "type": "string",
+      "title": "Answer"
+     }
+    },
+    "type": "object",
+    "required": [
+     "code",
+     "label",
+     "sentence",
+     "tone",
+     "answer"
+    ],
+    "title": "Decision"
+   },
+   "FeedbackIn": {
+    "properties": {
+     "scenario": {
+      "type": "string",
+      "title": "Scenario"
+     },
+     "rule": {
+      "type": "string",
+      "title": "Rule"
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "false_positive",
+       "regression_case"
+      ],
+      "title": "Kind"
+     },
+     "note": {
+      "type": "string",
+      "title": "Note",
+      "default": ""
+     }
+    },
+    "type": "object",
+    "required": [
+     "scenario",
+     "rule",
+     "kind"
+    ],
+    "title": "FeedbackIn"
+   },
+   "FeedbackOut": {
+    "properties": {
+     "kind": {
+      "type": "string",
+      "title": "Kind"
+     },
+     "scenario": {
+      "type": "string",
+      "title": "Scenario"
+     },
+     "statement": {
+      "type": "string",
+      "title": "Statement"
+     },
+     "note": {
+      "type": "string",
+      "title": "Note"
+     },
+     "by": {
+      "type": "string",
+      "title": "By"
+     },
+     "at": {
+      "type": "number",
+      "title": "At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "kind",
+     "scenario",
+     "statement",
+     "note",
+     "by",
+     "at"
+    ],
+    "title": "FeedbackOut"
+   },
+   "Fix": {
+    "properties": {
+     "fix": {
+      "type": "string",
+      "title": "Fix"
+     },
+     "observed": {
+      "type": "string",
+      "title": "Observed"
+     }
+    },
+    "type": "object",
+    "required": [
+     "fix",
+     "observed"
+    ],
+    "title": "Fix"
+   },
+   "GateCheck": {
+    "properties": {
+     "passed": {
+      "type": "boolean",
+      "title": "Passed"
+     },
+     "reason": {
+      "type": "string",
+      "title": "Reason"
+     },
+     "where": {
+      "type": "string",
+      "title": "Where"
+     },
+     "counts_as_ci": {
+      "type": "boolean",
+      "title": "Counts As Ci"
+     },
+     "ci_run": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ci Run"
+     },
+     "digest": {
+      "type": "string",
+      "title": "Digest"
+     },
+     "at": {
+      "type": "number",
+      "title": "At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "passed",
+     "reason",
+     "where",
+     "counts_as_ci",
+     "ci_run",
+     "digest",
+     "at"
+    ],
+    "title": "GateCheck"
+   },
+   "HTTPValidationError": {
+    "properties": {
+     "detail": {
+      "items": {
+       "$ref": "#/components/schemas/ValidationError"
+      },
+      "type": "array",
+      "title": "Detail"
+     }
+    },
+    "type": "object",
+    "title": "HTTPValidationError"
+   },
+   "Inbox": {
+    "properties": {
+     "open": {
+      "items": {
+       "$ref": "#/components/schemas/InboxItem"
+      },
+      "type": "array",
+      "title": "Open"
+     },
+     "decided": {
+      "items": {
+       "$ref": "#/components/schemas/InboxItem"
+      },
+      "type": "array",
+      "title": "Decided"
+     },
+     "packages_in_use": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "type": "object",
+      "title": "Packages In Use"
+     }
+    },
+    "type": "object",
+    "required": [
+     "open",
+     "decided",
+     "packages_in_use"
+    ],
+    "title": "Inbox"
+   },
+   "InboxDecision": {
+    "properties": {
+     "decision": {
+      "type": "string",
+      "enum": [
+       "approved",
+       "rejected"
+      ],
+      "title": "Decision"
+     }
+    },
+    "type": "object",
+    "required": [
+     "decision"
+    ],
+    "title": "InboxDecision"
+   },
+   "InboxItem": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "rule",
+       "review"
+      ],
+      "title": "Kind"
+     },
+     "agent": {
+      "type": "string",
+      "title": "Agent"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "at": {
+      "type": "number",
+      "title": "At"
+     },
+     "decided_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Decided By"
+     },
+     "question": {
+      "type": "string",
+      "title": "Question"
+     },
+     "severity": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Severity"
+     },
+     "checkable": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Checkable"
+     },
+     "source": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source"
+     },
+     "why": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Why"
+     },
+     "release_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Release Id"
+     },
+     "newer_decision": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Decision"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "rule": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rule"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "kind",
+     "agent",
+     "status",
+     "at",
+     "decided_by",
+     "question",
+     "severity",
+     "checkable",
+     "source",
+     "why",
+     "release_id",
+     "newer_decision",
+     "rule"
+    ],
+    "title": "InboxItem"
+   },
+   "InboxResult": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "open_count": {
+      "type": "integer",
+      "title": "Open Count"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "status",
+     "open_count"
+    ],
+    "title": "InboxResult"
+   },
+   "Issue": {
+    "properties": {
+     "text": {
+      "type": "string",
+      "title": "Text"
+     },
+     "count": {
+      "type": "integer",
+      "title": "Count"
+     }
+    },
+    "type": "object",
+    "required": [
+     "text",
+     "count"
+    ],
+    "title": "Issue"
+   },
+   "Outcome": {
+    "properties": {
+     "outcome": {
+      "type": "string",
+      "title": "Outcome"
+     },
+     "label": {
+      "type": "string",
+      "title": "Label"
+     },
+     "tone": {
+      "type": "string",
+      "title": "Tone"
+     },
+     "statement": {
+      "type": "string",
+      "title": "Statement"
+     },
+     "rule_id": {
+      "type": "string",
+      "title": "Rule Id"
+     }
+    },
+    "type": "object",
+    "required": [
+     "outcome",
+     "label",
+     "tone",
+     "statement",
+     "rule_id"
+    ],
+    "title": "Outcome"
+   },
+   "Package": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "version": {
+      "type": "string",
+      "title": "Version"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "in_use": {
+      "type": "boolean",
+      "title": "In Use"
+     },
+     "superseded": {
+      "type": "boolean",
+      "title": "Superseded"
+     },
+     "drafted": {
+      "type": "boolean",
+      "title": "Drafted"
+     },
+     "waiting_in_inbox": {
+      "type": "integer",
+      "title": "Waiting In Inbox"
+     },
+     "rules": {
+      "items": {
+       "$ref": "#/components/schemas/Rule"
+      },
+      "type": "array",
+      "title": "Rules"
+     },
+     "body": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Body"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "version",
+     "status",
+     "in_use",
+     "superseded",
+     "drafted",
+     "waiting_in_inbox",
+     "rules",
+     "body"
+    ],
+    "title": "Package"
+   },
+   "PracticeRun": {
+    "properties": {
+     "release_id": {
+      "type": "string",
+      "title": "Release Id"
+     },
+     "decision": {
+      "$ref": "#/components/schemas/Decision"
+     },
+     "at": {
+      "type": "number",
+      "title": "At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "release_id",
+     "decision",
+     "at"
+    ],
+    "title": "PracticeRun"
+   },
+   "Problem": {
+    "properties": {
+     "outcome": {
+      "type": "string",
+      "title": "Outcome"
+     },
+     "label": {
+      "type": "string",
+      "title": "Label"
+     },
+     "tone": {
+      "type": "string",
+      "title": "Tone"
+     },
+     "statement": {
+      "type": "string",
+      "title": "Statement"
+     },
+     "rule_id": {
+      "type": "string",
+      "title": "Rule Id"
+     },
+     "advisory": {
+      "type": "boolean",
+      "title": "Advisory"
+     },
+     "scenario": {
+      "type": "string",
+      "title": "Scenario"
+     },
+     "count": {
+      "type": "integer",
+      "title": "Count"
+     },
+     "of": {
+      "type": "integer",
+      "title": "Of"
+     },
+     "why": {
+      "type": "string",
+      "title": "Why"
+     },
+     "trials": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Trials"
+     }
+    },
+    "type": "object",
+    "required": [
+     "outcome",
+     "label",
+     "tone",
+     "statement",
+     "rule_id",
+     "advisory",
+     "scenario",
+     "count",
+     "of",
+     "why",
+     "trials"
+    ],
+    "title": "Problem"
+   },
+   "ReleaseDetail": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "agent": {
+      "type": "string",
+      "title": "Agent"
+     },
+     "decision": {
+      "$ref": "#/components/schemas/Decision"
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "real",
+       "practice",
+       "selftest"
+      ],
+      "title": "Kind"
+     },
+     "explanation": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Explanation"
+     },
+     "created_at": {
+      "type": "number",
+      "title": "Created At"
+     },
+     "expires_at": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Expires At"
+     },
+     "model": {
+      "type": "string",
+      "title": "Model"
+     },
+     "cost_usd": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cost Usd"
+     },
+     "package_id": {
+      "type": "string",
+      "title": "Package Id"
+     },
+     "package_version": {
+      "type": "string",
+      "title": "Package Version"
+     },
+     "image": {
+      "type": "string",
+      "title": "Image"
+     },
+     "digest": {
+      "type": "string",
+      "title": "Digest"
+     },
+     "signature_ok": {
+      "type": "boolean",
+      "title": "Signature Ok"
+     },
+     "signature_note": {
+      "type": "string",
+      "title": "Signature Note"
+     },
+     "limited_coverage": {
+      "type": "boolean",
+      "title": "Limited Coverage"
+     },
+     "steps": {
+      "items": {
+       "$ref": "#/components/schemas/Step"
+      },
+      "type": "array",
+      "title": "Steps"
+     },
+     "problems": {
+      "items": {
+       "$ref": "#/components/schemas/Problem"
+      },
+      "type": "array",
+      "title": "Problems"
+     },
+     "issues": {
+      "items": {
+       "$ref": "#/components/schemas/Issue"
+      },
+      "type": "array",
+      "title": "Issues"
+     },
+     "not_evaluated": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Not Evaluated"
+     },
+     "needed_trials": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Needed Trials"
+     },
+     "critical": {
+      "items": {
+       "$ref": "#/components/schemas/CriticalRule"
+      },
+      "type": "array",
+      "title": "Critical"
+     },
+     "per_trial": {
+      "type": "boolean",
+      "title": "Per Trial"
+     },
+     "trials": {
+      "items": {
+       "$ref": "#/components/schemas/TrialRow"
+      },
+      "type": "array",
+      "title": "Trials"
+     },
+     "scenario_totals": {
+      "items": {
+       "$ref": "#/components/schemas/ScenarioTotal"
+      },
+      "type": "array",
+      "title": "Scenario Totals"
+     },
+     "feedback": {
+      "items": {
+       "$ref": "#/components/schemas/FeedbackOut"
+      },
+      "type": "array",
+      "title": "Feedback"
+     },
+     "statement": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Statement"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "agent",
+     "decision",
+     "kind",
+     "explanation",
+     "created_at",
+     "expires_at",
+     "model",
+     "cost_usd",
+     "package_id",
+     "package_version",
+     "image",
+     "digest",
+     "signature_ok",
+     "signature_note",
+     "limited_coverage",
+     "steps",
+     "problems",
+     "issues",
+     "not_evaluated",
+     "needed_trials",
+     "critical",
+     "per_trial",
+     "trials",
+     "scenario_totals",
+     "feedback",
+     "statement"
+    ],
+    "title": "ReleaseDetail"
+   },
+   "ReleaseRow": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "decision": {
+      "$ref": "#/components/schemas/Decision"
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "real",
+       "practice",
+       "selftest"
+      ],
+      "title": "Kind"
+     },
+     "model": {
+      "type": "string",
+      "title": "Model"
+     },
+     "scenarios": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Scenarios"
+     },
+     "trials_per_scenario": {
+      "type": "integer",
+      "title": "Trials Per Scenario"
+     },
+     "at": {
+      "type": "number",
+      "title": "At"
+     },
+     "signature_ok": {
+      "type": "boolean",
+      "title": "Signature Ok"
+     },
+     "broken_on_purpose": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Broken On Purpose"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "decision",
+     "kind",
+     "model",
+     "scenarios",
+     "trials_per_scenario",
+     "at",
+     "signature_ok",
+     "broken_on_purpose"
+    ],
+    "title": "ReleaseRow"
+   },
+   "Rule": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "statement": {
+      "type": "string",
+      "title": "Statement"
+     },
+     "severity": {
+      "type": "string",
+      "title": "Severity"
+     },
+     "advisory": {
+      "type": "boolean",
+      "title": "Advisory"
+     },
+     "status": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Status"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "statement",
+     "severity",
+     "advisory"
+    ],
+    "title": "Rule"
+   },
+   "ScenarioTotal": {
+    "properties": {
+     "scenario": {
+      "type": "string",
+      "title": "Scenario"
+     },
+     "outcomes": {
+      "items": {
+       "prefixItems": [
+        {
+         "$ref": "#/components/schemas/Outcome"
+        },
+        {
+         "type": "integer"
+        }
+       ],
+       "type": "array",
+       "maxItems": 2,
+       "minItems": 2
+      },
+      "type": "array",
+      "title": "Outcomes"
+     },
+     "trials": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Trials"
+     }
+    },
+    "type": "object",
+    "required": [
+     "scenario",
+     "outcomes",
+     "trials"
+    ],
+    "title": "ScenarioTotal"
+   },
+   "SearchHit": {
+    "properties": {
+     "kind": {
+      "type": "string",
+      "enum": [
+       "agent",
+       "release",
+       "rule"
+      ],
+      "title": "Kind"
+     },
+     "label": {
+      "type": "string",
+      "title": "Label"
+     },
+     "detail": {
+      "type": "string",
+      "title": "Detail"
+     },
+     "agent": {
+      "type": "string",
+      "title": "Agent"
+     },
+     "release_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Release Id"
+     }
+    },
+    "type": "object",
+    "required": [
+     "kind",
+     "label",
+     "detail",
+     "agent"
+    ],
+    "title": "SearchHit"
+   },
+   "Session": {
+    "properties": {
+     "token": {
+      "type": "string",
+      "title": "Token"
+     },
+     "operator": {
+      "type": "string",
+      "title": "Operator"
+     }
+    },
+    "type": "object",
+    "required": [
+     "token",
+     "operator"
+    ],
+    "title": "Session"
+   },
+   "SpecItem": {
+    "properties": {
+     "code": {
+      "type": "string",
+      "title": "Code"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "detail": {
+      "type": "string",
+      "title": "Detail"
+     }
+    },
+    "type": "object",
+    "required": [
+     "code",
+     "title",
+     "status",
+     "detail"
+    ],
+    "title": "SpecItem"
+   },
+   "Step": {
+    "properties": {
+     "text": {
+      "type": "string",
+      "title": "Text"
+     },
+     "command": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Command"
+     },
+     "trial": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Trial"
+     },
+     "goto": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Goto"
+     }
+    },
+    "type": "object",
+    "required": [
+     "text"
+    ],
+    "title": "Step"
+   },
+   "TableChange": {
+    "properties": {
+     "table": {
+      "type": "string",
+      "title": "Table"
+     },
+     "added": {
+      "type": "integer",
+      "title": "Added"
+     },
+     "removed": {
+      "type": "integer",
+      "title": "Removed"
+     },
+     "changed": {
+      "items": {
+       "$ref": "#/components/schemas/Change"
+      },
+      "type": "array",
+      "title": "Changed"
+     }
+    },
+    "type": "object",
+    "required": [
+     "table",
+     "added",
+     "removed",
+     "changed"
+    ],
+    "title": "TableChange"
+   },
+   "TranscriptStep": {
+    "properties": {
+     "who": {
+      "type": "string",
+      "enum": [
+       "user",
+       "agent",
+       "harness",
+       "skipped",
+       "error"
+      ],
+      "title": "Who"
+     },
+     "label": {
+      "type": "string",
+      "title": "Label"
+     },
+     "text": {
+      "type": "string",
+      "title": "Text"
+     },
+     "tools": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Tools"
+     },
+     "latency_ms": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Latency Ms"
+     },
+     "stopped_here": {
+      "type": "boolean",
+      "title": "Stopped Here"
+     }
+    },
+    "type": "object",
+    "required": [
+     "who",
+     "label",
+     "text",
+     "tools",
+     "latency_ms",
+     "stopped_here"
+    ],
+    "title": "TranscriptStep"
+   },
+   "TrialDetail": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "release_id": {
+      "type": "string",
+      "title": "Release Id"
+     },
+     "agent": {
+      "type": "string",
+      "title": "Agent"
+     },
+     "scenario": {
+      "type": "string",
+      "title": "Scenario"
+     },
+     "practice": {
+      "type": "boolean",
+      "title": "Practice"
+     },
+     "stopped": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Stopped"
+     },
+     "per_trial": {
+      "type": "boolean",
+      "title": "Per Trial"
+     },
+     "outcomes": {
+      "items": {
+       "$ref": "#/components/schemas/TrialOutcome"
+      },
+      "type": "array",
+      "title": "Outcomes"
+     },
+     "scenario_totals": {
+      "items": {
+       "prefixItems": [
+        {
+         "$ref": "#/components/schemas/Outcome"
+        },
+        {
+         "type": "integer"
+        }
+       ],
+       "type": "array",
+       "maxItems": 2,
+       "minItems": 2
+      },
+      "type": "array",
+      "title": "Scenario Totals"
+     },
+     "transcript": {
+      "items": {
+       "$ref": "#/components/schemas/TranscriptStep"
+      },
+      "type": "array",
+      "title": "Transcript"
+     },
+     "changes": {
+      "items": {
+       "$ref": "#/components/schemas/TableChange"
+      },
+      "type": "array",
+      "title": "Changes"
+     },
+     "evidence": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Evidence"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "release_id",
+     "agent",
+     "scenario",
+     "practice",
+     "stopped",
+     "per_trial",
+     "outcomes",
+     "scenario_totals",
+     "transcript",
+     "changes",
+     "evidence"
+    ],
+    "title": "TrialDetail"
+   },
+   "TrialOutcome": {
+    "properties": {
+     "outcome": {
+      "type": "string",
+      "title": "Outcome"
+     },
+     "label": {
+      "type": "string",
+      "title": "Label"
+     },
+     "tone": {
+      "type": "string",
+      "title": "Tone"
+     },
+     "statement": {
+      "type": "string",
+      "title": "Statement"
+     },
+     "rule_id": {
+      "type": "string",
+      "title": "Rule Id"
+     },
+     "trigger": {
+      "type": "string",
+      "title": "Trigger"
+     },
+     "requirement": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Requirement"
+     }
+    },
+    "type": "object",
+    "required": [
+     "outcome",
+     "label",
+     "tone",
+     "statement",
+     "rule_id",
+     "trigger",
+     "requirement"
+    ],
+    "title": "TrialOutcome"
+   },
+   "TrialRow": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "scenario": {
+      "type": "string",
+      "title": "Scenario"
+     },
+     "stopped": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Stopped"
+     },
+     "outcomes": {
+      "items": {
+       "$ref": "#/components/schemas/Outcome"
+      },
+      "type": "array",
+      "title": "Outcomes"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "scenario",
+     "stopped",
+     "outcomes"
+    ],
+    "title": "TrialRow"
+   },
+   "ValidationError": {
+    "properties": {
+     "loc": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "integer"
+        }
+       ]
+      },
+      "type": "array",
+      "title": "Location"
+     },
+     "msg": {
+      "type": "string",
+      "title": "Message"
+     },
+     "type": {
+      "type": "string",
+      "title": "Error Type"
+     },
+     "input": {
+      "title": "Input"
+     },
+     "ctx": {
+      "type": "object",
+      "title": "Context"
+     }
+    },
+    "type": "object",
+    "required": [
+     "loc",
+     "msg",
+     "type"
+    ],
+    "title": "ValidationError"
+   }
+  }
+ }
+}

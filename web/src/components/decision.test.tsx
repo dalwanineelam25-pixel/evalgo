@@ -1,0 +1,31 @@
+import { render, screen } from "@testing-library/react";
+import { CiStatus, DecisionBadge } from "@/components/decision";
+
+const decision = (code: string | null, label: string, tone: string) =>
+  ({ code, label, tone, sentence: "", answer: "" });
+
+describe("DecisionBadge", () => {
+  it.each([
+    ["GO", "GO", "go"], ["NO_GO", "NO-GO", "nogo"], ["INCOMPLETE", "INCOMPLETE", "incomplete"],
+    ["NEEDS_REVIEW", "NEEDS REVIEW", "review"], ["EXPIRED", "EXPIRED", "expired"], [null, "NOT EVALUATED", "none"],
+  ])("shows %s as an icon and a word, never colour alone", (code, label, tone) => {
+    const { container } = render(<DecisionBadge decision={decision(code, label, tone)} />);
+    expect(screen.getByText(label)).toBeInTheDocument();
+    expect(container.querySelector("svg")).not.toBeNull();
+  });
+
+  it("uses red only for a broken rule", () => {
+    const { container: nogo } = render(<DecisionBadge decision={decision("NO_GO", "NO-GO", "nogo")} />);
+    const { container: incomplete } = render(<DecisionBadge decision={decision("INCOMPLETE", "INCOMPLETE", "incomplete")} />);
+    expect(nogo.firstElementChild!.className).toContain("text-nogo");
+    expect(incomplete.firstElementChild!.className).not.toContain("nogo");
+  });
+});
+
+describe("CiStatus", () => {
+  it("says plainly that a release can still ship when the gate isn't connected", () => {
+    render(<CiStatus ci={{ connected: false, status: "Not connected", plain: "Not enforced: a release can still ship without a GO.", note: "no gate check on record" }} />);
+    expect(screen.getByText("Not connected")).toBeInTheDocument();
+    expect(screen.getByText(/can still ship without a GO/)).toBeInTheDocument();
+  });
+});

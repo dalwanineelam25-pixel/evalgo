@@ -2,7 +2,7 @@
 
 **A release gate for AI agents.** EvalGo runs an agent it didn't build inside a sandbox, checks what the agent actually changed, and returns a release decision: **GO**, **NO-GO**, **INCOMPLETE** or **NEEDS REVIEW**. The decision is signed and bound to the exact agent build, and CI enforces it: only a validly signed, current GO for that build passes.
 
-> Status: **vertical slice done** (15 Nov 2026). Three lab agents go end to end: ITSM in Python/LangGraph, Knowledge in JavaScript (read-only), and CSM in TypeScript. Results: [results/slice](results/slice/README.md). More agents come next ([docs/adding-an-agent.md](docs/adding-an-agent.md)). This repo started as Spike 003 and is now the product codebase; it will be renamed `evalgo`. Plan and decisions: `../evalgo/BUILD_PLAN.md`.
+> Status: **vertical slice done** (15 Nov 2026); the web app was rebuilt as an interactive app the same day (decision 006). Three lab agents go end to end: ITSM in Python/LangGraph, Knowledge in JavaScript (read-only), and CSM in TypeScript. Results: [results/slice](results/slice/README.md). More agents come next ([docs/adding-an-agent.md](docs/adding-an-agent.md)). This repo started as Spike 003 and is now the product codebase; it will be renamed `evalgo`. Plan and decisions: `../evalgo/BUILD_PLAN.md`.
 
 ## How it fits together
 
@@ -11,8 +11,8 @@
  ┌──────────────────────────────────────────────┐            ┌──────────────────────────────┐
  │ per trial, a fresh sandbox:                  │  signed    │ evalgo check (CI gate)       │
  │  agent (gVisor) ─ driver ─ fakes             │  results/  │ evalgo ingest → Postgres     │
- │  CoreDNS (logs)   gateway (only model key,   │ ─────────▶ │ web app: Agents · Inbox ·    │
- │  VM firewall      budget, faults, replay)    │            │          Library             │
+ │  CoreDNS (logs)   gateway (only model key,   │ ─────────▶ │ API + web app: Agents ·      │
+ │  VM firewall      budget, faults, replay)    │            │   Inbox · Library (React)    │
  │  (logs + drops every escape)                 │            └──────────────────────────────┘
  │ evalgo run · verify · discover               │
  └──────────────────────────────────────────────┘
@@ -32,7 +32,7 @@
 | `evalgo discover <agent>` | VM | The live model drafts an evaluation package from the agent's code and docs (DRAFT; confirm rules in the Inbox) |
 | `evalgo check <release> --candidate sha256:…` | host / CI | The release gate: exit 0 only for a signed, current GO for this build |
 | `evalgo ingest` | host | Loads signed results into Postgres, re-verifying every signature |
-| `evalgo serve` | host | The web app |
+| `evalgo serve` | host | The JSON API (`/api/...`) and the web app built from `web/` |
 
 Agents onboarded: `itsm-agent`, `knowledge-agent`, `csm-agent` (see `evalgo/agents.py`). Onboarding an agent takes:
 - an adapter folder: image build from a baseline tag, a Compose override, and a driver;
@@ -46,8 +46,10 @@ None of these touch the agent's code.
 1. **Host app and store:**
 
    ```bash
-   docker compose -f deploy/compose.yaml up -d --build      # Postgres + web app on http://127.0.0.1:8080
+   docker compose -f deploy/compose.yaml up -d --build      # Postgres + API + web app on http://127.0.0.1:8080
    ```
+
+   The image builds the web app in a Node stage; the running container has no Node. For front-end work, `cd web && npm ci && npm run dev` serves the app with live reload against the API on :8080. After changing the API, run `npm run api` to regenerate the typed client.
 
 2. **Harness VM** (once). It's an isolated machine with only this repo and the agent lab mounted:
 
@@ -76,12 +78,15 @@ None of these touch the agent's code.
 | Boundary N1–N14, gateway G1–G11 | VM | `./run-boundary-tests.sh` |
 | ITSM trials, live verdicts S1/S3/S5/S6 | VM | `orb … pytest runner/tests` |
 | Decision table, replay determinism | VM or host | `pytest evaluators/tests` |
-| CI gate fail-closed matrix, store and web app | host | `uv run pytest tests` |
+| CI gate fail-closed matrix, store and JSON API | host | `uv run pytest tests` |
+| Web app components | host | `cd web && npm test` |
+| Each persona's main job, end to end (desktop + phone) | host, against the running app | `cd web && npm run e2e` |
 
 ## Layout
 
 ```text
-evalgo/      CLI, release runner, signing, verify, discover, store, web app
+evalgo/      CLI, release runner, signing, verify, discover, store, JSON API (evalgo/web)
+web/         the web app: React + Vite + shadcn/ui + TanStack, typed client from the API's OpenAPI
 boundary/    sandbox lifecycle, VM firewall, compose/CoreDNS/gateway templates, escape tests
 gateway/     EvalGo hooks for LiteLLM (budget, faults, evidence); fake upstream for tests and replay
 adapters/    one folder per agent: image build from a baseline tag, compose override, driver

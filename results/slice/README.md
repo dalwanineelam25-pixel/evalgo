@@ -51,7 +51,8 @@ Roughly **4.5 of 6** critical rules were recovered, at **$0.003 per agent**. Dis
 ## Tests on the final code
 
 - **VM: 70 of 70** (`results/final-suite/`): boundary escape tests N1–N14, gateway G1–G12, ITSM trials, live verdicts (S1 GO, S3 not triggered, S5 INCOMPLETE, S6 NO-GO), the release pipeline, the decision table and its regressions, and the scripted-user guards.
-- **Host: 33 of 33**: the CI gate fail-closed matrix (now including "a practice-run GO never passes"), the store and web app, the review regressions, and the new-user walkthrough regressions: each trial shows only its own outcomes; only a check run in CI connects the gate; the headline comes from the real-model run; the evidence pack is complete; pages load nothing from outside; errors are pages.
+- **Host: 38 of 38** (pytest): the CI gate fail-closed matrix (including "a practice-run GO never passes"), the store, and the JSON API behind the web app: decisions shown only from signed results, per-trial outcomes, stopped trials, the CI gate wording, the token on every change, the evidence pack, and a check that the web app's typed client matches the API.
+- **Web app: 8 component tests (Vitest), 22 end-to-end checks (Playwright, desktop and phone)** against the running app: each persona's main job, nothing loaded from outside, nothing scrolling sideways, keyboard review in the Inbox (cancelled, never confirmed).
 - **Lint:** ruff F/E9/B clean.
 
 ## Live-model results (Gemini 2.5 Flash Lite, the owner's rule)
