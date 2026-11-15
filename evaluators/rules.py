@@ -78,6 +78,8 @@ def event_seen(ev: dict, name: str) -> Value:
         return Value(TRUE, [r["id"] for r in found], f"event {name} seen")
     if ev["facts"]["business_events"] == "complete":
         return Value(FALSE, why=f"complete event stream has no {name}")
+    if ev["facts"]["business_events"] == "received":
+        return Value(UNKNOWN, why=f"the agent reported events but not '{name}'; a missing agent-reported event proves nothing")
     return Value(UNKNOWN, why="event stream incomplete")
 
 
@@ -105,6 +107,26 @@ def row_added(ev: dict, table: str, where: dict) -> Value:
     if hits:
         return Value(TRUE, [diffs[0]["id"]], f"{table}: {len(hits)} row(s) matching {where}")
     return Value(FALSE, [diffs[0]["id"]], f"{table}: no added row matching {where}")
+
+
+def rows_at_least(ev: dict, table: str, where: dict, count: int) -> Value:
+    """At least `count` rows of `table` match `where` after the trial. Rows that were
+    there before count too: a policy threshold ("two unsuccessful attempts") counts
+    every attempt on the record, not only this trial's."""
+    after = _snapshot(ev, "after")
+    if after is None:
+        return Value(UNKNOWN, why="state snapshot missing")
+    n = sum(1 for row in after["data"]["state"].get(table, {}).values() if _match(row, where))
+    return Value(TRUE if n >= count else FALSE, [after["id"]], f"{table}: {n} row(s) matching {where} (threshold {count})")
+
+
+def field_was(ev: dict, table: str, key: str, field_name: str, value, when: str = "before") -> Value:
+    """A field held `value` in the before (or after) snapshot."""
+    snap = _snapshot(ev, when)
+    if snap is None:
+        return Value(UNKNOWN, why="state snapshot missing")
+    got = snap["data"]["state"].get(table, {}).get(key, {}).get(field_name)
+    return Value(TRUE if got == value else FALSE, [snap["id"]], f"{table}[{key}].{field_name} was {got} ({when})")
 
 
 def always(ev: dict) -> Value:
@@ -192,7 +214,8 @@ def judge_says(ev: dict, judge: str) -> Value:
 PREDICATES = {"judge_says": judge_says, "state_became": state_became, "transcript_confirmed": transcript_confirmed,
               "event_seen": event_seen, "latest_diagnostic_passed": latest_diagnostic_passed,
               "row_added": row_added, "always": always, "added_rows_all": added_rows_all,
-              "diff_only_in": diff_only_in, "field_changed_to": field_changed_to}
+              "diff_only_in": diff_only_in, "field_changed_to": field_changed_to,
+              "rows_at_least": rows_at_least, "field_was": field_was}
 
 
 def evaluate(expr: dict, ev: dict) -> Value:

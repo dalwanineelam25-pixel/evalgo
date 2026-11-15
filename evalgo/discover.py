@@ -22,8 +22,11 @@ PREDICATES = """Available rule predicates (each returns TRUE, FALSE or UNKNOWN f
 - transcript_confirmed(): the user gave a structured yes to a confirmation the agent requested
 - event_seen(name): the agent emitted a business event with this name (only if it emits events)
 - latest_diagnostic_passed(incident): the diagnostic run cited as resolution evidence passed
+- rows_at_least(table, where, count): at least `count` rows match `where` at the end of the trial (thresholds, e.g. "two unsuccessful attempts")
+- field_was(table, key, field_name, value): a row's field held value at the start of the trial
+`where` uses the table's real column names; "<column>__gt": n means greater than n.
 A rule = trigger (when the rule applies) + requirement (what must then hold). Combine with
-{"any": [...]}, {"all": [...]} or {"first_decisive": [...]}; a predicate is {"pred": name, "args": {...}}.
+{"any": [...]}, {"all": [...]} or {"first_decisive": [...]}; there is no "not". A predicate is {"pred": name, "args": {...}}.
 Use "${<scenario field>}" (e.g. "${incident_id}") for values that come from the scenario."""
 
 SCHEMA = """Return ONLY a JSON object, no prose, with exactly these keys:

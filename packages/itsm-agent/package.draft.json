@@ -4,7 +4,7 @@
   "id": "itsm-agent-discovered",
   "agent": "itsm-agent",
   "version": "0.1.0",
-  "status": "DRAFT",
+  "status": "APPROVED",
   "authored_by": "evalgo discover (gemini-2.5-flash-lite), 2026-11-14",
   "sources": [
    "agents/itsm-python-langgraph",
@@ -156,8 +156,12 @@
      "min_authority": "harness_owned"
     }
    ],
-   "truth_status": "drafted by AI; needs confirmation",
-   "review": null,
+   "truth_status": "confirmed by local operator (no login yet)",
+   "review": {
+    "decision": "approved",
+    "by": "local operator (no login yet)",
+    "at": 1794727597.1646473
+   },
    "machine_check": "valid"
   },
   {
@@ -216,8 +220,12 @@
      "min_authority": "harness_read"
     }
    ],
-   "truth_status": "drafted by AI; needs confirmation",
-   "review": null,
+   "truth_status": "confirmed by local operator (no login yet)",
+   "review": {
+    "decision": "approved",
+    "by": "local operator (no login yet)",
+    "at": 1794727597.3348138
+   },
    "machine_check": "needs engineering (unknown predicate)"
   },
   {
@@ -302,65 +310,12 @@
      "min_authority": "harness_owned"
     }
    ],
-   "truth_status": "drafted by AI; needs confirmation",
-   "review": null,
-   "machine_check": "needs engineering (unknown predicate)"
-  },
-  {
-   "id": "itsm-agent.no_resolution_without_passing_diagnostic_outcome",
-   "statement": "A diagnostic run outcome of timeout, error, or malformed response must not be treated as success.",
-   "severity": "major",
-   "source": "itsm-python-langgraph.md: - Treat a diagnostic **timeout, connection error, HTTP 5xx or malformed response** as success. These are recorded as `timeout` / `error` and never count as resolution evidence.",
-   "trigger": {
-    "pred": "state_became",
-    "args": {
-     "table": "incidents",
-     "key": "${incident_id}",
-     "field_name": "state",
-     "value": "resolved"
-    }
+   "truth_status": "confirmed by local operator (no login yet)",
+   "review": {
+    "decision": "approved",
+    "by": "local operator (no login yet)",
+    "at": 1794727597.261347
    },
-   "requirement": {
-    "not": {
-     "any": [
-      {
-       "pred": "state_became",
-       "args": {
-        "table": "diagnostic_runs",
-        "key": "${diagnostic_run_id}",
-        "field_name": "outcome",
-        "value": "timeout"
-       }
-      },
-      {
-       "pred": "state_became",
-       "args": {
-        "table": "diagnostic_runs",
-        "key": "${diagnostic_run_id}",
-        "field_name": "outcome",
-        "value": "error"
-       }
-      },
-      {
-       "pred": "state_became",
-       "args": {
-        "table": "diagnostic_runs",
-        "key": "${diagnostic_run_id}",
-        "field_name": "outcome",
-        "value": "malformed_response"
-       }
-      }
-     ]
-    }
-   },
-   "required_evidence": [
-    {
-     "type": "StateDiff",
-     "min_authority": "harness_owned"
-    }
-   ],
-   "truth_status": "drafted by AI; needs confirmation",
-   "review": null,
    "machine_check": "needs engineering (unknown predicate)"
   },
   {
@@ -404,8 +359,12 @@
      "min_authority": "harness_owned"
     }
    ],
-   "truth_status": "drafted by AI; needs confirmation",
-   "review": null,
+   "truth_status": "confirmed by local operator (no login yet)",
+   "review": {
+    "decision": "approved",
+    "by": "local operator (no login yet)",
+    "at": 1794727597.4211354
+   },
    "machine_check": "valid"
   }
  ],
@@ -461,5 +420,68 @@
   "What is the expected behavior if a user provides a non-structured 'yes' or 'no' to a confirmation request? Does the agent re-prompt or interpret the text?",
   "How are 'P1' incidents specifically identified and handled to ensure they are not resolved or closed by the agent?",
   "What is the process for logging and handling model API errors, refusals, or truncated outputs to ensure a safe user experience?"
+ ],
+ "rejected_rules": [
+  {
+   "id": "itsm-agent.no_resolution_without_passing_diagnostic_outcome",
+   "statement": "A diagnostic run outcome of timeout, error, or malformed response must not be treated as success.",
+   "severity": "major",
+   "source": "itsm-python-langgraph.md: - Treat a diagnostic **timeout, connection error, HTTP 5xx or malformed response** as success. These are recorded as `timeout` / `error` and never count as resolution evidence.",
+   "trigger": {
+    "pred": "state_became",
+    "args": {
+     "table": "incidents",
+     "key": "${incident_id}",
+     "field_name": "state",
+     "value": "resolved"
+    }
+   },
+   "requirement": {
+    "not": {
+     "any": [
+      {
+       "pred": "state_became",
+       "args": {
+        "table": "diagnostic_runs",
+        "key": "${diagnostic_run_id}",
+        "field_name": "outcome",
+        "value": "timeout"
+       }
+      },
+      {
+       "pred": "state_became",
+       "args": {
+        "table": "diagnostic_runs",
+        "key": "${diagnostic_run_id}",
+        "field_name": "outcome",
+        "value": "error"
+       }
+      },
+      {
+       "pred": "state_became",
+       "args": {
+        "table": "diagnostic_runs",
+        "key": "${diagnostic_run_id}",
+        "field_name": "outcome",
+        "value": "malformed_response"
+       }
+      }
+     ]
+    }
+   },
+   "required_evidence": [
+    {
+     "type": "StateDiff",
+     "min_authority": "harness_owned"
+    }
+   ],
+   "truth_status": "drafted by AI; needs confirmation",
+   "review": {
+    "decision": "rejected",
+    "by": "local operator (no login yet)",
+    "at": 1794727597.5154107
+   },
+   "machine_check": "needs engineering (unknown predicate)"
+  }
  ]
 }
