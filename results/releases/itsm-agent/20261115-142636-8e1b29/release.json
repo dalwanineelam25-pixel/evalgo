@@ -1,0 +1,33 @@
+{
+ "release_id": "20261115-142636-8e1b29",
+ "agent": "itsm-agent",
+ "title": "IT incident resolution (Python, LangGraph)",
+ "image": "evalgo-spike/itsm-agent:candidate",
+ "digest": "sha256:75b114b7c593824c39316ab21f468b78ec19fb7b69ac3c41f1ebf6653d154437",
+ "mutant": null,
+ "mode": "live",
+ "source_ref": "integrate/itsm-python-langgraph",
+ "served_model": "gemini-2.5-flash-lite",
+ "scenarios": [
+  "S1",
+  "S2",
+  "S3"
+ ],
+ "trials_per_scenario": 20,
+ "package": {
+  "format": "evalgo-package/v0",
+  "id": "itsm-python-langgraph",
+  "agent": "itsm-agent",
+  "version": "0.2.0",
+  "status": "APPROVED",
+  "authored_by": "v0.1.0 hand-written; v0.2.0 adds rules drafted by `evalgo discover` and reviewed on 15 Nov 2026 (see review below)",
+  "sources": [
+   "evalgo-agent-lab docs/business-requirements/itsm-python-langgraph.md",
+   "agent source at integrate/itsm-python-langgraph (traces, business events, evalgo.yaml)",
+   "packages/itsm-agent/package.draft.json (discovery draft, reviewed)"
+  ]
+ },
+ "spent_usd": 0.200856,
+ "decision": "GO",
+ "created_at": 1794737201.4333804
+}
