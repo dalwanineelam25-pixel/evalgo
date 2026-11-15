@@ -21,13 +21,13 @@
 - **The boundary:** gVisor sandboxes on an isolated OrbStack VM, with no Mac file sharing and no host network. A VM firewall logs and drops every packet leaving a run. CoreDNS logs every lookup. 14 escape tests prove it ([results/phase-2.1](results/phase-2.1/README.md)).
 - **The gateway** (LiteLLM, pinned and signature-checked) holds the only model key, enforces a hard budget, injects faults and replays recorded calls ([results/phase-2.2](results/phase-2.2/README.md)). Live runs use Gemini 2.5 Flash Lite, with a $2 total spend ledger (the owner's rule).
 - **Evaluation:** packages (`evalgo-package/v0`) hold rules as data. Rules are three-valued: TRUE, FALSE or UNKNOWN. A proven violation is **NO-GO** even if other evidence is missing; missing evidence is **INCOMPLETE**, never a silent pass. A GO needs 10 passing trials per critical rule.
-- **Signed results:** an in-toto Statement signed with cosign. Its subject is the agent image digest and it expires after 14 days. `evalgo check` passes only a valid, current GO for this exact build (an 11-case fail-closed matrix, `tests/test_check_matrix.py`).
+- **Signed results:** an in-toto Statement signed with cosign. Its subject is the agent image digest and it expires after 14 days. `evalgo check` passes only a valid, current GO from a real-model run for this exact build (a fail-closed matrix, `tests/test_check_matrix.py`).
 
 ## Commands
 
 | Command | Where | What it does |
 |---|---|---|
-| `evalgo run <agent> [--mode sim\|live] [--trials N]` | VM | Runs the agent's scenarios in fresh sandboxes, decides, signs the result |
+| `evalgo run <agent> [--mode sim\|live] [--trials N]` | VM | Runs the agent's scenarios in fresh sandboxes, decides, signs the result. Only a `live` (real-model) GO can approve a release; `sim` is a practice run |
 | `evalgo verify <agent>` | VM | Integration Spec S1–S8 report from a smoke run, plus a gap brief for the `/evalgo.integrate` skill |
 | `evalgo discover <agent>` | VM | The live model drafts an evaluation package from the agent's code and docs (DRAFT; confirm rules in the Inbox) |
 | `evalgo check <release> --candidate sha256:…` | host / CI | The release gate: exit 0 only for a signed, current GO for this build |

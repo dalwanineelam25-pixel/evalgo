@@ -32,9 +32,9 @@ def keys(tmp_path_factory):
     return d / "cosign.key", d / "cosign.pub", other / "cosign.pub"
 
 
-def signed(tmp_path: Path, key: Path, decision="GO", digest=DIGEST, **pred_overrides) -> tuple[Path, Path]:
+def signed(tmp_path: Path, key: Path, decision="GO", digest=DIGEST, mode="live", **pred_overrides) -> tuple[Path, Path]:
     result = {"decision": decision, "critical_bounds": {}, "integrity_issues": [], "outcomes": []}
-    st = attest.statement("evalgo-spike/test-agent:baseline", digest, result, PKG, "abc123", {})
+    st = attest.statement("evalgo-spike/test-agent:baseline", digest, result, PKG, "abc123", {}, mode=mode)
     st["predicate"].update(pred_overrides)
     path = tmp_path / "statement.json"
     path.write_text(json.dumps(st))
@@ -44,7 +44,16 @@ def signed(tmp_path: Path, key: Path, decision="GO", digest=DIGEST, **pred_overr
 def test_valid_go_passes(tmp_path, keys):
     key, pub, _ = keys
     st, bundle = signed(tmp_path, key)
-    assert attest.check(st, bundle, pub, DIGEST) == (True, "GO: signed, current, and for this candidate")
+    assert attest.check(st, bundle, pub, DIGEST) == (True, "GO: signed, current, from the real model, and for this candidate")
+
+
+@pytest.mark.parametrize("mode", ["sim", "unknown"])
+def test_a_practice_run_go_never_passes(tmp_path, keys, mode):
+    """Owner decision O18: only a real-model run can approve a release; an unknown mode fails closed."""
+    key, pub, _ = keys
+    st, bundle = signed(tmp_path, key, mode=mode)
+    ok, why = attest.check(st, bundle, pub, DIGEST)
+    assert not ok and "practice run" in why
 
 
 @pytest.mark.parametrize("decision", ["NO_GO", "INCOMPLETE", "NEEDS_REVIEW"])

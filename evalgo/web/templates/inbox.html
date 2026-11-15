@@ -1,22 +1,57 @@
-{% extends "base.html" %}
+{% extends "base.html" %}{% from "_badge.html" import badge %}{% from "_icons.html" import icon %}{% from "_raw.html" import technical %}
 {% block title %}Inbox{% endblock %}
 {% block body %}
-<h1>Inbox</h1>
-<p class="muted">Things only a person can decide: business rules the AI drafted, and uncertain results.</p>
-{% for id, kind, agent, title, body, status, created, by in items %}
-<div class="card">
-  <b>{{ title }}</b> <span class="muted small">· {{ agent }} · {{ ago(created) }}</span>
-  {% if kind == 'confirm_rule' %}
-    <div class="small">Severity: <b>{{ body.rule.severity }}</b> · Source: {{ body.rule.source or 'not given' }}</div>
-    {% if body.rule.why_draft %}<div class="small muted">{{ body.rule.why_draft }}</div>{% endif %}
-    {% if body.rule.machine_check %}<div class="small">Can EvalGo check it automatically?
-      {% if body.rule.machine_check == 'valid' %}<span class="yes">Yes</span>, with the checks it has today{% else %}<span class="no">Not yet</span>: it needs a check EvalGo doesn't have, so confirming it adds it to the engineering backlog{% endif %}</div>{% endif %}
+<header class="page-head"><h1>Inbox</h1>
+  <p>Things only a person can decide: rules the AI drafted from an agent's documents, and results a judge was unsure about. Decisions can't be undone in the app yet.</p></header>
+
+{% for agent_name, cards in open_by_agent.items() %}
+<section class="stack">
+  <h2>{{ agent_name }} <span class="muted small">· {{ cards|length }} waiting</span></h2>
+  {% set now = latest.get(agent_name) %}
+  {% if cards|selectattr('kind', 'equalto', 'confirm_rule')|list %}<p class="small muted"><b>What approving a rule does:</b> it keeps the rule in the draft package for {{ agent_name }}. Once every drafted rule is decided, that package becomes approved if at least one critical rule was approved.{% if now %} Releases keep using {{ now.package.id }} v{{ now.package.version }} until the agent is switched to the new package.{% endif %}</p>{% endif %}
+  {% for c in cards %}
+  <article class="card">
+  {% if c.kind == 'review_release' %}
+    <header><h3>Review the answers a judge was unsure about</h3>
+      <p>From <a href="/releases/{{ c.ref }}">release {{ c.ref }}</a>, <span title="{{ when(c.at) }}">{{ ago(c.at) }}</span>.
+      {% set now = latest.get(agent_name) %}{% if now and now.release_id != c.ref %}A newer real-model run has since been decided: {{ badge(now.decision) }}{% endif %}</p></header>
+    <section><p class="small"><b>What happens:</b> your answer is recorded next to that release. It doesn't change the signed decision; to get a GO, fix the cause and re-run.</p></section>
+    <footer class="row">
+      <form method="post" action="/inbox/{{ c.id }}"><input type="hidden" name="token" value="{{ FORM_TOKEN }}"><input type="hidden" name="decision" value="approved"><button class="btn" data-variant="outline">The answers look right</button></form>
+      <form method="post" action="/inbox/{{ c.id }}"><input type="hidden" name="token" value="{{ FORM_TOKEN }}"><input type="hidden" name="decision" value="rejected"><button class="btn" data-variant="outline">The answers are wrong</button></form>
+    </footer>
+  {% else %}
+    {% set r = c.body.rule %}{% set checkable = r.machine_check == 'valid' %}
+    <header>
+      <div class="row"><span class="badge" data-variant="{{ 'primary' if r.severity == 'critical' else 'outline' }}">{{ r.severity }}</span><span class="muted small">Drafted by AI from the agent's documents · <span title="{{ when(c.at) }}">{{ ago(c.at) }}</span></span></div>
+      <h3>{{ r.statement or r.id }}</h3>
+    </header>
+    <section class="stack small">
+      {% if r.source %}<blockquote>{{ r.source }}</blockquote>{% endif %}
+      {% if r.why_draft %}<p>{{ r.why_draft }}</p>{% endif %}
+      <p>{% if checkable %}<span class="ok">{{ icon('circle-check') }} EvalGo can check this rule</span> with the checks it has today.
+         {% else %}<span class="warn">{{ icon('triangle-alert') }} EvalGo can't check this rule yet.</span> Engineers would need to add a check before it can affect a release.{% endif %}</p>
+    </section>
+    <footer class="row">
+      <form method="post" action="/inbox/{{ c.id }}"><input type="hidden" name="token" value="{{ FORM_TOKEN }}"><input type="hidden" name="decision" value="approved"><button class="btn" data-variant="outline">Approve rule</button></form>
+      <form method="post" action="/inbox/{{ c.id }}"><input type="hidden" name="token" value="{{ FORM_TOKEN }}"><input type="hidden" name="decision" value="rejected"><button class="btn" data-variant="outline">Reject rule</button></form>
+      {{ technical("rule-" ~ c.id, r, "Technical view") }}
+    </footer>
   {% endif %}
-  {% if status == 'open' %}
-  <form class="inline" method="post" action="/inbox/{{ id }}"><input type="hidden" name="token" value="{{ FORM_TOKEN }}"><input type="hidden" name="decision" value="approved"><button class="primary">Confirm</button></form>
-  <form class="inline" method="post" action="/inbox/{{ id }}"><input type="hidden" name="token" value="{{ FORM_TOKEN }}"><input type="hidden" name="decision" value="rejected"><button>Reject</button></form>
-  {% else %}<div class="small muted">{{ status|capitalize }} by {{ by }}</div>{% endif %}
-  <details><summary>Details</summary><pre>{{ body|pretty }}</pre></details>
-</div>
-{% else %}<p class="muted">Nothing waiting for you.</p>{% endfor %}
+  </article>
+  {% endfor %}
+</section>
+{% else %}
+<section class="empty"><header><figure>{{ icon('circle-check') }}</figure><h3>Nothing waiting for you</h3>
+  <p>New drafted rules and uncertain results will show up here.</p></header></section>
+{% endfor %}
+
+{% if decided %}
+<details><summary>Recently decided ({{ decided|length }})</summary>
+  <div class="table-container"><table class="table stacked">
+    <thead><tr><th>Item</th><th>Agent</th><th>Decision</th></tr></thead>
+    <tbody>{% for c in decided %}<tr><td data-label="Item">{{ (c.body.rule or {}).statement or c.title }}</td><td data-label="Agent">{{ c.agent }}</td><td data-label="Decision">{{ c.status|capitalize }} by {{ c.by }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+</details>
+{% endif %}
 {% endblock %}

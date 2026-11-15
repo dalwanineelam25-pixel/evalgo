@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% from "_icons.html" import icon %}
+{% block title %}{{ {404: "Not found", 403: "Not allowed"}.get(code, "Something went wrong") }}{% endblock %}
+{% block body %}
+<section class="empty">
+  <header><figure>{{ icon('triangle-alert') }}</figure>
+    <h1>{{ {404: "We couldn't find that", 403: "That isn't allowed", 400: "Something's missing"}.get(code, "Something went wrong") }}</h1>
+    <p>{{ detail if detail is string else "" }}</p></header>
+  <footer><a class="btn" href="/agents">Back to Agents</a></footer>
+</section>
+{% endblock %}

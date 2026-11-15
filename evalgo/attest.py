@@ -108,4 +108,8 @@ def check(statement_path: Path, bundle: Path, pub: Path, candidate_digest: str,
         return False, "gate result expired"
     if pred["decision"] != "GO":
         return False, f"decision is {pred['decision']}, not GO"
-    return True, "GO: signed, current, and for this candidate"
+    # Owner decision O18: only a run with the real model can approve a release. A
+    # practice run (pre-written model replies) or an unknown mode never passes.
+    if pred.get("mode") != "live":
+        return False, "a practice run (pre-written model replies) can't approve a release; run it with the real model"
+    return True, "GO: signed, current, from the real model, and for this candidate"

@@ -10,6 +10,12 @@
  ],
  "gaps": [
   {
+   "requirement": "S1",
+   "status": "not met",
+   "observed": "no OpenTelemetry spans received in the smoke run",
+   "fix": "Add OpenTelemetry (OTLP) spans for every model and tool call with the EvalGo attributes (agent id, version, run id, tool name, arguments hash, result status); export to OTEL_EXPORTER_OTLP_ENDPOINT."
+  },
+  {
    "requirement": "S2",
    "status": "not met",
    "observed": "no business events observed in the smoke run",

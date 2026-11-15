@@ -83,7 +83,7 @@ def test_pages_render_and_only_a_check_run_in_ci_connects_the_gate(env):
     assert "Connected, not enforced" in page and "last CI check" in page and "1 / 3" in page
     assert "actions/runs/1" in client.get("/agents/itsm-agent").text
     # Integration Spec conformance from `evalgo verify`: partial means a visible "limited coverage" label.
-    assert "limited coverage" in client.get("/agents").text
+    assert "Limited coverage: EvalGo can't see" in client.get("/agents").text
     assert "Limited coverage" in client.get("/agents/itsm-agent").text
 
 
@@ -184,6 +184,9 @@ def test_rejecting_every_rule_never_produces_an_approved_package(env, monkeypatc
 
 # --- regressions for the new-user walkthrough (15 Nov) ---------------------------
 
+PASSED, BROKEN = 'data-tone="go">Passed<', 'data-tone="nogo">Broken<'
+
+
 def _release(env, test_keys, **kw):
     """A second test release, built from these options, next to the default one."""
     rdir = make_release(env["tmp"] / "releases", test_keys[0], release_id="20261115-000001-test02", **kw)
@@ -196,10 +199,10 @@ def test_a_trial_shows_only_its_own_outcomes(env, test_keys):
     client = TestClient(webapp.app)
     passed = client.get(f"/releases/{rid}/trials/S1-1").text
     failed = client.get(f"/releases/{rid}/trials/S1-2").text
-    assert '<span class="tool">PASS</span>' in passed and '<span class="tool">FAIL</span>' not in passed
-    assert '<span class="tool">FAIL</span>' in failed and '<span class="tool">PASS</span>' not in failed
+    assert PASSED in passed and BROKEN not in passed
+    assert BROKEN in failed and PASSED not in failed
     # The release page lists one outcome per trial, not the scenario's outcomes on every trial.
-    assert client.get(f"/releases/{rid}").text.count('<span class="tool">PASS</span>') == 1
+    assert client.get(f"/releases/{rid}").text.count(PASSED) == 1
 
 
 def test_trials_are_listed_in_natural_order(env, test_keys):
@@ -219,8 +222,9 @@ def test_the_same_integrity_issue_is_shown_once_with_a_count(env, test_keys):
     rid = _release(env, test_keys, decision="INCOMPLETE", trials={"S1-1": "INCOMPLETE", "S1-2": "INCOMPLETE",
                                                                   "S1-3": "INCOMPLETE"}, issues=(issue,) * 3)
     page = TestClient(webapp.app).get(f"/releases/{rid}").text
-    why = page.split("Signed gate result")[0]          # the raw signed statement below lists all three
+    why = page.split('id="why"')[1].split("<h2")[0]   # the steps and the raw signed statement mention it too
     assert why.count("the trial stopped early (agent error)") == 1 and "(in 3 trials)" in why
+    assert "3 trial(s) ended before the conversation finished: agent error." in page
 
 
 def test_a_check_counts_as_ci_only_inside_github_actions(monkeypatch):
@@ -232,3 +236,45 @@ def test_a_check_counts_as_ci_only_inside_github_actions(monkeypatch):
     monkeypatch.setenv("GITHUB_REPOSITORY", "acme/agent")
     monkeypatch.setenv("GITHUB_RUN_ID", "42")
     assert ci_run() == "https://github.com/acme/agent/actions/runs/42"
+
+
+# --- owner decisions O17 (Basecoat, offline) and O18 (real-model runs only), 15 Nov ---
+
+def test_the_headline_comes_from_the_real_model_run_never_a_practice_run(env, test_keys):
+    store.ingest_all()                                                    # default release: real model, GO
+    make_release(env["tmp"] / "releases", test_keys[0], release_id="20261115-000002-test03", mode="sim")
+    store.ingest_all()                                                    # a newer practice run, also GO
+    with store.connect() as conn:
+        conn.execute("UPDATE releases SET decision = 'INCOMPLETE' WHERE mode = 'live'")
+    client = TestClient(webapp.app)
+    row = client.get("/agents").text.split(">itsm-agent<")[1].split("</tr>")[0]
+    assert "INCOMPLETE" in row and "Practice run: GO" in row
+    practice = client.get("/releases/20261115-000002-test03").text
+    assert "Practice result: GO" in practice and "can't approve a release" in practice
+
+
+def test_the_evidence_pack_holds_what_an_auditor_needs(env):
+    store.ingest_all()
+    r = TestClient(webapp.app).get(f"/releases/{env['release'].name}/evidence.zip")
+    assert r.status_code == 200 and r.headers["content-type"] == "application/zip"
+    import io
+    import zipfile
+    names = set(zipfile.ZipFile(io.BytesIO(r.content)).namelist())
+    assert {"README.txt", "summary.html", "statement.json", "statement.bundle", "evalgo.pub",
+            "gate-result.json", "release.json", "trials/S1-1/trial.json"} <= names
+
+
+def test_pages_load_nothing_from_outside_this_machine():
+    """Decision 005: Basecoat and icons are vendored; no CDN, no web fonts."""
+    import re
+    web = REPO / "evalgo" / "web"
+    for f in [*web.glob("templates/*.html"), *web.glob("static/**/*.css"), *web.glob("static/*.js")]:
+        text = f.read_text()
+        assert not re.search(r'(src|href)="(https?:)?//', text), f
+        assert not re.search(r"url\(\s*['\"]?(https?:)?//|@import", text), f
+
+
+def test_errors_are_pages_with_the_navigation(env):
+    store.ingest_all()
+    r = TestClient(webapp.app).get("/agents/no-such-agent")
+    assert r.status_code == 404 and "find that" in r.text and 'href="/library"' in r.text

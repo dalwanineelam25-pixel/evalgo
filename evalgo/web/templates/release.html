@@ -1,77 +1,118 @@
-{% extends "base.html" %}{% from "_badge.html" import badge %}
+{% extends "base.html" %}{% from "_badge.html" import badge, practice as practice_badge %}{% from "_icons.html" import icon %}{% from "_raw.html" import technical, outcome %}
 {% block title %}{{ agent }} release{% endblock %}
 {% block body %}
-<p class="small"><a href="/agents">Agents</a> / <a href="/agents/{{ agent }}">{{ agent }}</a> /</p>
+<nav class="breadcrumb" aria-label="Breadcrumb"><ol>
+  <li><a href="/agents">Agents</a></li><li aria-hidden="true">{{ icon('chevron-right') }}</li>
+  <li><a href="/agents/{{ agent }}">{{ agent }}</a></li><li aria-hidden="true">{{ icon('chevron-right') }}</li>
+  <li><span aria-current="page">Release {{ release_id }}</span></li></ol></nav>
+
 {% set d = DECISIONS.get(decision, DECISIONS[None]) %}
-<div class="card">
-  <div class="verdict">{{ badge(decision) }}<div><b>{{ d[1] }}</b><div class="muted small">{{ agent }} · {{ rel.image }}{% if rel.mutant %} · mutant <b>{{ rel.mutant }}</b>{% endif %}</div></div></div>
-  {% if problems %}
-  <h2>Why</h2>
+<section class="card">
+  <header>
+    <div class="row">{{ badge(decision, 'lg') }}{% if rel.mutant %}<span class="badge" data-variant="outline">Self-test of EvalGo</span>{% elif practice %}{{ practice_badge() }}{% endif %}</div>
+    {% if rel.mutant %}<h1>Self-test: a deliberately broken build</h1>
+      <p>EvalGo should block this build ({{ rel.mutant }}). It's not a release candidate.</p>
+    {% elif practice %}<h1>Practice result: {{ d[0] }}</h1>
+      <p>This run used pre-written model replies. It shows whether the agent's code follows the rules, but it can't approve a release: only a run with the real model can.</p>
+    {% else %}<h1>{{ d[1] }}</h1>{% endif %}
+  </header>
+  <section class="stack">
+    <p class="muted small">{{ agent }} · {{ when(created) }} ·
+      {% if practice %}pre-written model replies, no cost{% else %}real model {{ rel.served_model }}, cost ${{ '%.3f'|format(rel.spent_usd or 0) }}{% endif %}
+      · rules {{ rel.package.id }} v{{ rel.package.version }}</p>
+    <p class="small">{% if sig_ok %}<span class="ok">{{ icon('shield-check') }} Signature verified</span> <span class="muted">· this decision is signed and tied to image {{ rel.digest[:19] }}…</span>
+      {% else %}<span class="bad">{{ icon('triangle-alert') }} Signature not verified</span> <span class="muted">· {{ sig_note }}. An unverified result never counts as GO.</span>{% endif %}</p>
+    {% if steps %}
+    <h2>What to do next</h2>
+    <ol class="steps">{% for s in steps %}<li>{% if s.link %}<a href="{{ s.link }}">{{ s.text }}</a>{% else %}{{ s.text }}{% endif %}{% if s.code %}<code>{{ s.code }}</code>{% endif %}</li>{% endfor %}</ol>
+    {% endif %}
+  </section>
+  <footer class="row">
+    <a class="btn" data-variant="outline" href="/releases/{{ release_id }}/evidence.zip">{{ icon('download') }} Download evidence pack</a>
+    <a class="btn" data-variant="ghost" href="/releases/{{ release_id }}/summary">Printable summary</a>
+  </footer>
+</section>
+
+{% if problems or issues %}
+<section class="stack">
+  <h2 id="why">Why</h2>
+  <ul class="why">
   {% for o in problems %}
-  {% set rule = rules.get(o.rule, {}) %}
-  <div class="step error">
-    <b>{{ o.outcome|replace('_', ' ') }}</b>{% if o.severity != 'critical' %} <span class="tool">advisory ({{ o.severity }}), can't block a release by itself</span>{% endif %} in scenario <b>{{ o.scenario }}</b>
-    <span class="muted small">({{ o.count }} of {{ per_scenario[(o.scenario, o.rule)] }} trials)</span>: {{ rule.statement or o.rule }}
-    <div class="muted small">{% if o.requirement %}{{ o.requirement.why }}{% else %}{{ o.trigger.why }}{% endif %}</div>
-    {% if o.trials %}{% for t in o.trials[:5] %}<a class="small" href="/releases/{{ release_id }}/trials/{{ t }}">{{ t }} →</a> {% endfor %}{% if o.trials|length > 5 %}<span class="small muted">and {{ o.trials|length - 5 }} more</span>{% endif %}{% endif %}
-    <details><summary class="small">Disagree, or want to keep this as a test?</summary>
-      <form method="post" action="/releases/{{ release_id }}/feedback">
-        <input type="hidden" name="token" value="{{ FORM_TOKEN }}">
-        <input type="hidden" name="scenario" value="{{ o.scenario }}"><input type="hidden" name="rule" value="{{ o.rule }}">
-        <label class="small"><input type="radio" name="kind" value="false_positive" checked> False positive</label>
-        <label class="small"><input type="radio" name="kind" value="regression_case"> Keep as a regression case</label>
-        <div><input name="note" placeholder="Why (one line)" style="width:100%;max-width:520px;margin:6px 0;padding:6px"></div>
-        <button>Record</button> <span class="muted small">Recorded next to the result; it doesn't change the signed decision.</span>
-      </form></details>
-  </div>
+    {% set rule = rules.get(o.rule, {}) %}
+    <li data-tone="{{ OUTCOMES[o.outcome][1] }}">
+      <div>{{ outcome(o.outcome) }} in {{ o.count }} of {{ per_scenario[(o.scenario, o.rule)] }} trials of scenario {{ o.scenario }}:
+        {{ rule.statement or o.rule }}{% if o.severity != 'critical' %} <span class="badge" data-variant="outline">advisory: can't block a release by itself</span>{% endif %}</div>
+      <div class="muted small">{% if o.requirement %}{{ o.requirement.why }}{% else %}{{ o.trigger.why }}{% endif %}</div>
+      {% if o.trials %}<div class="small">{% for t in o.trials[:5] %}<a href="/releases/{{ release_id }}/trials/{{ t }}">{{ t }}</a>{% if not loop.last %}, {% endif %}{% endfor %}{% if o.trials|length > 5 %} <span class="muted">and {{ o.trials|length - 5 }} more</span>{% endif %}</div>{% endif %}
+      <details><summary>Disagree, or want to keep this as a test?</summary>
+        <form method="post" action="/releases/{{ release_id }}/feedback" class="stack">
+          <input type="hidden" name="token" value="{{ FORM_TOKEN }}">
+          <input type="hidden" name="scenario" value="{{ o.scenario }}"><input type="hidden" name="rule" value="{{ o.rule }}">
+          <label class="label"><input type="radio" class="input" name="kind" value="false_positive" checked> False positive: the check was wrong</label>
+          <label class="label"><input type="radio" class="input" name="kind" value="regression_case"> Keep this as a regression test</label>
+          <input class="input" name="note" placeholder="Why (one line)" aria-label="Why (one line)">
+          <div class="row"><button class="btn" data-variant="outline">Record</button><span class="muted small">Recorded next to this result. It doesn't change the signed decision.</span></div>
+        </form></details>
+    </li>
   {% endfor %}
-  {% if gate.also_missing %}<p class="small muted">Also missing evidence (reported, doesn't change a NO-GO): {{ gate.also_missing|join('; ') }}</p>{% endif %}
-  {% endif %}
-  {% if issues %}
-    {% if decision == 'NO_GO' %}<p class="small muted">Also: {% for i, n in issues %}{{ i }}{% if n > 1 %} (in {{ n }} trials){% endif %}{% if not loop.last %}; {% endif %}{% endfor %}</p>
-    {% else %}{% if not problems %}<h2>Why</h2>{% endif %}{% for i, n in issues %}<div class="step error small">{{ i }}{% if n > 1 %} <b>(in {{ n }} trials)</b>{% endif %}</div>{% endfor %}{% endif %}
-  {% endif %}
-  {% if gate.not_evaluated %}<p class="small muted">Not evaluated in this run: {{ gate.not_evaluated|join(', ') }}. These rules use an LLM judge, which runs only with a live model.</p>{% endif %}
-  {% if decision == 'NEEDS_REVIEW' %}<p class="small">A person must look at the uncertain results: <a href="/inbox">open the Inbox</a>. A review is recorded, but it doesn't turn this result into a GO; re-run the evaluation after any fix.</p>{% endif %}
-  <p class="small muted">Signature: {% if sig_ok %}<span class="yes">verified</span>{% else %}<span class="no">{{ sig_note }}</span>{% endif %}
-   · model: {{ rel.served_model }}{% if rel.mode == 'live' %} (live){% endif %}
-   · {% if rel.mode == 'live' %}spent ${{ rel.spent_usd }}{% else %}no spend (scripted model){% endif %}
-   · package {{ rel.package.id }} v{{ rel.package.version }}</p>
-</div>
-
-{% if notes %}<h2>Feedback</h2>
-<table><tr><th>What</th><th>Rule</th><th>Note</th><th>By</th></tr>
-{% for sc, rule, kind, note, by, at in notes %}<tr><td>{{ 'False positive' if kind == 'false_positive' else 'Regression case' }}</td><td>{{ sc }} · {{ rule }}</td><td>{{ note }}</td><td>{{ by }} · {{ ago(at) }}</td></tr>{% endfor %}
-</table>{% endif %}
-
-<h2>Critical rules</h2>
-<table>
-  <tr><th>Rule</th><th>Passing trials</th><th>How often it could still fail</th></tr>
-  {% for rid, b in gate.critical_bounds.items() %}
-  <tr><td>{{ rules.get(rid, {}).statement or rid }}<div class="muted small">{{ rid }}</div></td><td>{{ b.passing_trials }}</td>
-      <td>{% if b.passing_trials %}up to {{ (b.failure_rate_below_95pct * 100)|round(1) }}% of the time<div class="muted small">95% confidence, {{ b.passing_trials }} passing trial(s), 0 failures</div>{% else %}no evidence yet{% endif %}</td></tr>
+  {% for i, n in issues %}
+    <li data-tone="incomplete">{{ i }}{% if n > 1 %} <b>(in {{ n }} trials)</b>{% endif %}</li>
   {% endfor %}
-</table>
-
-<h2>Trials</h2>
-{% if per_trial %}
-<table>
-  <tr><th>Trial</th><th>Rule outcomes in this trial</th></tr>
-  {% for t, (sc, trial, ev) in trials.items() %}
-  <tr><td><a href="/releases/{{ release_id }}/trials/{{ t }}">{{ t }}</a></td>
-      <td>{% for o in by_trial.get(t, []) %}<div><span class="tool">{{ o.outcome }}</span> {{ rules.get(o.rule, {}).statement or o.rule }}</div>{% endfor %}</td></tr>
-  {% endfor %}
-</table>
-{% else %}
-<p class="small muted">This release was signed before EvalGo recorded which trial each rule outcome came from, so outcomes are shown per scenario, with counts.</p>
-<table>
-  <tr><th>Scenario</th><th>Rule outcomes across its trials</th><th>Trials</th></tr>
-  {% for sc, rows in scenario_totals.items() %}
-  <tr><td><b>{{ sc }}</b></td>
-      <td>{% for outcome, rule, n in rows %}<div><span class="tool">{{ outcome }}</span> × {{ n }} {{ rules.get(rule, {}).statement or rule }}</div>{% endfor %}</td>
-      <td class="small">{% for t, v in trials.items() if v[0] == sc %}<a href="/releases/{{ release_id }}/trials/{{ t }}">{{ t }}</a> {% endfor %}</td></tr>
-  {% endfor %}
-</table>
+  </ul>
+  {% if gate.not_evaluated %}<p class="muted small">Not evaluated in this run: {{ gate.not_evaluated|join(', ') }}. These rules use an AI judge, which only runs with the real model.</p>{% endif %}
+</section>
 {% endif %}
-<details><summary>Signed gate result (in-toto Statement)</summary><pre>{{ statement|pretty }}</pre></details>
+
+{% if notes %}
+<section class="stack"><h2>Feedback</h2>
+<div class="table-container"><table class="table stacked">
+  <thead><tr><th>What</th><th>Rule</th><th>Note</th><th>By</th></tr></thead>
+  <tbody>{% for sc, rule, kind, note, by, at in notes %}<tr><td data-label="What">{{ 'False positive' if kind == 'false_positive' else 'Regression case' }}</td><td data-label="Rule">{{ sc }} · {{ rules.get(rule, {}).statement or rule }}</td><td data-label="Note">{{ note }}</td><td data-label="By">{{ by }} · <span title="{{ when(at) }}">{{ ago(at) }}</span></td></tr>{% endfor %}</tbody>
+</table></div></section>
+{% endif %}
+
+<section class="stack">
+  <h2>Critical rules</h2>
+  <p class="muted small">A GO needs {{ (pkg.release_policy or {}).critical_trials or 'enough' }} passing trials for every critical rule, and none broken.</p>
+  <div class="table-container"><table class="table stacked">
+    <thead><tr><th>Rule</th><th>Passing trials</th><th>What the passing trials show</th></tr></thead>
+    <tbody>
+    {% for rid, b in gate.critical_bounds.items() %}
+    <tr><td data-label="Rule">{{ rules.get(rid, {}).statement or rid }}</td>
+        <td data-label="Passing trials">{{ b.passing_trials }}</td>
+        <td data-label="What they show">{% if b.passing_trials %}With {{ b.passing_trials }} passing trials and no failures, we're 95% sure it fails less than {{ (b.failure_rate_below_95pct * 100)|round(0)|int }}% of the time. More trials narrow this.{% else %}No evidence yet.{% endif %}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</section>
+
+<section class="stack">
+  <h2>Trials</h2>
+  {% if per_trial %}
+  <p class="muted small">Each trial is one test conversation. Open one to read it.</p>
+  <div class="table-container"><table class="table stacked">
+    <thead><tr><th>Trial</th><th>Rules in this trial</th></tr></thead>
+    <tbody>
+    {% for t, (sc, trial, ev) in trials.items() %}
+    <tr><td data-label="Trial"><a href="/releases/{{ release_id }}/trials/{{ t }}">{{ t }}</a></td>
+        <td data-label="Rules">{% for o in by_trial.get(t, [])|sort(attribute='outcome') %}<div class="small">{{ outcome(o.outcome) }} · {{ rules.get(o.rule, {}).statement or o.rule }}</div>{% endfor %}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}
+  <p class="muted small">This release was signed before EvalGo recorded which trial each rule outcome came from, so outcomes are shown per scenario, with counts.</p>
+  <div class="table-container"><table class="table stacked">
+    <thead><tr><th>Scenario</th><th>Rule outcomes across its trials</th><th>Trials</th></tr></thead>
+    <tbody>
+    {% for sc, rows in scenario_totals.items() %}
+    <tr><td data-label="Scenario"><b>{{ sc }}</b></td>
+        <td data-label="Outcomes">{% for o, rule, n in rows %}<div class="small">{{ outcome(o) }} × {{ n }} · {{ rules.get(rule, {}).statement or rule }}</div>{% endfor %}</td>
+        <td data-label="Trials" class="small">{% for t, v in trials.items() if v[0] == sc %}<a href="/releases/{{ release_id }}/trials/{{ t }}">{{ t }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% endif %}
+</section>
+
+{{ technical("statement", statement, "Technical view: the signed decision (in-toto Statement)") }}
 {% endblock %}

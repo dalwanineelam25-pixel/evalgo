@@ -1,1 +1,5 @@
-{% macro badge(decision) -%}{% set d = DECISIONS.get(decision, DECISIONS[None]) %}<span class="badge b-{{ d[2] }}">{{ d[0] }}</span>{%- endmacro %}
+{% from "_icons.html" import icon %}
+{# A release decision: always an icon and a word, never colour alone. #}
+{% macro badge(decision, size=None) -%}{% set d = DECISIONS.get(decision, DECISIONS[None]) %}<span class="badge" data-decision="{{ d[2] }}"{% if size %} data-size="{{ size }}"{% endif %}>{{ icon(d[3]) }}{{ d[0] }}</span>{%- endmacro %}
+{# A run that used pre-written model replies: shown, but it can't approve a release (O18). #}
+{% macro practice() -%}<span class="badge" data-variant="outline">{{ icon("flask-conical") }}Practice run</span>{%- endmacro %}

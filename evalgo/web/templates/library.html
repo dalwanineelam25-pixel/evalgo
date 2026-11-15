@@ -1,16 +1,33 @@
-{% extends "base.html" %}
+{% extends "base.html" %}{% from "_icons.html" import icon %}{% from "_raw.html" import technical %}
 {% block title %}Library{% endblock %}
 {% block body %}
-<h1>Library</h1>
-<p class="muted">Evaluation packages and their rules. Only APPROVED packages can gate a release.</p>
-{% for id, version, agent, status, body in packages %}
-<div class="card">
-  <b>{{ id }}</b> v{{ version }} <span class="tool">{{ status }}</span> <span class="muted small">· {{ agent }} · {{ body.package.authored_by }}</span>
-  <table style="margin-top:10px">
-    <tr><th>Rule</th><th>Severity</th><th>Status</th></tr>
-    {% for r in body.rules %}<tr><td>{{ r.statement or r.id }}<div class="muted small">{{ r.id }}</div></td><td>{{ r.severity }}</td><td>{{ r.truth_status }}</td></tr>{% endfor %}
-  </table>
-  <details><summary>Full package</summary><pre>{{ body|pretty }}</pre></details>
-</div>
-{% else %}<p class="muted">No packages yet.</p>{% endfor %}
+<header class="page-head"><h1>Library</h1>
+  <p>The rules each agent is held to, in packages. Only an approved package can decide a release; drafts wait for a person in the Inbox.</p></header>
+{% for agent_name, pkgs in by_agent.items() %}
+<section class="stack">
+  <h2>{{ agent_name }}</h2>
+  {% for p in pkgs %}
+  <article class="card" id="{{ p.id }}-{{ p.version }}">
+    <header>
+      <div class="row"><h3>{{ p.id }} <span class="muted">v{{ p.version }}</span></h3>
+        {% if p.in_use %}<span class="badge">{{ icon('circle-check') }} Used by releases</span>{% endif %}
+        {% if p.status == 'APPROVED' and p.superseded %}<span class="badge" data-variant="outline">Superseded by a newer version</span>
+        {% elif p.status == 'APPROVED' %}<span class="badge" data-variant="secondary">Approved</span>
+        {% elif p.status == 'DRAFT' %}<span class="badge" data-variant="outline">Draft: not used for releases</span>
+        {% else %}<span class="badge" data-variant="outline">{{ p.status|capitalize }}</span>{% endif %}</div>
+      <p>{% if p.drafted %}Drafted by AI from the agent's code and documents.{% if p.status == 'DRAFT' and open_rules.get(agent_name) %} <a href="/inbox">{{ open_rules[agent_name] }} rules waiting in the Inbox</a>{% endif %}{% else %}Written by hand and approved.{% endif %}</p>
+    </header>
+    <section>
+      <div class="table-container"><table class="table stacked">
+        <thead><tr><th>Rule</th><th>Severity</th><th>Status</th></tr></thead>
+        <tbody>{% for r in p.body.rules %}<tr><td data-label="Rule">{{ r.statement or r.id }}</td><td data-label="Severity">{{ r.severity }}{% if r.severity != 'critical' %}<div class="muted small">advisory</div>{% endif %}</td><td data-label="Status" class="small">{{ r.truth_status }}</td></tr>{% endfor %}</tbody>
+      </table></div>
+    </section>
+    <footer>{{ technical("pkg-" ~ p.id ~ "-" ~ p.version, p.body, "Technical view: the full package") }}</footer>
+  </article>
+  {% endfor %}
+</section>
+{% else %}
+<section class="empty"><header><figure>{{ icon('file-json') }}</figure><h3>No packages yet</h3><p>Packages appear here after <code>evalgo ingest</code>.</p></header></section>
+{% endfor %}
 {% endblock %}

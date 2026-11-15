@@ -51,7 +51,7 @@ Roughly **4.5 of 6** critical rules were recovered, at **$0.003 per agent**. Dis
 ## Tests on the final code
 
 - **VM: 70 of 70** (`results/final-suite/`): boundary escape tests N1–N14, gateway G1–G12, ITSM trials, live verdicts (S1 GO, S3 not triggered, S5 INCOMPLETE, S6 NO-GO), the release pipeline, the decision table and its regressions, and the scripted-user guards.
-- **Host: 26 of 26**: the CI gate fail-closed matrix, the store and web app, the review regressions, and the new-user walkthrough regressions (each trial shows only its own outcomes; only a check run in CI connects the gate).
+- **Host: 32 of 32**: the CI gate fail-closed matrix (now including "a practice-run GO never passes"), the store and web app, the review regressions, and the new-user walkthrough regressions: each trial shows only its own outcomes; only a check run in CI connects the gate; the headline comes from the real-model run; the evidence pack is complete; pages load nothing from outside; errors are pages.
 - **Lint:** ruff F/E9/B clean.
 
 ## Live-model results (Gemini 2.5 Flash Lite, the owner's rule)
@@ -103,6 +103,21 @@ A separate reviewer, given only the code and not my reasoning, looked for any wa
 A twelfth problem came up while acting on these: **the $2 spend ledger only counted a run at teardown**, so a killed run's spend was missed. Live runs are now registered when they start, and spend is read from the gateway's own budget file.
 
 **Still needs a human reviewer (AGENTS.md rule 7):** `evalgo/attest.py`, `gate/decide.py`, `evaluators/rules.py`, `evalgo/store.py` (ingest), `boundary/host_rules.py`, `boundary/sandbox.py`. An AI review doesn't satisfy that rule.
+
+## After the new-user walkthrough (15 Nov): owner decisions O17 and O18
+
+A cold walkthrough by a fresh session ([report](../../../evalgo/explanation/reviews/new-user-walkthrough-2026-11-15.md)) fully succeeded at only 1 of 6 newcomer tasks. The owner then decided two things.
+
+- **O18: only a real-model run can approve a release.**
+  - A scripted run is now a **practice run**. It still shows, labelled as practice, but `evalgo check` refuses its GO ("a practice run … can't approve a release"); an unknown mode is refused too.
+  - The Agents page headlines the latest real-model run. Today that's CSM INCOMPLETE, ITSM INCOMPLETE and Knowledge GO; each scripted GO shows beside it as a practice run.
+  - This changes the trust-critical check (`evalgo/attest.py`), so it needs the human reviewer from O15.
+- **O17: the app uses Basecoat 1.1.0** (MIT), vendored with Lucide icons (ISC); see `THIRD_PARTY.md`. Nothing is loaded from outside the machine. On top of it:
+  - **Decisions:** every one carries an icon and a word, and red means a broken rule only.
+  - **Release page:** leads with "What to do next" (plain steps plus the exact command), then a downloadable **evidence pack** (signed statement, signature, public key, every trial, a printable one-page summary, how to check it with cosign).
+  - **Inbox:** grouped by agent with the critical rules first. Its buttons say what they do.
+  - **Wording:** codes like S1–S8 and internal project terms are gone from the main screens.
+  - **Phone and keyboard:** at 375 px no page scrolls sideways and tap targets are 44 px. Text contrast is at least 4.74:1 (light) and 6.61:1 (dark), and there's a skip link with a visible focus ring.
 
 ## Not done yet (honest list)
 

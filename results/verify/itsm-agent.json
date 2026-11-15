@@ -4,8 +4,8 @@
  "conformance": "partial (limited coverage)",
  "requirements": {
   "S1": {
-   "status": "met",
-   "detail": "OpenTelemetry found in source"
+   "status": "not met",
+   "detail": "no OpenTelemetry spans received in the smoke run"
   },
   "S2": {
    "status": "not met",
@@ -32,8 +32,8 @@
    "detail": "no CI step runs evalgo check"
   },
   "S8": {
-   "status": "to check",
-   "detail": "scan spans"
+   "status": "not applicable",
+   "detail": "no spans to scan yet (S1 not met)"
   }
  },
  "smoke": {

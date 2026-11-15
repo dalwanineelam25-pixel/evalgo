@@ -77,7 +77,6 @@ def main(argv=None) -> int:
         ok, why = check(args.release_dir / "statement.json", args.release_dir / "statement.bundle",
                         args.pubkey, args.candidate)
         print(("PASS " if ok else "BLOCKED ") + why)
-        print("EvalGo gate result (experimental, Spike 003).")
         if args.record:
             import json
             from evalgo import store

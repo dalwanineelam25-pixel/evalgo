@@ -71,8 +71,8 @@ docker compose -f deploy/compose.yaml exec app python -m evalgo.cli ingest
 ```
 
 1. **`verify`** must show S3, S4 and S5 met: model calls go through the gateway, the agent can be driven, and its state is visible.
-2. **`run --mode sim`** uses the scenarios' scripted model and costs nothing.
-3. **`run --mode live`** uses Gemini 2.5 Flash Lite, within the $2 ledger. Check what's left first with `cat /var/lib/evalgo/spend-ledger.json` in the VM.
+2. **`run --mode sim`** is a **practice run**: it uses the scenarios' scripted model and costs nothing. It shows whether the agent's code follows the rules, but its GO can't approve a release (owner decision O18).
+3. **`run --mode live`** uses the real model (Gemini 2.5 Flash Lite, within the $2 ledger). Only this kind of run can approve a release. Check what's left first with `cat /var/lib/evalgo/spend-ledger.json` in the VM.
 
 ## Things that came up with the first three agents
 

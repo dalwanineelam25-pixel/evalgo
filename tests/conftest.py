@@ -25,11 +25,12 @@ def test_keys(tmp_path_factory):
 
 def make_release(root: Path, key: Path, release_id: str = "20261115-000000-test01", decision: str = "GO",
                  agent: str = "itsm-agent", trials: dict[str, str] | None = None, trial_ids: bool = True,
-                 issues: tuple[str, ...] = ()) -> Path:
+                 issues: tuple[str, ...] = (), mode: str = "live") -> Path:
     """A signed release folder shaped exactly like evalgo.release produces.
 
     trials maps a trial id to its one rule outcome (default: one trial, S1-1).
-    trial_ids=False builds the older shape, signed before outcomes named their trial."""
+    trial_ids=False builds the older shape, signed before outcomes named their trial.
+    mode="sim" builds a practice run (pre-written model replies)."""
     trials = trials or {"S1-1": "PASS" if decision == "GO" else "FAIL"}
     rdir = root / agent / release_id
     outcomes = [{"scenario": tid.split("-")[0], **({"trial": tid} if trial_ids else {}),
@@ -49,13 +50,14 @@ def make_release(root: Path, key: Path, release_id: str = "20261115-000000-test0
     (rdir / "gate-result.json").write_text(json.dumps(gate))
     pkg = {"package": {"id": "itsm-python-langgraph", "version": "0.1.0"}}
     st = attest.statement(f"evalgo-spike/{agent}:baseline", DIGEST, gate, pkg, "test", {t: "x" for t in trials},
-                          mode="sim")
+                          mode=mode)
     (rdir / "statement.json").write_text(json.dumps(st))
     attest.sign(rdir / "statement.json", key)
     (rdir / "release.json").write_text(json.dumps({
         "release_id": release_id, "agent": agent, "title": "IT incident resolution (Python, LangGraph)",
-        "image": f"evalgo-spike/{agent}:baseline", "digest": DIGEST, "mutant": None, "mode": "sim",
-        "served_model": "scripted", "scenarios": sorted({t.split("-")[0] for t in trials}),
+        "image": f"evalgo-spike/{agent}:baseline", "digest": DIGEST, "mutant": None, "mode": mode,
+        "served_model": "gemini-2.5-flash-lite" if mode == "live" else "scripted (fixture model decisions)",
+        **({"spent_usd": 0.01} if mode == "live" else {}), "scenarios": sorted({t.split("-")[0] for t in trials}),
         "trials_per_scenario": len(trials), "package": pkg["package"],
         "simulated_cost_usd": 0.0, "decision": decision, "created_at": time.time()}))
     return rdir

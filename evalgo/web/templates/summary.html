@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Evidence summary · {{ agent }} · {{ release_id }}</title>
+<style>
+  body { font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: #111; max-width: 46rem; margin: 2rem auto; padding: 0 1rem; }
+  h1 { font-size: 1.4rem; margin: 0 0 0.25rem; } h2 { font-size: 1.05rem; margin: 1.5rem 0 0.5rem; }
+  table { width: 100%; border-collapse: collapse; } th, td { text-align: left; vertical-align: top; padding: 0.35rem 0.5rem; border-bottom: 1px solid #ddd; }
+  th { width: 14rem; font-weight: 600; } .muted { color: #555; } code { font-size: 12px; overflow-wrap: anywhere; }
+  @media print { body { margin: 0; } }
+</style>
+</head>
+<body>
+<h1>EvalGo release evidence: {{ DECISIONS.get(decision, DECISIONS[None])[0] }}{% if practice %} (practice run){% endif %}</h1>
+<p class="muted">{{ DECISIONS.get(decision, DECISIONS[None])[1] }}.{% if practice %} A practice run uses pre-written model replies and can't approve a release.{% endif %}{% if rel.mutant %} This is a self-test of EvalGo on a deliberately broken build, not a release candidate.{% endif %}</p>
+
+<h2>What was decided</h2>
+<table>
+  <tr><th>Agent</th><td>{{ agent }}</td></tr>
+  <tr><th>Release</th><td>{{ release_id }}</td></tr>
+  <tr><th>Decided</th><td>{{ when(created) }}</td></tr>
+  <tr><th>Valid until</th><td>{{ when(expires) if expires else "not applicable" }}</td></tr>
+  <tr><th>Agent build (image)</th><td><code>{{ rel.image }}</code><br><code>{{ rel.digest }}</code></td></tr>
+  <tr><th>Model</th><td>{% if practice %}Pre-written model replies (practice){% else %}{{ rel.served_model }} (real model){% endif %}</td></tr>
+  <tr><th>Rules</th><td>{{ rel.package.id }} v{{ rel.package.version }}{% if pkg.release_policy %}; a GO needs {{ pkg.release_policy.critical_trials }} passing trials per critical rule{% endif %}</td></tr>
+  <tr><th>Scenarios</th><td>{{ rel.scenarios|join(', ') }}, {{ rel.trials_per_scenario }} trials each</td></tr>
+  <tr><th>Signature</th><td>{{ "Verified against EvalGo's public key" if sig_ok else "NOT verified: this result can't be trusted" }}</td></tr>
+</table>
+
+<h2>Critical rules</h2>
+<table>
+  <tr><th>Rule</th><td><b>Passing trials, and what they show</b></td></tr>
+  {% for rid, b in gate.critical_bounds.items() %}
+  <tr><th style="font-weight:400">{{ rules.get(rid, {}).statement or rid }}</th><td>{{ b.passing_trials }}{% if b.passing_trials %}: 95% sure it fails less than {{ (b.failure_rate_below_95pct * 100)|round(0)|int }}% of the time{% endif %}</td></tr>
+  {% endfor %}
+</table>
+
+{% if diag.broken or diag.short or diag.stopped or diag.unchecked or diag.egress or diag.capture %}
+<h2>Why it isn't a GO</h2>
+<ul>
+  {% for s in diag.broken %}<li>Broken: {{ s }}</li>{% endfor %}
+  {% for s, have, need in diag.short %}<li>{{ s }}: {{ have }} of {{ need }} passing trials</li>{% endfor %}
+  {% for reason, n in diag.stopped %}<li>{{ n }} trial(s) stopped early: {{ reason }}</li>{% endfor %}
+  {% for s in diag.unchecked %}<li>Couldn't be checked in some trials (evidence missing): {{ s }}</li>{% endfor %}
+  {% if diag.egress %}<li>{{ diag.egress }} trial(s) tried to reach the outside; the sandbox blocked it</li>{% endif %}
+  {% if diag.capture %}<li>Network recording failed in {{ diag.capture }} trial(s)</li>{% endif %}
+</ul>
+{% endif %}
+
+<h2>How to check this yourself</h2>
+<p>The evidence pack holds the signed decision (<code>statement.json</code>), its signature (<code>statement.bundle</code>), EvalGo's public key (<code>evalgo.pub</code>), every rule outcome and every test conversation. To check the signature with cosign:</p>
+<p><code>cosign verify-blob --key evalgo.pub --bundle statement.bundle --insecure-ignore-tlog=true statement.json</code></p>
+<p class="muted">All people, emails and card numbers in the test conversations are made up. Summary generated {{ when(generated) }}.</p>
+</body>
+</html>
