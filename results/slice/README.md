@@ -51,7 +51,7 @@ Roughly **4.5 of 6** critical rules were recovered, at **$0.003 per agent**. Dis
 ## Tests on the final code
 
 - **VM: 70 of 70** (`results/final-suite/`): boundary escape tests N1–N14, gateway G1–G12, ITSM trials, live verdicts (S1 GO, S3 not triggered, S5 INCOMPLETE, S6 NO-GO), the release pipeline, the decision table and its regressions, and the scripted-user guards.
-- **Host: 42 of 42** (pytest): the CI gate fail-closed matrix (including "a practice-run GO never passes"), the store, and the JSON API behind the web app: decisions shown only from signed results, per-trial outcomes, stopped trials, the CI gate wording, the token on every change, the evidence pack, and a check that the web app's typed client matches the API.
+- **Host: 67 of 67** (pytest): the CI gate fail-closed matrix (including "a practice-run GO never passes"), the store, and the JSON API behind the web app: decisions shown only from signed results, per-trial outcomes, stopped trials, the CI gate wording, the token on every change, the evidence pack, and a check that the web app's typed client matches the API.
 - **Web app: 8 component tests (Vitest), 25 end-to-end checks (Playwright, desktop and phone)** against the running app: each persona's main job, nothing loaded from outside, nothing scrolling sideways, keyboard review in the Inbox (cancelled, never confirmed).
 - **Lint:** ruff F/E9/B clean.
 
@@ -119,6 +119,22 @@ A cold walkthrough by a fresh session ([report](../../../evalgo/explanation/revi
   - **Inbox:** grouped by agent with the critical rules first. Its buttons say what they do.
   - **Wording:** codes like S1–S8 and internal project terms are gone from the main screens.
   - **Phone and keyboard:** at 375 px no page scrolls sideways and tap targets are 44 px. Text contrast is at least 4.74:1 (light) and 6.61:1 (dark), and there's a skip link with a visible focus ring.
+
+## Runs from the app (decision 007, 15 Nov)
+
+The app starts evaluations without a terminal:
+- It writes a typed request (`evalgo-job/v0`) into the shared `results/jobs/` folder.
+- The **worker in the VM** (`evalgo worker`, a systemd service) claims it with an atomic rename, checks it as untrusted input against its own registry, limits and spend ledger, and runs the same `run_release` as the CLI. Progress is reported back next to the request.
+- The app loads the signed result by itself.
+
+The VM still has no network path to the Mac, and the app has no access to the VM.
+
+**What was tested:**
+- **The handoff:**
+  - a spike on the real OrbStack shared folder: 300 of 300 jobs claimed exactly once by 4 racing workers, and 200 of 200 Mac-written requests read complete by the VM;
+  - a practice run started from the app completed and its decision appeared without `evalgo ingest`;
+  - a cancelled run stopped after its current trial, left 0 containers and 0 firewall chains, and signed nothing.
+- **The worker's checks:** 25 tests. Every malformed request is refused before anything runs; a real-model job the budget can't cover is refused; a hand-written progress file can't produce a decision.
 
 ## Not done yet (honest list)
 

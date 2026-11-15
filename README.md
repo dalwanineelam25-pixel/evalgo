@@ -28,6 +28,7 @@
 | Command | Where | What it does |
 |---|---|---|
 | `evalgo run <agent> [--mode sim\|live] [--trials N]` | VM | Runs the agent's scenarios in fresh sandboxes, decides, signs the result. Only a `live` (real-model) GO can approve a release; `sim` is a practice run |
+| `evalgo worker` | VM | Runs the evaluations started from the app, one at a time, from the shared `results/jobs/` folder (a systemd service; decision 007) |
 | `evalgo verify <agent>` | VM | Integration Spec S1–S8 report from a smoke run, plus a gap brief for the `/evalgo.integrate` skill |
 | `evalgo discover <agent>` | VM | The live model drafts an evaluation package from the agent's code and docs (DRAFT; confirm rules in the Inbox) |
 | `evalgo check <release> --candidate sha256:…` | host / CI | The release gate: exit 0 only for a signed, current GO for this build |
@@ -62,7 +63,7 @@ None of these touch the agent's code.
 
    Live model key: put it in `/etc/evalgo/gemini.key`, root-only. It never enters a sandbox.
 
-3. **Evaluate an agent:**
+3. **Evaluate an agent.** In the app: open the agent and press **Run evaluation**. The worker in the VM runs it, the app shows the progress, and the signed result appears by itself. Or from the terminal:
 
    ```bash
    orb -m evalgo-spike -u root sh -c 'cd /spike && sh adapters/itsm_langgraph/build.sh'

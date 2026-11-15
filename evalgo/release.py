@@ -48,8 +48,19 @@ def _harness_commit() -> str:
     return r.stdout.strip() or "unknown"
 
 
+class Stopped(Exception):
+    """The run was stopped between trials (cancel, timeout or the job's cost ceiling).
+    Nothing is signed: a stopped run can't be certified (UX §7.1)."""
+
+
 def run_release(profile: AgentProfile, mode: str = "sim", trials: int = 1, scenarios: list[str] | None = None,
-                mutant: str | None = None, budget_usd: float = 0.25, index_base: int = 80) -> Path:
+                mutant: str | None = None, budget_usd: float = 0.25, index_base: int = 80,
+                progress=None, should_stop=None, max_total_usd: float | None = None) -> Path:
+    """Run, decide and sign one release. progress(stage, **counts) reports how far it got;
+    should_stop() is checked between trials and returns a reason to stop, or None;
+    max_total_usd caps live spend for the whole run (decision 007)."""
+    report = progress or (lambda stage, **_: None)
+    report("preparing")
     pkg = load(profile.package)
     image = profile.image(mutant)
     digest = _image_digest(image)  # every trial runs this exact image, by ID
@@ -58,12 +69,21 @@ def run_release(profile: AgentProfile, mode: str = "sim", trials: int = 1, scena
     (out / "trials").mkdir(parents=True)
     chosen = scenarios or list(profile.scenarios)
     evidence_sets, index, rules_by_trial, spent = [], {}, [], 0.0
+    total = len(chosen) * trials
+    report("running", done=0, total=total, spent_usd=0.0, release_id=release_id)
     for sc_id in chosen:
         sc = json.loads(profile.scenarios[sc_id].read_text())
         for n in range(trials):
+            trial_budget = budget_usd
+            if max_total_usd is not None and mode == "live":
+                trial_budget = min(budget_usd, max_total_usd - spent)
+            reason = (should_stop and should_stop()) or (
+                "the job's cost ceiling was reached" if trial_budget < 0.001 else None)
+            if reason:
+                raise Stopped(reason)
             run = sandbox.create(uuid.uuid4().hex[:8], index=index_base, mode=mode,
                                  served_model=sandbox.LIVE_MODEL if mode == "live" else "claude-haiku-5-5",
-                                 budget_usd=budget_usd, agent_override=profile.adapter / "compose.agent.yaml",
+                                 budget_usd=trial_budget, agent_override=profile.adapter / "compose.agent.yaml",
                                  agent_image=digest,
                                  model_script=to_anthropic_responses(sc["model_script"]) if mode == "sim" else None)
             try:
@@ -88,7 +108,9 @@ def run_release(profile: AgentProfile, mode: str = "sim", trials: int = 1, scena
             evidence_sets.append(ev)
             index[tid] = None
             rules_by_trial.append(bind_rules(pkg, sc))
+            report("running", done=len(evidence_sets), total=total, spent_usd=round(spent, 6), release_id=release_id)
 
+    report("scoring", done=total, total=total, spent_usd=round(spent, 6), release_id=release_id)
     if mode == "live" and pkg["judges"]:
         from evalgo.judge import run_judges
         run_judges(pkg["judges"], evidence_sets)
@@ -102,6 +124,7 @@ def run_release(profile: AgentProfile, mode: str = "sim", trials: int = 1, scena
         issues += trial_issues(ev)
         outcomes += [{"scenario": ev["scenario"], "trial": tid, **rule_outcome(rule, ev)} for rule in rules]
     result = aggregate(outcomes, issues, rules_by_trial[0], pkg["release_policy"])
+    report("deciding", done=total, total=total, spent_usd=round(spent, 6), release_id=release_id)
     (out / "gate-result.json").write_text(json.dumps(result, indent=1))
 
     st = attest.statement(image, digest, result, pkg, _harness_commit(), index, mode=mode)

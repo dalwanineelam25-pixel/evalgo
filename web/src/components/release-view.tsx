@@ -3,7 +3,7 @@
 // actions (open the trial, disagree / keep as a regression test) right where they are.
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { Download, FileText, MessageSquareWarning, ShieldAlert, ShieldCheck, TriangleAlert } from "lucide-react";
+import { Download, FileText, MessageSquareWarning, RotateCcw, ShieldAlert, ShieldCheck, TriangleAlert } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import type { Problem, ReleaseDetail } from "@/api/gen/types.gen";
@@ -92,7 +92,7 @@ function Summary({ r, onOpenTrial }: { r: ReleaseDetail; onOpenTrial: (t: string
               </li>
             ))}
           </ol>
-          {r.steps.some((s) => s.command) && <p className="text-xs text-muted-foreground">Evaluations run in EvalGo's isolated harness, not from this app.</p>}
+          {r.steps.some((s) => s.command) && <p className="text-xs text-muted-foreground">Or use <b>Re-run</b> below: EvalGo's harness runs it in its isolated machine.</p>}
         </div>
       )}
       <div className="flex flex-wrap gap-2 border-t pt-4">
@@ -102,6 +102,11 @@ function Summary({ r, onOpenTrial }: { r: ReleaseDetail; onOpenTrial: (t: string
         <Button variant="ghost" asChild>
           <a href={`/releases/${r.id}/summary`} target="_blank" rel="noreferrer"><FileText /> Printable summary</a>
         </Button>
+        {r.kind !== "selftest" && (
+          <Button variant="ghost" asChild>
+            <Link to="/agents/$name" params={{ name: r.agent }} search={{ tab: "runs", run: true, rerun: r.id }}><RotateCcw /> Re-run</Link>
+          </Button>
+        )}
       </div>
     </section>
   );

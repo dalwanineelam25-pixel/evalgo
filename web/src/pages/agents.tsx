@@ -243,8 +243,10 @@ function AgentPeek({ a }: { a: AgentRow }) {
             </Link>
           </Button>
         )}
-        {a.decision.code !== "GO" && <CopyText text={a.command} />}
-        {a.decision.code !== "GO" && <p className="text-xs text-muted-foreground">Then re-run. A developer runs this command in EvalGo's harness, the isolated test machine; it can't be started from this app yet.</p>}
+        <div className="flex flex-wrap gap-2">
+          <Button asChild><Link to="/agents/$name" params={{ name: a.name }} search={{ tab: "runs", run: true }}>Run evaluation</Link></Button>
+        </div>
+        <details className="text-sm text-muted-foreground"><summary className="cursor-pointer">Or run it from the harness terminal</summary><div className="mt-2"><CopyText text={a.command} /></div></details>
       </section>
       <section className="space-y-2">
         <h3 className="text-sm font-semibold">CI gate</h3>
@@ -257,7 +259,7 @@ function AgentPeek({ a }: { a: AgentRow }) {
         </section>
       )}
       <div className="flex flex-wrap gap-2">
-        <Button asChild><Link to="/agents/$name" params={{ name: a.name }}>Open agent</Link></Button>
+        <Button variant="outline" asChild><Link to="/agents/$name" params={{ name: a.name }}>Open agent</Link></Button>
         {a.release_id && (
           <Button variant="outline" asChild><Link to="/releases/$releaseId" params={{ releaseId: a.release_id }}>Open the latest release</Link></Button>
         )}

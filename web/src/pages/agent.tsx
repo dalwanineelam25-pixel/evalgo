@@ -11,6 +11,8 @@ import { Ago, CiStatus, DecisionBadge } from "@/components/decision";
 import { PageHeader } from "@/components/layout";
 import { ReleaseView } from "@/components/release-view";
 import { SidePanel } from "@/components/side-panel";
+import { JobsList } from "@/components/jobs-list";
+import { RunDialog } from "@/components/run-dialog";
 import { CopyText, EmptyState, ErrorState, LoadingRows, TechnicalView } from "@/components/states";
 import { TrialView } from "@/components/trial-view";
 import { Badge } from "@/components/ui/badge";
@@ -33,8 +35,11 @@ export function AgentPage() {
     <>
       <PageHeader
         crumbs={[{ label: "Agents", to: "/agents" }, { label: name }]}
-        actions={row?.release_id && (
-          <Button size="sm" onClick={() => set({ tab: "runs", release: row.release_id!, trial: undefined })}>Open the latest release</Button>
+        actions={row && (
+          <>
+            {row.release_id && <Button size="sm" variant="outline" className="hidden sm:inline-flex" onClick={() => set({ tab: "runs", release: row.release_id!, trial: undefined })}>Open the latest release</Button>}
+            <Button size="sm" onClick={() => set({ run: true, rerun: undefined })}>Run evaluation</Button>
+          </>
         )}
       />
       <div className="flex min-h-0 flex-1">
@@ -52,16 +57,20 @@ export function AgentPage() {
                   <TabsTrigger value="plan">Plan</TabsTrigger>
                   <TabsTrigger value="gate">Release gate</TabsTrigger>
                 </TabsList>
-                <TabsContent value="runs" className="pt-4">
+                <TabsContent value="runs" className="space-y-4 pt-4">
+                  <JobsList agent={name} onOpenRelease={(release) => set({ tab: "runs", release, trial: undefined })} />
                   <Runs name={name} kind={search.kind} selected={search.release}
                         onKind={(kind) => set({ kind })} onOpen={(release) => set({ release, trial: undefined })} />
                 </TabsContent>
-                <TabsContent value="plan" className="pt-4"><Plan a={agent.data} /></TabsContent>
+                <TabsContent value="plan" className="pt-4"><Plan a={agent.data} onRun={() => set({ run: true, rerun: undefined })} /></TabsContent>
                 <TabsContent value="gate" className="pt-4"><Gate a={agent.data} /></TabsContent>
               </Tabs>
             </>
           )}
         </div>
+        <RunDialog agent={name} open={!!search.run} rerun={search.rerun}
+                   onClose={() => set({ run: undefined, rerun: undefined })}
+                   onStarted={() => set({ tab: "runs", run: undefined, rerun: undefined })} />
         <RunPanel name={name} kind={search.kind} release={search.release} trial={search.trial}
                   onRelease={(release) => set({ release, trial: undefined })} onTrial={(trial) => set({ trial })} />
       </div>
@@ -121,7 +130,7 @@ function Runs({ name, kind, selected, onKind, onOpen }: {
       {kind === "selftest" && <p className="text-sm text-muted-foreground">Deliberately broken builds of this agent, used to prove EvalGo blocks them. They never set the agent's decision.</p>}
       {kind === "practice" && <p className="text-sm text-muted-foreground">Practice runs use pre-written model replies. They check the agent's code, but can't approve a release.</p>}
       {runs.isPending ? <LoadingRows /> : runs.isError ? <ErrorState error={runs.error} retry={runs.refetch} /> : runs.data.length === 0 ? (
-        <EmptyState icon={<ListChecks />} title="No runs of this kind yet">Run <code>evalgo run {name} --mode live</code> in the harness, then <code>evalgo ingest</code>.</EmptyState>
+        <EmptyState icon={<ListChecks />} title="No runs of this kind yet">Use <b>Run evaluation</b> above to start one.</EmptyState>
       ) : (
         <div className="rounded-lg border">
           <Table>
@@ -175,7 +184,7 @@ function RunPanel({ name, kind, release, trial, onRelease, onTrial }: {
   );
 }
 
-function Plan({ a }: { a: AgentDetail }) {
+function Plan({ a, onRun }: { a: AgentDetail; onRun: () => void }) {
   return (
     <div className="space-y-8">
       <section className="space-y-2">
@@ -229,8 +238,9 @@ function Plan({ a }: { a: AgentDetail }) {
 
       <section className="space-y-2">
         <h2 className="text-lg font-semibold">Run it again</h2>
-        <p className="text-sm text-muted-foreground">Evaluations run in EvalGo's isolated harness, not from this app. Only a run with the real model can approve a release.</p>
-        <CopyText text={a.command} />
+        <p className="text-sm text-muted-foreground">EvalGo's harness runs it in its isolated machine. Only a run with the real model can approve a release.</p>
+        <Button onClick={onRun}>Run evaluation</Button>
+        <details className="text-sm text-muted-foreground"><summary className="cursor-pointer">Or run it from the harness terminal</summary><div className="mt-2"><CopyText text={a.command} /></div></details>
       </section>
     </div>
   );

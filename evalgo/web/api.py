@@ -141,6 +141,8 @@ def _first_stopped(conn, release_id: str) -> str | None:
 def agents(view: Literal["all", "attention"] = "all", q: str = "",
            sort: Literal["name", "decision", "evaluated"] = "name") -> AgentList:
     """Every agent with its real-model decision, next step and CI gate; filtered and sorted here."""
+    from evalgo.web.jobs_api import ingest_finished
+    ingest_finished()          # results of runs started from the app appear without `evalgo ingest`
     with store.connect() as conn:
         rows = [_agent_row(conn, n, t) for n, t in conn.execute("SELECT name, title FROM agents").fetchall()]
     counts = AgentCounts(total=len(rows), cleared=sum(r.decision.code == "GO" for r in rows),

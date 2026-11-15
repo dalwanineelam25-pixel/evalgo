@@ -133,6 +133,36 @@ export type AgentRow = {
 };
 
 /**
+ * Budget
+ */
+export type Budget = {
+    /**
+     * Known
+     */
+    known: boolean;
+    /**
+     * Cap Usd
+     */
+    cap_usd?: number | null;
+    /**
+     * Spent Usd
+     */
+    spent_usd?: number | null;
+    /**
+     * Left Usd
+     */
+    left_usd?: number | null;
+    /**
+     * Model
+     */
+    model?: string | null;
+    /**
+     * Updated At
+     */
+    updated_at?: number | null;
+};
+
+/**
  * Change
  */
 export type Change = {
@@ -498,6 +528,127 @@ export type Issue = {
 };
 
 /**
+ * JobIn
+ */
+export type JobIn = {
+    /**
+     * Kind
+     */
+    kind?: 'release' | 'verify';
+    /**
+     * Agent
+     */
+    agent: string;
+    /**
+     * Mode
+     */
+    mode?: 'live' | 'sim' | null;
+    /**
+     * Trials
+     */
+    trials?: number | null;
+    /**
+     * Scenarios
+     */
+    scenarios?: Array<string> | null;
+    /**
+     * Max Cost Usd
+     */
+    max_cost_usd?: number | null;
+    /**
+     * Rerun Of
+     */
+    rerun_of?: string | null;
+};
+
+/**
+ * JobOut
+ */
+export type JobOut = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Kind
+     */
+    kind: string;
+    /**
+     * Agent
+     */
+    agent: string;
+    /**
+     * Mode
+     */
+    mode: string | null;
+    /**
+     * Trials
+     */
+    trials: number | null;
+    /**
+     * Scenarios
+     */
+    scenarios: Array<string> | null;
+    /**
+     * Rerun Of
+     */
+    rerun_of: string | null;
+    /**
+     * Requested By
+     */
+    requested_by: string;
+    /**
+     * Requested At
+     */
+    requested_at: number;
+    /**
+     * Max Cost Usd
+     */
+    max_cost_usd: number | null;
+    /**
+     * State
+     */
+    state: string;
+    /**
+     * Active
+     */
+    active: boolean;
+    /**
+     * Position
+     */
+    position: number | null;
+    /**
+     * Done
+     */
+    done: number | null;
+    /**
+     * Total
+     */
+    total: number | null;
+    /**
+     * Spent Usd
+     */
+    spent_usd: number | null;
+    /**
+     * Release Id
+     */
+    release_id: string | null;
+    decision: Decision | null;
+    /**
+     * Error
+     */
+    error: string | null;
+    /**
+     * Canceling
+     */
+    canceling: boolean;
+    /**
+     * Finished At
+     */
+    finished_at: number | null;
+};
+
+/**
  * Outcome
  */
 export type Outcome = {
@@ -580,6 +731,45 @@ export type PracticeRun = {
      * At
      */
     at: number;
+};
+
+/**
+ * Preflight
+ */
+export type Preflight = {
+    /**
+     * Agent
+     */
+    agent: string;
+    /**
+     * Scenarios
+     */
+    scenarios: Array<string>;
+    /**
+     * Package Id
+     */
+    package_id: string | null;
+    /**
+     * Package Version
+     */
+    package_version: string | null;
+    /**
+     * Image
+     */
+    image: string | null;
+    /**
+     * Per Trial Usd
+     */
+    per_trial_usd: number;
+    /**
+     * Estimate Basis
+     */
+    estimate_basis: string;
+    budget: Budget;
+    /**
+     * Busy
+     */
+    busy: string | null;
 };
 
 /**
@@ -1490,6 +1680,185 @@ export type SearchApiSearchGetResponses = {
 };
 
 export type SearchApiSearchGetResponse = SearchApiSearchGetResponses[keyof SearchApiSearchGetResponses];
+
+export type GetBudgetApiBudgetGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/budget';
+};
+
+export type GetBudgetApiBudgetGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: Budget;
+};
+
+export type GetBudgetApiBudgetGetResponse = GetBudgetApiBudgetGetResponses[keyof GetBudgetApiBudgetGetResponses];
+
+export type PreflightApiAgentsNamePreflightGetData = {
+    body?: never;
+    path: {
+        /**
+         * Name
+         */
+        name: string;
+    };
+    query?: never;
+    url: '/api/agents/{name}/preflight';
+};
+
+export type PreflightApiAgentsNamePreflightGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type PreflightApiAgentsNamePreflightGetError = PreflightApiAgentsNamePreflightGetErrors[keyof PreflightApiAgentsNamePreflightGetErrors];
+
+export type PreflightApiAgentsNamePreflightGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: Preflight;
+};
+
+export type PreflightApiAgentsNamePreflightGetResponse = PreflightApiAgentsNamePreflightGetResponses[keyof PreflightApiAgentsNamePreflightGetResponses];
+
+export type ListJobsApiJobsGetData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Agent
+         */
+        agent?: string | null;
+        /**
+         * Limit
+         */
+        limit?: number;
+    };
+    url: '/api/jobs';
+};
+
+export type ListJobsApiJobsGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ListJobsApiJobsGetError = ListJobsApiJobsGetErrors[keyof ListJobsApiJobsGetErrors];
+
+export type ListJobsApiJobsGetResponses = {
+    /**
+     * Response List Jobs Api Jobs Get
+     *
+     * Successful Response
+     */
+    200: Array<JobOut>;
+};
+
+export type ListJobsApiJobsGetResponse = ListJobsApiJobsGetResponses[keyof ListJobsApiJobsGetResponses];
+
+export type StartApiJobsPostData = {
+    body: JobIn;
+    headers?: {
+        /**
+         * X-Evalgo-Token
+         */
+        'x-evalgo-token'?: string | null;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/jobs';
+};
+
+export type StartApiJobsPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type StartApiJobsPostError = StartApiJobsPostErrors[keyof StartApiJobsPostErrors];
+
+export type StartApiJobsPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: JobOut;
+};
+
+export type StartApiJobsPostResponse = StartApiJobsPostResponses[keyof StartApiJobsPostResponses];
+
+export type GetJobApiJobsJobIdGetData = {
+    body?: never;
+    path: {
+        /**
+         * Job Id
+         */
+        job_id: string;
+    };
+    query?: never;
+    url: '/api/jobs/{job_id}';
+};
+
+export type GetJobApiJobsJobIdGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetJobApiJobsJobIdGetError = GetJobApiJobsJobIdGetErrors[keyof GetJobApiJobsJobIdGetErrors];
+
+export type GetJobApiJobsJobIdGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: JobOut;
+};
+
+export type GetJobApiJobsJobIdGetResponse = GetJobApiJobsJobIdGetResponses[keyof GetJobApiJobsJobIdGetResponses];
+
+export type CancelApiJobsJobIdCancelPostData = {
+    body?: never;
+    headers?: {
+        /**
+         * X-Evalgo-Token
+         */
+        'x-evalgo-token'?: string | null;
+    };
+    path: {
+        /**
+         * Job Id
+         */
+        job_id: string;
+    };
+    query?: never;
+    url: '/api/jobs/{job_id}/cancel';
+};
+
+export type CancelApiJobsJobIdCancelPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type CancelApiJobsJobIdCancelPostError = CancelApiJobsJobIdCancelPostErrors[keyof CancelApiJobsJobIdCancelPostErrors];
+
+export type CancelApiJobsJobIdCancelPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: JobOut;
+};
+
+export type CancelApiJobsJobIdCancelPostResponse = CancelApiJobsJobIdCancelPostResponses[keyof CancelApiJobsJobIdCancelPostResponses];
 
 export type SummaryReleasesReleaseIdSummaryGetData = {
     body?: never;

@@ -6,7 +6,8 @@
                 The CI gate: exit 0 only for a validly signed, current GO for this candidate.
   evalgo verify <agent>    Integration checks (Level A) with a gap brief for anything missing.
   evalgo discover <agent>  Draft an evaluation package from the agent's repo and docs (live model).
-  evalgo serve             The web app (on the host, with Postgres).
+  evalgo worker            Run the app's evaluation requests from results/jobs/ (in the VM).
+  evalgo serve             The JSON API and web app (on the host, with Postgres).
   evalgo ingest            Load signed results into the store.
 """
 
@@ -59,6 +60,9 @@ def main(argv=None) -> int:
     s.add_argument("--port", type=int, default=8080)
     s.add_argument("--host", default="127.0.0.1")
 
+    w = sub.add_parser("worker", help="run the app's evaluation requests, one at a time (in the VM; decision 007)")
+    w.add_argument("--once", action="store_true", help="run what's queued now, then exit")
+
     i = sub.add_parser("ingest")
     i.add_argument("--rebuild", action="store_true", help="re-derive every release from its signed files")
 
@@ -84,6 +88,10 @@ def main(argv=None) -> int:
             with store.connect() as conn:
                 store.record_check(conn, rel["agent"], args.candidate, ok, why, args.record, ci_run())
         return 0 if ok else 1
+    if args.cmd == "worker":
+        from evalgo.worker import serve
+        serve(once=args.once)
+        return 0
     if args.cmd == "verify":
         from evalgo.verify import main as verify_main
         return verify_main(args.agent)

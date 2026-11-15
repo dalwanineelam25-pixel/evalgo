@@ -3,7 +3,7 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { client } from "./gen/client.gen";
 import * as sdk from "./gen/sdk.gen";
-import type { FeedbackIn, InboxDecision } from "./gen/types.gen";
+import type { FeedbackIn, InboxDecision, JobIn } from "./gen/types.gen";
 
 client.setConfig({ baseUrl: "" });
 
@@ -113,4 +113,38 @@ export function errorText(error: unknown): string {
   if (error && typeof error === "object" && "detail" in error && typeof error.detail === "string") return error.detail;
   if (error instanceof Error) return error.message;
   return "Something went wrong talking to EvalGo.";
+}
+
+// --- runs started from the app (decision 007) ----------------------------------------
+
+export const preflightQuery = (name: string) => queryOptions({
+  queryKey: ["preflight", name],
+  queryFn: async () => (await sdk.preflightApiAgentsNamePreflightGet({ path: { name }, throwOnError: true })).data,
+});
+
+/** Polls fast while a job is moving, slowly otherwise. */
+export const jobsQuery = (agent?: string) => queryOptions({
+  queryKey: ["jobs", agent ?? "all"],
+  queryFn: async () => (await sdk.listJobsApiJobsGet({ query: { agent, limit: 10 }, throwOnError: true })).data,
+  refetchInterval: (q) => (q.state.data?.some((j) => j.active) ? 2_000 : 15_000),
+});
+
+export function useStartJob() {
+  const qc = useQueryClient();
+  const token = useToken();
+  return useMutation({
+    mutationFn: async (body: JobIn) =>
+      (await sdk.startApiJobsPost({ body, headers: { "X-EvalGo-Token": token }, throwOnError: true })).data,
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["jobs"] }),
+  });
+}
+
+export function useCancelJob() {
+  const qc = useQueryClient();
+  const token = useToken();
+  return useMutation({
+    mutationFn: async (id: string) =>
+      (await sdk.cancelApiJobsJobIdCancelPost({ path: { job_id: id }, headers: { "X-EvalGo-Token": token }, throwOnError: true })).data,
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["jobs"] }),
+  });
 }

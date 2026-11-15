@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { AgentApiAgentsNameGetData, AgentApiAgentsNameGetErrors, AgentApiAgentsNameGetResponses, AgentReleasesApiAgentsNameReleasesGetData, AgentReleasesApiAgentsNameReleasesGetErrors, AgentReleasesApiAgentsNameReleasesGetResponses, AgentsApiAgentsGetData, AgentsApiAgentsGetErrors, AgentsApiAgentsGetResponses, DecideApiInboxItemIdPostData, DecideApiInboxItemIdPostErrors, DecideApiInboxItemIdPostResponses, EvidencePackReleasesReleaseIdEvidenceZipGetData, EvidencePackReleasesReleaseIdEvidenceZipGetErrors, EvidencePackReleasesReleaseIdEvidenceZipGetResponses, FeedbackApiReleasesReleaseIdFeedbackPostData, FeedbackApiReleasesReleaseIdFeedbackPostErrors, FeedbackApiReleasesReleaseIdFeedbackPostResponses, InboxApiInboxGetData, InboxApiInboxGetResponses, InboxCountApiInboxCountGetData, InboxCountApiInboxCountGetResponses, LibraryApiLibraryGetData, LibraryApiLibraryGetErrors, LibraryApiLibraryGetResponses, ReleaseApiReleasesReleaseIdGetData, ReleaseApiReleasesReleaseIdGetErrors, ReleaseApiReleasesReleaseIdGetResponses, SearchApiSearchGetData, SearchApiSearchGetErrors, SearchApiSearchGetResponses, SessionApiSessionGetData, SessionApiSessionGetResponses, SummaryReleasesReleaseIdSummaryGetData, SummaryReleasesReleaseIdSummaryGetErrors, SummaryReleasesReleaseIdSummaryGetResponses, TrialApiReleasesReleaseIdTrialsTrialIdGetData, TrialApiReleasesReleaseIdTrialsTrialIdGetErrors, TrialApiReleasesReleaseIdTrialsTrialIdGetResponses } from './types.gen';
+import type { AgentApiAgentsNameGetData, AgentApiAgentsNameGetErrors, AgentApiAgentsNameGetResponses, AgentReleasesApiAgentsNameReleasesGetData, AgentReleasesApiAgentsNameReleasesGetErrors, AgentReleasesApiAgentsNameReleasesGetResponses, AgentsApiAgentsGetData, AgentsApiAgentsGetErrors, AgentsApiAgentsGetResponses, CancelApiJobsJobIdCancelPostData, CancelApiJobsJobIdCancelPostErrors, CancelApiJobsJobIdCancelPostResponses, DecideApiInboxItemIdPostData, DecideApiInboxItemIdPostErrors, DecideApiInboxItemIdPostResponses, EvidencePackReleasesReleaseIdEvidenceZipGetData, EvidencePackReleasesReleaseIdEvidenceZipGetErrors, EvidencePackReleasesReleaseIdEvidenceZipGetResponses, FeedbackApiReleasesReleaseIdFeedbackPostData, FeedbackApiReleasesReleaseIdFeedbackPostErrors, FeedbackApiReleasesReleaseIdFeedbackPostResponses, GetBudgetApiBudgetGetData, GetBudgetApiBudgetGetResponses, GetJobApiJobsJobIdGetData, GetJobApiJobsJobIdGetErrors, GetJobApiJobsJobIdGetResponses, InboxApiInboxGetData, InboxApiInboxGetResponses, InboxCountApiInboxCountGetData, InboxCountApiInboxCountGetResponses, LibraryApiLibraryGetData, LibraryApiLibraryGetErrors, LibraryApiLibraryGetResponses, ListJobsApiJobsGetData, ListJobsApiJobsGetErrors, ListJobsApiJobsGetResponses, PreflightApiAgentsNamePreflightGetData, PreflightApiAgentsNamePreflightGetErrors, PreflightApiAgentsNamePreflightGetResponses, ReleaseApiReleasesReleaseIdGetData, ReleaseApiReleasesReleaseIdGetErrors, ReleaseApiReleasesReleaseIdGetResponses, SearchApiSearchGetData, SearchApiSearchGetErrors, SearchApiSearchGetResponses, SessionApiSessionGetData, SessionApiSessionGetResponses, StartApiJobsPostData, StartApiJobsPostErrors, StartApiJobsPostResponses, SummaryReleasesReleaseIdSummaryGetData, SummaryReleasesReleaseIdSummaryGetErrors, SummaryReleasesReleaseIdSummaryGetResponses, TrialApiReleasesReleaseIdTrialsTrialIdGetData, TrialApiReleasesReleaseIdTrialsTrialIdGetErrors, TrialApiReleasesReleaseIdTrialsTrialIdGetResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -103,6 +103,49 @@ export const libraryApiLibraryGet = <ThrowOnError extends boolean = false>(optio
  * Agents, releases (by ID) and rules (by text), for the ⌘K "Go to" menu.
  */
 export const searchApiSearchGet = <ThrowOnError extends boolean = false>(options?: Options<SearchApiSearchGetData, ThrowOnError>): RequestResult<SearchApiSearchGetResponses, SearchApiSearchGetErrors, ThrowOnError> => (options?.client ?? client).get<SearchApiSearchGetResponses, SearchApiSearchGetErrors, ThrowOnError>({ url: '/api/search', ...options });
+
+/**
+ * Get Budget
+ *
+ * What's left of the live budget, as last reported by the harness (the cap is enforced there).
+ */
+export const getBudgetApiBudgetGet = <ThrowOnError extends boolean = false>(options?: Options<GetBudgetApiBudgetGetData, ThrowOnError>): RequestResult<GetBudgetApiBudgetGetResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetBudgetApiBudgetGetResponses, unknown, ThrowOnError>({ url: '/api/budget', ...options });
+
+/**
+ * Preflight
+ */
+export const preflightApiAgentsNamePreflightGet = <ThrowOnError extends boolean = false>(options: Options<PreflightApiAgentsNamePreflightGetData, ThrowOnError>): RequestResult<PreflightApiAgentsNamePreflightGetResponses, PreflightApiAgentsNamePreflightGetErrors, ThrowOnError> => (options.client ?? client).get<PreflightApiAgentsNamePreflightGetResponses, PreflightApiAgentsNamePreflightGetErrors, ThrowOnError>({ url: '/api/agents/{name}/preflight', ...options });
+
+/**
+ * List Jobs
+ */
+export const listJobsApiJobsGet = <ThrowOnError extends boolean = false>(options?: Options<ListJobsApiJobsGetData, ThrowOnError>): RequestResult<ListJobsApiJobsGetResponses, ListJobsApiJobsGetErrors, ThrowOnError> => (options?.client ?? client).get<ListJobsApiJobsGetResponses, ListJobsApiJobsGetErrors, ThrowOnError>({ url: '/api/jobs', ...options });
+
+/**
+ * Start
+ *
+ * Queue an evaluation. The harness checks it again and may still refuse it.
+ */
+export const startApiJobsPost = <ThrowOnError extends boolean = false>(options: Options<StartApiJobsPostData, ThrowOnError>): RequestResult<StartApiJobsPostResponses, StartApiJobsPostErrors, ThrowOnError> => (options.client ?? client).post<StartApiJobsPostResponses, StartApiJobsPostErrors, ThrowOnError>({
+    url: '/api/jobs',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Get Job
+ */
+export const getJobApiJobsJobIdGet = <ThrowOnError extends boolean = false>(options: Options<GetJobApiJobsJobIdGetData, ThrowOnError>): RequestResult<GetJobApiJobsJobIdGetResponses, GetJobApiJobsJobIdGetErrors, ThrowOnError> => (options.client ?? client).get<GetJobApiJobsJobIdGetResponses, GetJobApiJobsJobIdGetErrors, ThrowOnError>({ url: '/api/jobs/{job_id}', ...options });
+
+/**
+ * Cancel
+ *
+ * Stops a queued job at once, a running one after its current trial. Nothing is signed.
+ */
+export const cancelApiJobsJobIdCancelPost = <ThrowOnError extends boolean = false>(options: Options<CancelApiJobsJobIdCancelPostData, ThrowOnError>): RequestResult<CancelApiJobsJobIdCancelPostResponses, CancelApiJobsJobIdCancelPostErrors, ThrowOnError> => (options.client ?? client).post<CancelApiJobsJobIdCancelPostResponses, CancelApiJobsJobIdCancelPostErrors, ThrowOnError>({ url: '/api/jobs/{job_id}/cancel', ...options });
 
 /**
  * Summary

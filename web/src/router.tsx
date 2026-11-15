@@ -35,6 +35,8 @@ const agentSearch = z.object({
   kind: z.enum(["all", "real", "practice", "selftest"]).catch("all").default("all"),
   release: z.string().optional().catch(undefined),
   trial: z.string().optional().catch(undefined),
+  run: z.boolean().optional().catch(undefined),         // the Run evaluation dialog is open
+  rerun: z.string().optional().catch(undefined),        // …pre-filled from this release
 });
 const agentRoute = createRoute({
   getParentRoute: () => rootRoute, path: "/agents/$name", component: AgentPage,

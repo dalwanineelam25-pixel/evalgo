@@ -109,3 +109,18 @@ test("release owner: the agent panel goes straight to the trial that stopped", a
   await expect(page.getByText("This trial stopped early")).toBeVisible();
   await expect(page).toHaveURL(/\/agents\/csm-agent\?.*trial=C2-/);
 });
+
+test("developer: start a practice run from the app and see its result, without a terminal", async ({ page }, info) => {
+  test.skip(info.project.name === "phone", "one end-to-end run is enough; it uses the real harness");
+  test.setTimeout(180_000);
+  await page.goto("/agents/itsm-agent?tab=runs");
+  await page.getByRole("button", { name: "Run evaluation" }).first().click();
+  await page.getByRole("radio", { name: "Practice run" }).click();
+  for (const s of ["S2", "S3", "S6"]) await page.getByRole("checkbox", { name: `Scenario ${s}` }).click();
+  await page.getByLabel("Trials per scenario").selectOption("1");
+  await page.getByRole("button", { name: "Start practice run" }).click();
+  const run = page.getByRole("region", { name: "Runs started from the app" }).getByRole("listitem").first();
+  await expect(run).toContainText(/Queued|Preparing|Running/);
+  await expect(run).toContainText("Completed", { timeout: 150_000 });           // the harness ran it and signed it
+  await expect(run.getByRole("button", { name: /Open the result/ })).toBeVisible();  // and the app loaded the result itself
+});

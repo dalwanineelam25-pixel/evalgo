@@ -10,3 +10,4 @@ web/node_modules/
 web/test-results/
 web/playwright-report/
 evalgo/web/static/app/
+results/jobs/

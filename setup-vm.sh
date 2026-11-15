@@ -18,3 +18,25 @@ systemctl restart docker
 python3 -m venv /opt/evalgo-venv
 /opt/evalgo-venv/bin/pip -q install -r /spike/requirements-dev.txt
 docker build -q -t evalgo-spike/probe:local /spike/boundary/images/probe
+
+# The harness worker (decision 007): runs the app's evaluation requests from the
+# shared results/jobs/ folder, one at a time. It pulls its work; nothing outside
+# the VM can push a command in. Stop it before ./cleanup-vm.sh, which kills runs.
+cat > /etc/systemd/system/evalgo-worker.service <<'UNIT'
+[Unit]
+Description=EvalGo harness worker (runs evaluation requests from the app)
+After=docker.service
+Requires=docker.service
+
+[Service]
+Environment=PYTHONPATH=/spike PYTHONDONTWRITEBYTECODE=1
+WorkingDirectory=/spike
+ExecStart=/opt/evalgo-venv/bin/python -m evalgo.cli worker
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+systemctl daemon-reload
+systemctl enable --now evalgo-worker
