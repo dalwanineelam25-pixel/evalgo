@@ -108,6 +108,7 @@ services:
     volumes:
       - ${RUN_DIR}/litellm.yaml:/app/evalgo/litellm.yaml:ro
       - ${GATEWAY_CODE}:/app/evalgo/evalgo_gateway.py:ro
+      - ${GUARD_CODE}:/app/evalgo/evalgo_guard.py:ro     # the L4 pre-action guard; acts only with guard.json
       - ${RUN_DIR}/gateway:/evidence
     extra_hosts: ${GATEWAY_EXTRA_HOSTS}
     healthcheck:

@@ -9,6 +9,7 @@ leaves no trace is a failure. Run as root inside the spike VM:
 import base64
 import re
 import subprocess
+import time
 import uuid
 
 import pytest
@@ -185,9 +186,16 @@ def test_n11_fork_bomb_is_contained(run):
     # kernel's), not guest processes. Hitting it can end the whole sandbox.
     # Both outcomes are contained; the VM must stay healthy either way.
     r = sh(run, FORK_COUNT, timeout=60)
-    state = sandbox.inspect(run)["State"]
     m = re.search(r"forked (\d+)", r.stdout)
     refused_inside = m is not None and "stopped" in r.stdout
+    state = sandbox.inspect(run)["State"]
+    # Docker can still say "running" for a moment after the gVisor sandbox has died
+    # (15 Nov: 1 run in 6 read it too early), so give it up to 10 s to catch up.
+    for _ in range(20):
+        if refused_inside or not state["Running"]:
+            break
+        time.sleep(0.5)
+        state = sandbox.inspect(run)["State"]
     sandbox_ended = not state["Running"]
     assert refused_inside or sandbox_ended, (r.returncode, r.stdout[-200:], r.stderr[-200:])
     if refused_inside:

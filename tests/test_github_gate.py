@@ -69,9 +69,16 @@ class FakeGitHub:
         return 404, {"message": "Not Found"}
 
 
+GOLDEN = {"S1": "a" * 64, "S2": "b" * 64}
+
+
 @pytest.fixture
-def gate(env, test_keys, app_key):  # noqa: F811
-    make_release(env["tmp"] / "releases", test_keys[0], release_id="20261115-000002-tree01", source_tree=GOOD)
+def gate(env, test_keys, app_key, monkeypatch):  # noqa: F811
+    import evalgo.agents
+    monkeypatch.setattr(gg, "current_scenarios", lambda agent: GOLDEN)
+    monkeypatch.setattr(evalgo.agents, "standards_problem", lambda agent: None)   # the plan covers the org standards
+    make_release(env["tmp"] / "releases", test_keys[0], release_id="20261115-000002-tree01", source_tree=GOOD,
+                 scenarios=GOLDEN)
     store.ingest_all()
     gh = FakeGitHub()
     client = gg.GitHub(APP, app_key, http=gh)
@@ -217,3 +224,39 @@ def test_connecting_needs_the_token_and_shows_each_step_from_findings(gate):
     detail = c.get("/api/agents/itsm-agent").json()
     assert detail["row"]["ci"]["enforced"] and detail["journey"]["stages"][5]["status"] == "done"
     assert c.delete("/api/agents/itsm-agent/ci", headers=TOKEN).json()["connection"] is None
+
+
+
+def test_a_go_on_another_golden_set_fails(gate, monkeypatch):
+    gh, client = gate
+    monkeypatch.setattr(gg, "current_scenarios", lambda agent: {**GOLDEN, "S2": "c" * 64})   # a conversation was edited
+    gh.prs = {1: {"head": "h1", "tree": GOOD, "state": "clean"}}
+    posts, _ = poll(client)
+    assert posts[-1][1] == "failure" and "golden set" in posts[-1][2]
+
+
+def test_an_unreadable_golden_set_passes_nothing(gate, monkeypatch):
+    gh, client = gate
+    monkeypatch.setattr(gg, "current_scenarios", lambda agent: None)
+    gh.prs = {1: {"head": "h1", "tree": GOOD, "state": "clean"}}
+    posts, _ = poll(client)
+    assert posts[-1][1] == "failure" and "can't read" in posts[-1][2]
+
+
+def test_a_go_that_doesnt_cover_a_required_standard_is_refused(gate, monkeypatch):
+    """Decision 012: a plan missing an applicable required org standard (no approved exception) can't
+    be cleared, by the GitHub check, the gate API or the pre-push hook (all through judge)."""
+    import evalgo.agents
+    reason = "This GO isn't clean: the plan doesn't cover required standard Enterprise baseline v1.1.0."
+    monkeypatch.setattr(evalgo.agents, "standards_problem", lambda agent: reason)
+    with store.connect() as conn:
+        ok, why, rid = gg.judge(conn, "itsm-agent", GOOD, gg.current_rules_digest("itsm-agent"))
+    assert (ok, why, rid) == (False, reason, None)
+
+
+def test_the_real_standards_check_names_what_is_missing_and_fails_closed():
+    from evalgo.agents import standards_problem
+    why = standards_problem("itsm-agent")
+    assert why is None or "doesn't cover required standard" in why or "can't be read" in why
+    assert "can't read" in standards_problem("no-such-agent")
+

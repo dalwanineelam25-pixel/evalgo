@@ -26,7 +26,7 @@ from pathlib import Path
 
 import jwt
 
-from evalgo import attest, store
+from evalgo import attest, newest, store
 
 API = "https://api.github.com"
 CHECK = "EvalGo release gate"
@@ -109,32 +109,46 @@ class GitHub:
 
 def current_rules_digest(agent: str) -> str | None:
     """The digest of the rules the next release must be judged with: the package file now."""
-    from evalgo.agents import AGENTS
-    from packages.load import digest, load
-    try:
-        return digest(load(AGENTS[agent].package))
-    except (KeyError, OSError, ValueError):
-        return None
+    from evalgo.agents import rules_digest
+    return rules_digest(agent)
+
+
+def current_scenarios(agent: str) -> dict | None:
+    """Digests of the golden set as it is now; None if any file can't be read (then nothing passes)."""
+    from evalgo.agents import golden_digests
+    return golden_digests(agent)
 
 
 def judge(conn, agent: str, tree: str, rules_digest: str | None) -> tuple[bool, str, str | None]:
-    """Success only for EvalGo's own signed GO for exactly this code and these rules."""
+    """Success only for EvalGo's own signed GO for exactly this code, these rules and the golden set now,
+    and only if it is the newest full real-model result for them (decision 011)."""
     if not rules_digest:
         return False, "EvalGo can't read the rules approved for this agent", None
+    golden = current_scenarios(agent)
+    if golden is None:
+        return False, "EvalGo can't read this agent's golden set, so it can't confirm a GO covers it", None
+    from evalgo.agents import standards_problem
+    if (problem := standards_problem(agent)):      # decision 012: required org standards
+        return False, problem, None
     rows = conn.execute(
         "SELECT release_id FROM releases WHERE agent = %s AND statement->'subject' @> %s::jsonb "
-        "ORDER BY created_at DESC", (agent, json.dumps([{"digest": {"gitTree": tree}}]))).fetchall()
+        "ORDER BY created_at DESC, release_id DESC", (agent, json.dumps([{"digest": {"gitTree": tree}}]))).fetchall()
     if not rows:
         return False, "EvalGo has no signed result for this exact code. Run the evaluation on it first.", None
-    first_reason = None
-    for (rid,) in rows:
-        rdir = store.RELEASES / agent / rid
-        ok, why = attest.check(rdir / "statement.json", rdir / "statement.bundle", store.PUBKEY,
-                               candidate_tree=tree, package_sha256=rules_digest)
-        if ok:
-            return True, f"Signed GO for this exact code and the approved rules (release {rid}).", rid
-        first_reason = first_reason or (why, rid)
-    return False, f"No valid GO for this code: {first_reason[0]} (release {first_reason[1]}).", first_reason[1]
+    try:
+        s = newest.standing([store.RELEASES / agent / rid for (rid,) in rows], tree=tree, rules=rules_digest,
+                            scenarios=golden)
+    except newest.Unclear as e:
+        return False, f"Nothing passes until this is sorted out: {e}.", None
+    # No full real-model run of exactly these inputs: say why the newest result can't approve the code.
+    rdir = s.decides if s else store.RELEASES / agent / rows[0][0]
+    ok, why = attest.check(rdir / "statement.json", rdir / "statement.bundle", store.trust_root(),
+                           candidate_tree=tree, package_sha256=rules_digest, scenarios=golden)
+    if ok:
+        return True, f"Signed GO for this exact code and the approved rules (release {rdir.name}).", rdir.name
+    if s and (s.earlier_go or s.decision == "GO"):
+        return False, newest.superseded(s, why), rdir.name
+    return False, f"No valid GO for this code: {why} (release {rdir.name}).", rdir.name
 
 
 def _post_if_changed(gh: GitHub, conn, c: dict, pr: int, head: str, tree: str, ok: bool, reason: str, rid) -> None:

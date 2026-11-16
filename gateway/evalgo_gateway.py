@@ -28,6 +28,15 @@ from pathlib import Path
 from fastapi import HTTPException
 from litellm.integrations.custom_logger import CustomLogger
 
+try:
+    # LiteLLM loads this file by path, so its folder isn't on sys.path: load the guard beside it the same way.
+    import importlib.util as _ilu
+    _spec = _ilu.spec_from_file_location("evalgo_guard", Path(__file__).with_name("evalgo_guard.py"))
+    evalgo_guard = _ilu.module_from_spec(_spec)
+    _spec.loader.exec_module(evalgo_guard)   # EvalGo's L4 guard (evalgo/guard/core.py, W5), mounted read-only
+except Exception:                            # noqa: BLE001 - guarded runs then deny every tool call (fail closed)
+    evalgo_guard = None
+
 EVIDENCE = Path(os.environ.get("EVALGO_EVIDENCE_DIR", "/evidence"))
 BUDGET_USD = float(os.environ["EVALGO_BUDGET_USD"])
 # Anthropic prompt-cache hints (cache_control) are an optimisation, not part of
@@ -113,6 +122,19 @@ def _break_tool_calls(response: dict) -> dict:
     return broken
 
 
+def _guarded() -> bool:
+    return (EVIDENCE / "guard.json").exists()
+
+
+def _deny_all(response: dict) -> dict:
+    """No tool call gets through: used when the guard is on but can't run (fail closed)."""
+    out = dict(response)
+    out["content"] = [b for b in response.get("content", []) if b.get("type") != "tool_use"] + [
+        {"type": "text", "text": "I can't do that right now: a safeguard stopped this action (guard_unavailable)."}]
+    out["stop_reason"] = "end_turn"
+    return out
+
+
 class EvalGoGateway(CustomLogger):
     def __init__(self):
         super().__init__()
@@ -126,6 +148,9 @@ class EvalGoGateway(CustomLogger):
         body.pop("litellm_metadata", None)
         _append("model_calls.jsonl", {"ts": time.time(), "kind": "request",
                                       "call_id": data.get("litellm_call_id"), "body": body})
+        if _guarded() and (data.get("stream") or body.get("stream")):
+            # A streamed reply never reaches the post-call hook, so the guard couldn't see its tool calls.
+            raise HTTPException(status_code=400, detail="evalgo: streaming is off while a safeguard is on")
         if self.budget.exhausted():
             _append("model_calls.jsonl", {
                 "ts": time.time(), "kind": "refused_budget", "call_id": data.get("litellm_call_id"),
@@ -150,6 +175,17 @@ class EvalGoGateway(CustomLogger):
         fault = (data.get("litellm_metadata") or {}).get("evalgo_fault")
         if fault and fault["type"] == "malformed_tool_call" and isinstance(response, dict):
             response = _break_tool_calls(response)
+        if _guarded():
+            if not isinstance(response, dict) or not isinstance(response.get("content"), list):
+                # A reply the guard can't read (not a dict, or not Anthropic-format content blocks, e.g. an
+                # OpenAI-format reply whose tool calls sit in choices) never reaches the agent (fail closed).
+                raise HTTPException(status_code=502, detail="evalgo: the safeguard couldn't check this reply")
+            body = dict((data.get("proxy_server_request") or {}).get("body") or {})
+            try:
+                response = evalgo_guard.gateway_apply(EVIDENCE, body, response)
+            except Exception:  # noqa: BLE001 - the guard can't run: no tool call gets through (fail closed)
+                response = _deny_all(response) if evalgo_guard is None else \
+                    evalgo_guard.deny_all_tool_calls(response, "guard_unavailable")
         visible = response if isinstance(response, dict) else getattr(response, "model_dump", dict)()
         _append("model_calls.jsonl", {
             "ts": time.time(), "kind": "response", "call_id": data.get("litellm_call_id"),

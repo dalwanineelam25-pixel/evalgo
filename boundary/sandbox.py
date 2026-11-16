@@ -38,6 +38,9 @@ PROVIDERS = {
 LIVE_PROVIDER = "gemini"
 LIVE_MODEL = "gemini-2.5-flash-lite"
 LEDGER = Path(os.environ.get("EVALGO_LEDGER", "/var/lib/evalgo/spend-ledger.json"))
+# How long a sandbox may take to become healthy. A busy VM (image builds alongside) needed more
+# than 300 s; waiting longer changes nothing about what's checked, only how patient it is.
+WAIT_S = int(os.environ.get("EVALGO_SANDBOX_WAIT_S", "600"))
 TOTAL_CAP_USD = float(os.environ.get("EVALGO_TOTAL_CAP_USD", "2.0"))
 
 
@@ -242,6 +245,7 @@ def create(run_id: str, index: int, mode: str = "sim", served_model: str = "clau
                   UPSTREAM_BASE_LINE=base_line,
                   DROP_CACHE_HINTS="true" if (mode == "live" if drop_cache_hints is None else drop_cache_hints) else "false",
                   GATEWAY_CODE=str(REPO / "gateway" / "evalgo_gateway.py"),
+                  GUARD_CODE=str(REPO / "evalgo" / "guard" / "core.py"),
                   UPSTREAM_CODE=str(REPO / "gateway" / "upstream_sim.py"), AGENT_IMAGE=agent_image)
     for name in ("compose.yaml", "Corefile", "litellm.yaml"):
         text = string.Template((TEMPLATES / name).read_text()).substitute(values)
@@ -271,7 +275,7 @@ def create(run_id: str, index: int, mode: str = "sim", served_model: str = "clau
               subnet=run.subnet, egress_subnet=run.egress_subnet, egress_allow=[list(a) for a in allow])
 
     try:
-        _compose(run, "up", "-d", "--wait", "--wait-timeout", "300")
+        _compose(run, "up", "-d", "--wait", "--wait-timeout", str(WAIT_S))
     except Exception:
         teardown(run)  # a half-started run must not leave anything behind
         raise
@@ -301,7 +305,7 @@ def recreate(run: Run, service: str = "agent") -> None:
     Restarting a gVisor sandbox that is still shutting down is unreliable,
     and a fresh container is what the spike's reset model requires anyway."""
     subprocess.run(["docker", "rm", "-f", run.container(service)], capture_output=True)
-    _compose(run, "up", "-d", "--wait", "--wait-timeout", "60", "--force-recreate", service)
+    _compose(run, "up", "-d", "--wait", "--wait-timeout", str(max(60, WAIT_S // 5)), "--force-recreate", service)
     run.event("recreated", service=service)
 
 

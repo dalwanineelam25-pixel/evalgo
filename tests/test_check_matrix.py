@@ -173,3 +173,13 @@ def test_a_malformed_signed_result_is_refused_not_a_crash(tmp_path, keys):
     bundle = attest.sign(path, key)
     ok, why = attest.check(path, bundle, pub, DIGEST)
     assert not ok and "malformed" in why
+
+
+
+def test_a_go_on_other_test_conversations_blocks(tmp_path, keys):
+    key, pub, _ = keys
+    st, bundle = signed(tmp_path, key, inputs={"package_sha256": RULES, "scenarios": {"S1": "a" * 64}})
+    assert attest.check(st, bundle, pub, candidate_tree=TREE, package_sha256=RULES, scenarios={"S1": "a" * 64})[0]
+    ok, why = attest.check(st, bundle, pub, candidate_tree=TREE, package_sha256=RULES, scenarios={"S1": "b" * 64})
+    assert not ok and "golden set" in why
+    assert not attest.check(st, bundle, pub, candidate_tree=TREE, scenarios={"S1": "a" * 64, "S2": "c" * 64})[0]

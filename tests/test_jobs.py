@@ -31,6 +31,7 @@ def request(**over) -> dict:
 def root(tmp_path, monkeypatch):
     monkeypatch.setattr(jobs, "JOBS", tmp_path / "jobs")
     monkeypatch.setattr(worker, "registry", lambda: AGENTS)
+    monkeypatch.setattr(worker, "_unsafe", lambda agent: None)   # the stand-in agents have no sandbox settings
     return tmp_path / "jobs"
 
 
@@ -148,6 +149,22 @@ def test_a_live_job_the_budget_cant_cover_is_refused_before_it_starts(root, monk
     assert state == "refused" and "left" in jobs.read_status(folder)["error"] and not calls
 
 
+@pytest.mark.parametrize("kind", ["live", "discover", "release"])
+def test_the_apps_copy_of_the_budget_is_current_after_every_job(root, monkeypatch, kind):
+    """Found on 15 Nov: after a live session the app still showed the spend from before it."""
+    from boundary import sandbox
+    book = {"cap_usd": 2.0, "spent_usd": 0.5}
+    monkeypatch.setattr(sandbox, "ledger", lambda: dict(book))
+
+    def spend(folder, root=None):
+        book["spent_usd"] = 0.75      # the job spent in the VM
+        return "completed"
+    monkeypatch.setattr(worker, "run_job", spend)
+    jobs.enqueue(request(kind=kind), root)
+    worker.serve(once=True, root=root)
+    assert json.loads((root / "ledger.json").read_text())["left_usd"] == 1.25
+
+
 # --- the API ------------------------------------------------------------------------------------
 
 def test_starting_a_run_needs_the_token_and_a_valid_request(env, root, monkeypatch):  # noqa: F811
@@ -206,3 +223,79 @@ def test_a_big_job_gets_time_in_proportion_to_its_size():
     assert worker.time_limit({"trials": 1, "scenarios": ["S1"]}) == worker.TIMEOUT_S
     assert worker.time_limit({"trials": 20, "scenarios": ["S1", "S2", "S3"]}) == 60 * worker.PER_TRIAL_S
     assert worker.time_limit({"trials": 30, "scenarios": ["S1", "S2", "S3", "S6", "S7"]}) == worker.MAX_TIMEOUT_S
+
+
+def test_teammates_job_kinds_are_checked_and_carry_only_their_own_fields(monkeypatch):
+    import sys
+    base = {"format": jobs.FORMAT, "id": jobs.new_id(), "agent": "itsm-agent", "requested_by": "t",
+            "requested_at": time.time()}
+    batch = {**base, "kind": "production", "task": "judge", "batch": "pj-20261115-120000-abc123",
+             "max_cost_usd": 0.05}
+    assert jobs.check(dict(batch), AGENTS)
+    for bad, reason in [({"batch": "../x"}, "batch ID"), ({"max_cost_usd": 0.06}, "at most \\$0.05"),
+                        ({"task": "shell"}, "task must be"), ({"max_cost_usd": None}, "cost ceiling"),
+                        ({"trials": 2}, "only a task"), ({"kind": "live", "trials": 1, "max_cost_usd": 0.01},
+                                                         "only a production job")]:
+        with pytest.raises(jobs.Refused, match=reason):
+            jobs.check({**batch, **bad}, AGENTS)
+    monkeypatch.setitem(sys.modules, "evalgo.judges", None)          # not installed: nothing runs
+    with pytest.raises(jobs.Refused, match="isn't available yet"):
+        jobs.check({**base, "kind": "judge", "judge_job": {}}, AGENTS)
+    with pytest.raises(jobs.Refused, match="only a judge job"):
+        jobs.check({**base, "kind": "verify", "judge_job": {}}, AGENTS)
+
+
+def test_an_unsafe_environment_is_refused_before_anything_runs(root, monkeypatch, tmp_path):
+    from evalgo import safety
+    override = tmp_path / "compose.agent.yaml"
+    override.write_text("services:\n  agent:\n    environment:\n      CRM_URL: https://crm.example.com/api\n"
+                        "      STRIPE_KEY: sk-live-abcdefghijklmnopqrstuvwx\n    volumes: ['/Users/me:/data']\n")
+    found = safety.problems(override, {"agent_profile": {"tools": [{"name": "refund", "changes_records": True}]}},
+                            state_captured=False)
+    assert [p["where"] for p in found] == ["agent · CRM_URL", "agent · STRIPE_KEY", "agent · volumes", "tool · refund"]
+    override.write_text("services:\n  agent:\n    environment:\n      DIAG_URL: http://diag:8765\n"
+                        "      API_KEY: ${RUN_TOKEN}\n  diag:\n    image: x\n")
+    assert safety.problems(override) == []
+    monkeypatch.setattr(worker, "_unsafe", lambda agent: "Unsafe environment: agent · CRM_URL points at crm.example.com")
+    calls = []
+    folder, state = run_one(root, request(), lambda *a, **k: calls.append(1), monkeypatch)
+    assert state == "refused" and "crm.example.com" in jobs.read_status(folder)["error"] and not calls
+
+
+def test_a_restart_waits_for_the_running_job_and_exits_so_systemd_starts_the_new_code(root, monkeypatch):
+    from boundary import sandbox
+    monkeypatch.setattr(sandbox, "ledger", lambda: {"cap_usd": 2.0, "spent_usd": 0.0})
+    ran = []
+
+    def run(folder, root=None):
+        (root / "restart").write_text("")          # asked for while this job runs
+        ran.append(folder.name)
+        return "completed"
+    monkeypatch.setattr(worker, "run_job", run)
+    first, second = request(), request()
+    jobs.enqueue(first, root)
+    jobs.enqueue(second, root)
+    with pytest.raises(SystemExit) as stop:
+        worker.serve(root=root)
+    assert stop.value.code == 75 and len(ran) == 1               # the job finished; the next one waits
+    assert not (root / "restart").exists() and len(list((root / "queue").glob("*.json"))) == 1
+
+
+def test_judging_counts_in_a_runs_cost_and_stays_within_its_ceiling(monkeypatch):
+    """Found by the new-agent acceptance test (16 Nov): a run showed $0.010 while its judges spent $0.021 more,
+    outside the job's ceiling."""
+    from evalgo import judge, release
+    ledger = {"spent_usd": 0.5}
+    got = {}
+
+    def fake_run_judges(judges, evidence_sets, budget_usd):
+        got["budget"] = budget_usd
+        ledger["spent_usd"] += 0.021
+
+    monkeypatch.setattr(judge, "run_judges", fake_run_judges)
+    monkeypatch.setattr(release.sandbox, "ledger", lambda: dict(ledger))
+    assert release.judge_live([{"id": "j"}], [], max_total_usd=0.12, spent=0.0095) == 0.021
+    assert got["budget"] == 0.10                                   # the judges' own cap, inside the ceiling
+    assert release.judge_live([{"id": "j"}], [], max_total_usd=0.05, spent=0.03) == 0.021 and got["budget"] == pytest.approx(0.02)
+    got.clear()
+    assert release.judge_live([{"id": "j"}], [], max_total_usd=0.05, spent=0.0499) == 0.0 and not got   # nothing left: no judging

@@ -25,8 +25,8 @@ _ingested: set[str] = set()
 
 
 def registry() -> dict[str, list[str]]:
-    from evalgo.agents import AGENTS
-    return {name: list(p.scenarios) for name, p in AGENTS.items()}
+    from evalgo.agents import refresh
+    return {name: list(p.scenarios) for name, p in refresh().items()}
 
 
 class Budget(BaseModel):
@@ -39,13 +39,16 @@ class Budget(BaseModel):
 
 
 class JobIn(BaseModel):
-    kind: Literal["release", "verify"] = "release"
+    kind: Literal["release", "verify", "discover", "live", "rescore"] = "release"
     agent: str
     mode: Literal["live", "sim"] | None = None
     trials: int | None = None
     scenarios: list[str] | None = None
     max_cost_usd: float | None = None
     rerun_of: str | None = None
+    suite: Literal["full", "fast"] | None = None   # fast: a quick check that can't approve a release
+    release_id: str | None = None                  # rescore: which run to judge again (default: the latest)
+    mutant: str | None = None                      # practice only: a deliberately broken build (self-test)
 
 
 class JobOut(BaseModel):
@@ -72,6 +75,12 @@ class JobOut(BaseModel):
     finished_at: float | None
 
 
+class UnsafeSetting(BaseModel):
+    where: str
+    problem: str
+    fix: str
+
+
 class Preflight(BaseModel):
     agent: str
     scenarios: list[str]
@@ -79,10 +88,12 @@ class Preflight(BaseModel):
     package_version: str | None
     image: str | None
     source_ref: str | None  # the agent version this run will evaluate (a git ref)
+    practice_available: bool  # every scenario has pre-written model replies
     per_trial_usd: float
     estimate_basis: str
     budget: Budget
     busy: str | None
+    unsafe: list[UnsafeSetting] = []   # why the run won't start (UX §7.1 "UnsafeSetting environment"); the worker checks again
 
 
 def budget() -> Budget:
@@ -128,7 +139,7 @@ def per_trial_cost(agent: str) -> tuple[float, str]:
     """The average real-model spend per trial: this agent's past runs, else all agents', else a default."""
     with store.connect() as conn:
         rows = conn.execute("SELECT agent, release FROM releases WHERE mode = 'live' "
-                            "AND release->>'mutant' IS NULL").fetchall()
+                            "AND release->>'mutant' IS NULL AND release->'amends' IS NULL").fetchall()
     def avg(rels):
         trials = sum(len(r["scenarios"]) * r["trials_per_scenario"] for r in rels)
         return sum(r.get("spent_usd") or 0 for r in rels) / trials if trials else None
@@ -153,6 +164,7 @@ def preflight(name: str) -> Preflight:
     if name not in known:
         raise HTTPException(404, f"EvalGo doesn't know how to run “{name}” yet.")
     from evalgo.agents import AGENTS
+    from evalgo.safety import check_profile
     profile = AGENTS[name]
     # What this run will use, not what the last one used: the profile's build and the
     # package file as it is now. If the package can't be read, say nothing rather than guess.
@@ -163,9 +175,16 @@ def preflight(name: str) -> Preflight:
     per_trial, basis = per_trial_cost(name)
     busy = next((j for j in jobs.list_ids() if (job := jobs.read(j)) and job["request"]["agent"] == name
                  and job["status"].get("state") in jobs.ACTIVE), None)
+    def scripted(path) -> bool:
+        try:
+            return bool(json.loads(path.read_text()).get("model_script"))
+        except (OSError, ValueError):
+            return False
     return Preflight(agent=name, scenarios=known[name], package_id=pkg.get("id"), package_version=pkg.get("version"),
                      image=profile.image(), source_ref=profile.ref,
-                     per_trial_usd=round(per_trial, 6), estimate_basis=basis, budget=budget(), busy=busy)
+                     practice_available=bool(profile.scenarios) and all(scripted(p) for p in profile.scenarios.values()),
+                     per_trial_usd=round(per_trial, 6), estimate_basis=basis, budget=budget(), busy=busy,
+                     unsafe=[UnsafeSetting(**p) for p in check_profile(profile)])
 
 
 @router.post("/jobs")
@@ -174,8 +193,22 @@ def start(body: JobIn, x_evalgo_token: str | None = Header(None)) -> JobOut:
     check_token(x_evalgo_token)
     req = {"format": jobs.FORMAT, "id": jobs.new_id(), "kind": body.kind, "agent": body.agent,
            "requested_by": OPERATOR, "requested_at": time.time()}
+    if body.kind == "verify":
+        from evalgo.web.connect_api import recheck_request   # imports this module
+        req = recheck_request(body.agent) or req
+    if body.kind == "live":
+        per_trial, _ = per_trial_cost(body.agent)
+        ceiling = round(max(per_trial * (body.trials or 0) * HEADROOM, 0.01), 4)
+        left = budget().left_usd
+        req.update(trials=body.trials, scenarios=body.scenarios,
+                   max_cost_usd=min(ceiling, left) if left is not None else ceiling)
+        req = {k: x for k, x in req.items() if x is not None}
+    if body.kind == "rescore":
+        req.update(release_id=body.release_id, max_cost_usd=body.max_cost_usd)
+        req = {k: x for k, x in req.items() if x is not None}
     if body.kind == "release":
-        req.update(mode=body.mode, trials=body.trials, scenarios=body.scenarios, rerun_of=body.rerun_of)
+        req.update(mode=body.mode, trials=body.trials, scenarios=body.scenarios, rerun_of=body.rerun_of,
+                   suite=body.suite, mutant=body.mutant)
         if body.mode == "live":
             per_trial, _ = per_trial_cost(body.agent)
             planned = per_trial * (body.trials or 0) * len(body.scenarios or [])

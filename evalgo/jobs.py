@@ -32,10 +32,22 @@ FORMAT = "evalgo-job/v0"
 ID_RE = re.compile(r"^job-\d{8}-\d{6}-[0-9a-f]{6}$")
 RELEASE_RE = re.compile(r"^\d{8}-\d{6}-[0-9a-z]{6}$")
 FIELDS = {"format", "id", "kind", "agent", "mode", "trials", "scenarios", "max_cost_usd", "rerun_of",
-          "requested_by", "requested_at"}
+          "requested_by", "requested_at", "connect", "release_id", "decisions",
+          "suite",        # kind release: "full" (default) or "fast", a quick check that can't approve
+          "mutant",       # kind release, practice only: a deliberately broken build (a self-test, R15)
+          "judge_job",    # kind judge (W3: evalgo.judges checks its shape)
+          "task", "batch",    # kind production (W5: evalgo.production.tasks)
+          "pack",             # kind attest_pack: sign an audit pack's file list (evalgo.audit_pack)
+          "image"}            # kind deploy: the image to deploy, by digest (evalgo.deploy_gate)
+PACK_RE = re.compile(r"^ap-\d{8}-\d{6}-[0-9a-f]{6}$")
+PRODUCTION_TASKS = ("judge", "guard_proof", "containment_check")
+BATCH_RE = re.compile(r"^pj-\d{8}-\d{6}-[0-9a-f]{6}$")
+RUN_SETTINGS = ("mode", "trials", "scenarios", "max_cost_usd", "rerun_of", "suite", "mutant")
+MUTANT_RE = re.compile(r"^[a-z0-9_]{1,60}$")
+FAST_TRIALS = 3             # a quick check plays each conversation at most this many times
 MAX_TRIALS = 30
 MAX_COST_USD = 2.0          # never more than the whole live budget (owner's rule)
-ACTIVE = ("queued", "preparing", "running", "scoring", "deciding")
+ACTIVE = ("queued", "preparing", "running", "scoring", "deciding", "fetching", "building", "checking")
 FINAL = ("completed", "failed", "canceled", "timed_out", "refused")
 
 
@@ -44,7 +56,8 @@ class Refused(ValueError):
 
 
 def new_id() -> str:
-    return time.strftime("job-%Y%m%d-%H%M%S-") + secrets.token_hex(3)
+    # UTC everywhere (the app's container and the Mac differ), so the worker's name order is time order.
+    return time.strftime("job-%Y%m%d-%H%M%S-", time.gmtime()) + secrets.token_hex(3)
 
 
 def check(req: object, scenarios_by_agent: dict[str, list[str]]) -> dict:
@@ -58,12 +71,105 @@ def check(req: object, scenarios_by_agent: dict[str, list[str]]) -> dict:
         raise Refused(f"format must be {FORMAT}")
     if not isinstance(req.get("id"), str) or not ID_RE.fullmatch(req["id"]):
         raise Refused("the job ID isn't valid")
-    if req.get("agent") not in scenarios_by_agent:
-        raise Refused(f"unknown agent: {req.get('agent')!r}")
     kind = req.get("kind")
-    if kind == "verify":
-        if any(req.get(k) is not None for k in ("mode", "trials", "scenarios", "max_cost_usd", "rerun_of")):
-            raise Refused("a verify job takes no run settings")
+    if kind == "connect":
+        from evalgo.connect import Invalid, validate
+        try:
+            spec = validate(req.get("connect"))
+        except Invalid as e:
+            raise Refused(str(e)) from None
+        if req.get("agent") != spec["name"]:
+            raise Refused("the job's agent and the connected agent's name differ")
+        if any(req.get(k) is not None for k in RUN_SETTINGS):
+            raise Refused("a connect job takes no run settings")
+    elif kind != "judge" and req.get("agent") not in scenarios_by_agent:   # a judge job may name "library"
+        raise Refused(f"unknown agent: {req.get('agent')!r}")
+    elif req.get("connect") is not None:
+        raise Refused("only a connect job carries connection settings")
+
+    if kind != "decide" and req.get("decisions") is not None:
+        raise Refused("only a decide job carries decisions")
+    if kind != "attest_pack" and req.get("pack") is not None:
+        raise Refused("only an attest_pack job names a pack")
+    if kind != "deploy" and req.get("image") is not None:
+        raise Refused("only a deploy job names an image")
+    if kind not in ("decide", "rescore", "promote") and req.get("release_id") is not None:
+        raise Refused("only a decide, rescore or promote job names a release")
+    if kind != "judge" and req.get("judge_job") is not None:
+        raise Refused("only a judge job carries judge settings")
+    if kind != "production" and (req.get("task") is not None or req.get("batch") is not None):
+        raise Refused("only a production job names a task and a batch")
+    if kind == "connect":
+        pass
+    elif kind == "decide":
+        # People's decisions on a finished run (evalgo.amend); the worker checks each one again.
+        if any(req.get(k) is not None for k in RUN_SETTINGS):
+            raise Refused("a decide job takes no run settings")
+        if not isinstance(req.get("release_id"), str) or not RELEASE_RE.fullmatch(req["release_id"]):
+            raise Refused("release_id isn't a release ID")
+        if not isinstance(req.get("decisions"), list) or not 1 <= len(req["decisions"]) <= 50:
+            raise Refused("a decide job carries 1 to 50 decisions")
+    elif kind in ("promote", "deploy"):
+        # The deploy gate (evalgo.deploy_gate): promote a GO's exact image; deploy only by digest.
+        if any(req.get(k) is not None for k in RUN_SETTINGS):
+            raise Refused(f"a {kind} job takes no run settings")
+        if kind == "promote" and not (isinstance(req.get("release_id"), str) and RELEASE_RE.fullmatch(req["release_id"])):
+            raise Refused("release_id isn't a release ID")
+        if kind == "deploy" and not (isinstance(req.get("image"), str) and len(req["image"]) <= 300):
+            raise Refused("image must name the image to deploy")
+    elif kind == "attest_pack":
+        if any(req.get(k) is not None for k in RUN_SETTINGS):
+            raise Refused("an attest_pack job takes no run settings")
+        if not isinstance(req.get("pack"), str) or not PACK_RE.fullmatch(req["pack"]):
+            raise Refused("pack isn't an audit pack ID")
+    elif kind == "rescore":
+        # Judge stored conversations again with today's rules (evalgo.rescore); never a release.
+        if any(req.get(k) is not None for k in RUN_SETTINGS if k != "max_cost_usd"):
+            raise Refused("a rescore job takes only a release and an optional cost ceiling for judges")
+        if req.get("release_id") is not None and not (isinstance(req["release_id"], str)
+                                                      and RELEASE_RE.fullmatch(req["release_id"])):
+            raise Refused("release_id isn't a release ID")
+        cost = req.get("max_cost_usd")
+        if cost is not None and (not isinstance(cost, int | float) or isinstance(cost, bool) or not 0 < cost <= 0.05):
+            raise Refused("re-running judges needs a cost ceiling above $0 and at most $0.05")
+    elif kind == "judge":
+        # Testing and running judges (W3). Its module checks the request; until it's installed, nothing runs.
+        try:
+            from evalgo.judges import check_job
+        except ImportError:
+            raise Refused("judging isn't available yet") from None
+        check_job(req)
+    elif kind == "production":
+        # Production tasks (W5): judging sampled conversations, the guard proof, the containment check.
+        if any(req.get(k) is not None for k in RUN_SETTINGS if k != "max_cost_usd"):
+            raise Refused("a production job takes only a task, a batch and a cost ceiling")
+        if req.get("task") not in PRODUCTION_TASKS:
+            raise Refused(f"task must be one of {', '.join(PRODUCTION_TASKS)}")
+        if not isinstance(req.get("batch"), str) or not BATCH_RE.fullmatch(req["batch"]):
+            raise Refused("batch isn't a batch ID")
+        cost = req.get("max_cost_usd")
+        if not isinstance(cost, int | float) or isinstance(cost, bool) or not 0 < cost <= 0.05:
+            raise Refused("a production job needs a cost ceiling above $0 and at most $0.05")
+    elif kind in ("verify", "discover"):
+        if any(req.get(k) is not None for k in RUN_SETTINGS):
+            raise Refused(f"a {kind} job takes no run settings")
+    elif kind == "live":
+        # Simulated live traffic (O23): `trials` is the number of conversations; always the real model.
+        trials = req.get("trials")
+        if not isinstance(trials, int) or isinstance(trials, bool) or not 1 <= trials <= MAX_TRIALS:
+            raise Refused(f"conversations must be a whole number from 1 to {MAX_TRIALS}")
+        known = scenarios_by_agent[req["agent"]]
+        scenarios = req.get("scenarios")
+        if scenarios is not None and (not isinstance(scenarios, list) or not scenarios
+                                      or any(s not in known for s in scenarios)):
+            raise Refused(f"scenarios must be some of {', '.join(known)}")
+        if not known:
+            raise Refused("this agent has no test conversations yet; approve its golden set first")
+        cost = req.get("max_cost_usd")
+        if not isinstance(cost, int | float) or isinstance(cost, bool) or not 0 < cost <= MAX_COST_USD:
+            raise Refused(f"simulated traffic needs a cost ceiling above $0 and at most ${MAX_COST_USD}")
+        if req.get("mode") not in (None, "live") or req.get("rerun_of") is not None or req.get("suite") is not None:
+            raise Refused("simulated traffic always uses the real model and isn't a re-run")
     elif kind == "release":
         if req.get("mode") not in ("live", "sim"):
             raise Refused("mode must be live (real model) or sim (practice run)")
@@ -81,8 +187,15 @@ def check(req: object, scenarios_by_agent: dict[str, list[str]]) -> dict:
             raise Refused(f"a real-model run needs a cost ceiling above $0 and at most ${MAX_COST_USD}")
         if req.get("rerun_of") is not None and not (isinstance(req["rerun_of"], str) and RELEASE_RE.fullmatch(req["rerun_of"])):
             raise Refused("rerun_of isn't a release ID")
+        if req.get("suite") not in (None, "full", "fast"):
+            raise Refused("suite must be full or fast")
+        if req.get("mutant") is not None and (req["mode"] != "sim" or not isinstance(req["mutant"], str)
+                                              or not MUTANT_RE.fullmatch(req["mutant"])):
+            raise Refused("a deliberately broken build runs only as a practice run, named by its patch")
+        if req.get("suite") == "fast" and trials > FAST_TRIALS:
+            raise Refused(f"a quick check plays each conversation at most {FAST_TRIALS} times")
     else:
-        raise Refused("kind must be release or verify")
+        raise Refused("kind must be release, verify, discover, connect, live, decide, rescore, attest_pack, promote, deploy, judge or production")
     if not isinstance(req.get("requested_by"), str) or not 0 < len(req["requested_by"]) <= 200:
         raise Refused("requested_by is missing")
     if not isinstance(req.get("requested_at"), int | float):

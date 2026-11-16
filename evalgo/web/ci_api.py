@@ -6,6 +6,7 @@ agent uses (nothing secret); the gate service, which alone holds the App's key, 
 GitHub and records what it found. Every step's state here comes from those findings.
 """
 
+import json
 import time
 from typing import Literal
 
@@ -74,20 +75,15 @@ def _steps(link, gs, posts: list) -> list[CiStep]:
     reached = bool(gs) and gs[0] != "Can't check"
     rule_issues = d.get("rule_issues")
     rows = [
-        ("Create EvalGo's GitHub App and install it on the agent's repository", bool(link) and reached,
-         "In GitHub: Settings → Developer settings → GitHub Apps → New. Untick the webhook. Permissions: "
-         + "; ".join(APP_PERMISSIONS) + ". Install it on this one repository."),
-        ("Give EvalGo its key, the repository and the App ID", bool(link) and reached,
-         "Save the App's private key as deploy/secrets/github-app.pem (it never enters the app or the database), "
-         "then fill in the form." + (f" EvalGo can't reach GitHub yet: {d.get('plain')}" if link and not reached and d else "")),
-        ("Open a pull request so EvalGo posts its first check", bool(posts),
-         f"EvalGo checks open pull requests every minute and posts “{CHECK}”."),
+        ("Create the GitHub App and install it on this repository", bool(link) and reached,
+         "GitHub → Settings → Developer settings → GitHub Apps → New · no webhook · " + "; ".join(APP_PERMISSIONS)),
+        ("Save its key, then the repository and App ID", bool(link) and reached,
+         "Key → deploy/secrets/github-app.pem" + (f" · can't reach GitHub: {d.get('plain')}" if link and not reached and d else "")),
+        ("Open a pull request", bool(posts), f"EvalGo posts “{CHECK}” within a minute"),
         ("Require EvalGo's check on the branch", reached and rule_issues == [],
-         f"Add a branch rule (ruleset) that requires “{CHECK}” with EvalGo's App as its source, and requires branches "
-         "to be up to date." + (f" Still missing: {'; '.join(rule_issues)}." if rule_issues else "")),
-        ("Prove it blocks", bool(d.get("proof")),
-         "Open a pull request EvalGo hasn't approved (any small change). EvalGo records the proof when GitHub shows it as "
-         "blocked. Close it without merging."),
+         f"Ruleset: require “{CHECK}” from EvalGo's App · branches up to date"
+         + (f" · missing: {'; '.join(rule_issues)}" if rule_issues else "")),
+        ("Prove it blocks", bool(d.get("proof")), "A pull request without a GO shows as blocked · then close it"),
     ]
     return [CiStep(n=i + 1, title=t, status="done" if ok else "todo", detail=det) for i, (t, ok, det) in enumerate(rows)]
 
@@ -134,3 +130,166 @@ def disconnect(name: str, x_evalgo_token: str = Header(default="")) -> CiView:
         conn.execute("DELETE FROM ci_connections WHERE agent = %s", (name,))
         conn.execute("DELETE FROM gate_status WHERE agent = %s", (name,))
     return ci_view(name)
+
+
+# --- the gate from any script: a local check, and a pre-push hook (Step 2d) ----------------
+
+class GateCheckOut(BaseModel):
+    agent: str
+    tree: str
+    passed: bool
+    reason: str
+    release_id: str | None
+
+
+@router.get("/gate/check")
+def gate_check(agent: str, tree: str) -> GateCheckOut:
+    """Is there a signed, current, real-model GO for exactly this code (a git tree) and the rules
+    approved now? The same judgement as EvalGo's GitHub check. Read-only; recorded as a local check."""
+    import re
+    from evalgo.github_gate import current_rules_digest, judge
+    if not re.fullmatch(r"[0-9a-f]{40}", tree):
+        raise HTTPException(422, "tree must be a git tree hash (40 hex characters)")
+    with store.connect() as conn:
+        if not conn.execute("SELECT 1 FROM agents WHERE name = %s", (agent,)).fetchone():
+            raise HTTPException(404, f"There's no agent called “{agent}”.")
+        ok, reason, rid = judge(conn, agent, tree, current_rules_digest(agent))
+        store.record_check(conn, agent, f"tree:{tree}", ok, reason, "pre-push hook or script")
+    return GateCheckOut(agent=agent, tree=tree, passed=ok, reason=reason, release_id=rid)
+
+
+class QuickCheckOut(BaseModel):
+    agent: str
+    tree: str
+    passed: bool
+    reason: str
+    release_id: str | None
+    approves_release: bool = False    # never: a quick check is not a release gate (UX §7.1)
+
+
+@router.get("/gate/smoke")
+def smoke(agent: str, tree: str) -> QuickCheckOut:
+    """A PR's quick check (R2): did EvalGo's latest signed quick check of exactly this code find
+    nothing wrong, with the rules and golden set approved now? It can't approve a release."""
+    import re
+    from evalgo.github_gate import current_rules_digest, current_scenarios
+    if not re.fullmatch(r"[0-9a-f]{40}", tree):
+        raise HTTPException(422, "tree must be a git tree hash (40 hex characters)")
+    rules, golden = current_rules_digest(agent), current_scenarios(agent)
+    with store.connect() as conn:
+        rows = conn.execute(
+            "SELECT release_id FROM releases WHERE agent = %s AND statement->'subject' @> %s::jsonb "
+            "AND statement->'predicate'->>'suite' = 'fast' ORDER BY created_at DESC LIMIT 1",
+            (agent, json.dumps([{"digest": {"gitTree": tree}}]))).fetchall()
+    if not rows:
+        return QuickCheckOut(agent=agent, tree=tree, passed=False, release_id=None,
+                        reason="No quick check of this exact code yet. Run one first.")
+    rid = rows[0][0]
+    rdir = store.RELEASES / agent / rid
+    st, why = store._signed(rdir)
+    if not st:
+        return QuickCheckOut(agent=agent, tree=tree, passed=False, release_id=rid, reason=f"Not trusted: {why}")
+    pred = st["predicate"]
+    inputs = pred.get("inputs") or {}
+    played = inputs.get("scenarios") or {}
+    stale = ("the rules changed since" if inputs.get("package_sha256") != rules else
+             "the golden set changed since" if golden is None or any(golden.get(k) != v for k, v in played.items())
+             else "it expired" if time.time() > pred["expires_at"] else None)
+    if stale:
+        return QuickCheckOut(agent=agent, tree=tree, passed=False, release_id=rid, reason=f"Out of date: {stale}.")
+    if pred.get("mode") != "live":
+        return QuickCheckOut(agent=agent, tree=tree, passed=False, release_id=rid, reason="A practice run isn't a check.")
+    # Signed since 16 Nov: the quick check's own finding; before that, its decision said it.
+    found = pred.get("quick_check") or ("passed" if pred["decision"] == "GO" else pred["decision"])
+    if found != "passed":
+        return QuickCheckOut(agent=agent, tree=tree, passed=False, release_id=rid,
+                        reason=f"The quick check found problems: {found.replace('_', ' ')}.")
+    return QuickCheckOut(agent=agent, tree=tree, passed=True, release_id=rid,
+                    reason="Quick check passed. A release still needs the full evaluation's GO.")
+
+
+PRE_PUSH = r"""#!/bin/sh
+# EvalGo pre-push gate for {agent}: a push to {branch} needs EvalGo's signed GO for exactly that code.
+# Install: save as .git/hooks/pre-push in the agent's repository, then: chmod +x .git/hooks/pre-push
+# It runs on your machine and can be skipped (git push --no-verify), so EvalGo never counts it as
+# enforced; on GitHub, use EvalGo's own required check for that.
+EVALGO="${{EVALGO_URL:-http://127.0.0.1:8080}}"
+zero=0000000000000000000000000000000000000000
+while read -r local_ref local_sha remote_ref remote_sha; do
+  [ "$remote_ref" = "refs/heads/{branch}" ] || continue
+  [ "$local_sha" = "$zero" ] && continue
+  tree=$(git rev-parse "$local_sha^{{tree}}") || exit 1
+  if ! out=$(curl -fsS "$EVALGO/api/gate/check?agent={agent}&tree=$tree"); then
+    echo "EvalGo couldn't be reached, so the push is blocked (fail closed)." >&2
+    exit 1
+  fi
+  case "$out" in
+    *'"passed":true'*) echo "EvalGo: GO for this exact code." ;;
+    *) echo "EvalGo blocked the push: $(printf '%s' "$out" | sed -n 's/.*"reason":"\([^"]*\)".*/\1/p')" >&2; exit 1 ;;
+  esac
+done
+exit 0
+"""
+
+
+# The same gate script for every pipeline EvalGo can't read (G6; Arch §9.3 "Other CI systems").
+# It fails closed: an unreachable EvalGo, an error or anything but passed:true fails the job.
+# EvalGo can't see whether such a pipeline blocks a merge, so it never shows more than
+# "Connected, not enforced" for it.
+GATE_SCRIPT = (
+    'tree=$(git rev-parse HEAD^{{tree}}) && '
+    'out=$(curl -fsS "${{EVALGO_URL:-http://127.0.0.1:8080}}/api/gate/check?agent={agent}&tree=$tree") '
+    '|| {{ echo "EvalGo couldn\'t be reached, so this job fails (fail closed)."; exit 1; }}; '
+    'case "$out" in *\'"passed":true\'*) echo "EvalGo: GO for this exact code.";; '
+    '*) echo "EvalGo blocked this change: $out"; exit 1;; esac')
+
+GITLAB = """# EvalGo release gate for {agent} (GitLab CI). Add this job and make the pipeline required for
+# merges into {branch} (Settings → Merge requests → Pipelines must succeed). Set EVALGO_URL in the
+# project's CI/CD variables to where EvalGo runs.
+evalgo-release-gate:
+  stage: test
+  image: alpine:3.22
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == "{branch}"
+  before_script:
+    - apk add --no-cache git curl
+  script:
+    - '{script}'
+"""
+
+JENKINS = """// EvalGo release gate for {agent} (Jenkins declarative pipeline). Make this stage required for
+// merges into {branch} in your branch protection; set EVALGO_URL on the agent or folder.
+pipeline {{
+  agent any
+  stages {{
+    stage('EvalGo release gate') {{
+      steps {{
+        sh '''{script}'''
+      }}
+    }}
+  }}
+}}
+"""
+
+
+class SnippetsOut(BaseModel):
+    pre_push: str
+    check_command: str
+    gitlab_ci: str = ""
+    jenkinsfile: str = ""
+
+
+@router.get("/agents/{name}/gate-snippets")
+def snippets(name: str, branch: str = "main") -> SnippetsOut:
+    import re
+    if not re.fullmatch(r"[A-Za-z0-9._/-]{1,100}", branch):
+        raise HTTPException(422, "that branch name isn't valid")
+    if not re.fullmatch(r"[A-Za-z0-9._-]{1,80}", name):
+        raise HTTPException(404, "There's no such agent.")
+    script = GATE_SCRIPT.format(agent=name)
+    return SnippetsOut(
+        pre_push=PRE_PUSH.format(agent=name, branch=branch),
+        check_command=f'curl -fsS "http://127.0.0.1:8080/api/gate/check?agent={name}&tree=$(git rev-parse HEAD^{{tree}})"',
+        gitlab_ci=GITLAB.format(agent=name, branch=branch, script=script.replace("'", "''")),
+        jenkinsfile=JENKINS.format(agent=name, branch=branch, script=script.replace("\\", "\\\\")))

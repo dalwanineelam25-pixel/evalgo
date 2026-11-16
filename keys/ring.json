@@ -1,0 +1,12 @@
+{
+ "keys": [
+  {
+   "id": "k1",
+   "pub": "evalgo.pub",
+   "from": 0,
+   "until": null,
+   "revoked_at": null
+  }
+ ],
+ "revoked_statements": []
+}

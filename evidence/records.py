@@ -38,11 +38,13 @@ def _model_calls(raw: list[dict]) -> list[dict]:
     for r in raw:
         by_id.setdefault(r.get("call_id") or f"anon-{len(by_id)}", {})[r["kind"]] = r
     calls = []
-    for call_id in sorted(by_id):
+    # In the order the agent made them (the gateway's request time), not by ID.
+    for call_id in sorted(by_id, key=lambda c: ((by_id[c].get("request") or {}).get("ts") or 0, c)):
         parts = by_id[call_id]
         acc = parts.get("accounting", {})
         calls.append(_record("ModelCall", "gateway", "harness_owned", {
-            "call_id": call_id,
+            "call_id": call_id, "requested_at": (parts.get("request") or {}).get("ts"),
+            "latency_ms": (parts.get("response") or {}).get("latency_ms"),
             "request": (parts.get("request") or {}).get("body"),
             "response": (parts.get("response") or {}).get("response"),
             "requested_model": acc.get("requested_model"), "served_model": acc.get("served_model"),

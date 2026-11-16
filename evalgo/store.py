@@ -6,8 +6,10 @@ whether it held. The web app only reads from here.
 """
 
 import json
+import re
 import os
 import tempfile
+import threading
 import time
 from contextlib import contextmanager
 from pathlib import Path
@@ -23,6 +25,10 @@ RELEASES = REPO / "results" / "releases"
 VERIFY = REPO / "results" / "verify"
 PACKAGES = REPO / "packages"
 PUBKEY = REPO / "keys" / "evalgo.pub"
+def trust_root() -> Path:
+    """The key ring next to the public key (rotation and revocation, G8) when there is one."""
+    ring = PUBKEY.parent / "ring.json"
+    return ring if ring.exists() else PUBKEY
 DSN = os.environ.get("EVALGO_DB", "postgresql://evalgo:evalgo-local-only@127.0.0.1:5433/evalgo")
 
 SCHEMA = """
@@ -73,8 +79,20 @@ CREATE TABLE IF NOT EXISTS inbox (
 @contextmanager
 def connect():
     with psycopg.connect(DSN, autocommit=True) as conn:
-        conn.execute(SCHEMA)
+        ensure_schema(conn, "store", SCHEMA)
         yield conn
+
+
+_READY: set[tuple[str, str]] = set()
+
+
+def ensure_schema(conn, name: str, sql: str) -> None:
+    """Create tables once per process per database. Running DDL on every connection (ALTER TABLE
+    takes an exclusive lock even when nothing changes) queued every request behind it under load."""
+    if (DSN, name) in _READY:
+        return
+    conn.execute(sql)
+    _READY.add((DSN, name))
 
 
 def _signed(rdir: Path) -> tuple[dict | None, str]:
@@ -87,7 +105,7 @@ def _signed(rdir: Path) -> tuple[dict | None, str]:
     with tempfile.TemporaryDirectory() as tmp:
         frozen = Path(tmp) / "statement.json"
         frozen.write_bytes(data)
-        ok, note = attest.verify_signature(frozen, bundle, PUBKEY)
+        ok, note = attest.verify(frozen, bundle, trust_root())
     if not ok:
         return None, note
     st = json.loads(data)
@@ -122,6 +140,8 @@ def ingest_release(conn, rdir: Path) -> bool:
             decision, note = "INCOMPLETE", "the rules this result names were changed after it was signed"
         else:
             decision = pred["decision"]
+        if decision == "GO" and pred.get("suite", "full") != "full":
+            decision = "INCOMPLETE"     # a quick check never shows as GO: it can't approve a release
         digest = "sha256:" + st["subject"][0]["digest"]["sha256"]
         mode, created, expires = pred.get("mode", rel["mode"]), pred["issued_at"], pred["expires_at"]
     else:
@@ -131,15 +151,39 @@ def ingest_release(conn, rdir: Path) -> bool:
                  "DO UPDATE SET title = EXCLUDED.title", (rel["agent"], rel["title"], time.time()))
     conn.execute(
         "INSERT INTO releases (release_id, agent, image, digest, mode, decision, signature_ok, signature_note, "
-        "release, gate_result, statement, created_at, expires_at) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+        "release, gate_result, statement, created_at, expires_at) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) "
+        "ON CONFLICT (release_id) DO NOTHING",
         (release_id, rel["agent"], rel["image"], digest, mode, decision, st is not None, note, Jsonb(rel),
          Jsonb(gate), Jsonb(st or json.loads((rdir / "statement.json").read_text() or "{}")), created, expires))
     for tdir in sorted((rdir / "trials").iterdir()):
         trial = json.loads((tdir / "trial.json").read_text())
-        conn.execute("INSERT INTO trials VALUES (%s,%s,%s,%s,%s)",
+        conn.execute("INSERT INTO trials VALUES (%s,%s,%s,%s,%s) ON CONFLICT (release_id, trial_id) DO NOTHING",
                      (release_id, tdir.name, trial["scenario"], Jsonb(trial),
                       Jsonb(json.loads((tdir / "evidence.json").read_text()))))
     return True
+
+
+def ingest_connected(conn) -> None:
+    """Agents connected from the app appear as soon as they're registered, before any run."""
+    from evalgo.agents import refresh
+    for name, a in list(refresh().items()):
+        if a.extra.get("connected"):
+            conn.execute("INSERT INTO agents (name, title, created_at) VALUES (%s, %s, %s) ON CONFLICT (name) "
+                         "DO UPDATE SET title = EXCLUDED.title", (name, a.title, time.time()))
+
+
+def drafted_package(conn, agent: str) -> dict | None:
+    """The brief-and-rules draft from `evalgo discover`, never the plan built from it. A connected
+    agent's plan keeps the draft's id, so "the newest *-discovered package" turned into the plan after
+    its first edit and un-confirmed the brief (found by the new-agent acceptance test, 16 Nov)."""
+    if re.fullmatch(r"[a-z0-9][a-z0-9-]{0,63}", agent or ""):
+        try:
+            return json.loads((PACKAGES / agent / "package.draft.json").read_text())
+        except (OSError, ValueError):
+            pass
+    row = conn.execute("SELECT body FROM packages WHERE agent = %s AND id LIKE %s ORDER BY updated_at DESC LIMIT 1",
+                       (agent, "%-discovered")).fetchone()
+    return row[0] if row else None
 
 
 def ingest_packages(conn) -> None:
@@ -152,6 +196,21 @@ def ingest_packages(conn) -> None:
             "INSERT INTO packages VALUES (%s,%s,%s,%s,%s,%s) ON CONFLICT (id, version) DO UPDATE "
             "SET status = EXCLUDED.status, body = EXCLUDED.body, updated_at = EXCLUDED.updated_at",
             (meta["id"], meta["version"], agent, meta["status"], Jsonb(pkg), time.time()))
+        if path.name == "package.draft.json":
+            # Items from an older draft of this package can't be decided any more: withdraw them.
+            conn.execute("UPDATE inbox SET status = 'withdrawn', decided_by = 'EvalGo (redrafted)', decided_at = %s "
+                         "WHERE status = 'open' AND kind IN ('confirm_rule', 'confirm_scenario') AND ref LIKE %s "
+                         "AND ref NOT LIKE %s", (time.time(), f"{meta['id']}@%", f"{meta['id']}@{meta['version']}#%"))
+        from evalgo.agents import AGENTS
+        if AGENTS.get(agent) and AGENTS[agent].extra.get("connected") and path.name == "package.draft.json":
+            for sc in pkg.get("scenarios") or []:
+                if isinstance(sc, dict) and sc.get("user_turns"):
+                    conn.execute(
+                        "INSERT INTO inbox (kind, agent, ref, title, body, created_at) VALUES (%s,%s,%s,%s,%s,%s) "
+                        "ON CONFLICT (kind, ref) DO NOTHING",
+                        ("confirm_scenario", agent, f"{meta['id']}@{meta['version']}#scenario:{sc.get('id') or sc.get('goal')}",
+                         f"Add test conversation: {sc.get('goal') or sc.get('id')}", Jsonb({"agent": agent, "scenario": sc}),
+                         time.time()))
         if meta["status"] == "DRAFT":
             for rule in pkg["rules"]:
                 conn.execute(
@@ -163,12 +222,18 @@ def ingest_packages(conn) -> None:
 
 
 def raise_review_items(conn) -> None:
-    for (release_id, agent, gate) in conn.execute(
-            "SELECT release_id, agent, gate_result FROM releases WHERE decision = 'NEEDS_REVIEW'").fetchall():
+    from evalgo.waivers import review_due
+    for (release_id, agent, gate, rel, created) in conn.execute(
+            "SELECT release_id, agent, gate_result, release, created_at FROM releases "
+            "WHERE decision = 'NEEDS_REVIEW'").fetchall():
+        row = conn.execute("SELECT body FROM packages WHERE id = %s AND version = %s",
+                           (rel["package"]["id"], rel["package"]["version"])).fetchone()
+        decides, due = review_due(row[0] if row else {}, created)   # who decides, and by when (R7)
         conn.execute(
             "INSERT INTO inbox (kind, agent, ref, title, body, created_at) VALUES (%s,%s,%s,%s,%s,%s) "
             "ON CONFLICT (kind, ref) DO NOTHING",
-            ("review_release", agent, release_id, f"Review uncertain results for {agent}", Jsonb(gate), time.time()))
+            ("review_release", agent, release_id, f"Review uncertain results for {agent}",
+             Jsonb({**gate, "decides": decides, "due_at": due}), time.time()))
 
 
 def record_check(conn, agent: str, digest: str, passed: bool, reason: str, source: str,
@@ -196,13 +261,31 @@ def ingest_verifications(conn) -> None:
 
 def ingest_all(rebuild: bool = False) -> int:
     """Load results into the store. The store is derived from the signed files,
-    so rebuild re-derives every release (checks, feedback and Inbox decisions stay)."""
-    with connect() as conn:
-        if rebuild:
-            conn.execute("DELETE FROM trials")
-            conn.execute("DELETE FROM releases")
-        ingest_packages(conn)  # first: a release's signed package digest is compared with it
-        new = sum(ingest_release(conn, d) for d in sorted(RELEASES.glob("*/*")) if (d / "release.json").exists())
-        ingest_verifications(conn)
-        raise_review_items(conn)
-        return new
+    so rebuild re-derives every release (checks, feedback and Inbox decisions stay).
+    One ingest at a time, in this process and across processes (several API requests and the
+    CLI can start one at once; their "is it stored yet?" check and insert would race)."""
+    with _INGEST, connect() as conn:
+        conn.execute("SELECT pg_advisory_lock(%s)", (INGEST_LOCK,))
+        try:
+            return _ingest_all(conn, rebuild)
+        finally:
+            conn.execute("SELECT pg_advisory_unlock(%s)", (INGEST_LOCK,))
+
+
+INGEST_LOCK = 0x4556414C   # "EVAL": the advisory lock id for ingest
+_INGEST = threading.Lock()
+
+
+def _ingest_all(conn, rebuild: bool) -> int:
+    if rebuild:
+        conn.execute("DELETE FROM trials")
+        conn.execute("DELETE FROM releases")
+    # Quick checks stored before 16 Nov showed their signed GO; correct them (idempotent).
+    conn.execute("UPDATE releases SET decision = 'INCOMPLETE' WHERE decision = 'GO' "
+                 "AND statement->'predicate'->>'suite' = 'fast'")
+    ingest_connected(conn)
+    ingest_packages(conn)  # first: a release's signed package digest is compared with it
+    new = sum(ingest_release(conn, d) for d in sorted(RELEASES.glob("*/*")) if (d / "release.json").exists())
+    ingest_verifications(conn)
+    raise_review_items(conn)
+    return new

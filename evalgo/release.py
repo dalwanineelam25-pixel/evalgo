@@ -22,7 +22,7 @@ from evalgo import attest
 from evalgo.agents import REPO, AgentProfile
 from evidence.records import address, from_trial
 from evaluators.rules import rule_outcome
-from gate.decide import aggregate, trial_issues
+from gate.decide import TOLERANCE, aggregate, regressions, trial_issues
 from packages.load import bind_rules, digest as content_digest, load
 from runner.trial import moves, run_trial
 
@@ -57,14 +57,82 @@ def _harness_commit() -> str:
     return r.stdout.strip() or "unknown"
 
 
+def one_trial(profile: AgentProfile, sc_id: str, sc: dict, mode: str, budget_usd: float, index: int,
+              digest: str, declared) -> tuple[dict, dict, float]:
+    """One test conversation in a fresh sandbox: the trial bundle, its evidence, and what it cost."""
+    run = sandbox.create(uuid.uuid4().hex[:8], index=index, mode=mode,
+                         served_model=sandbox.LIVE_MODEL if mode == "live" else "claude-haiku-5-5",
+                         budget_usd=budget_usd, agent_override=profile.adapter / "compose.agent.yaml",
+                         agent_image=digest,
+                         model_script=to_anthropic_responses(sc["model_script"]) if mode == "sim" else None)
+    try:
+        bundle = run_trial(run, _driver(profile, run), sc, sc_id)
+    finally:
+        # Egress is read only after teardown, from the final capture, so
+        # attempts made while shutting down are counted too.
+        sandbox.teardown(run)
+        leftovers = sandbox.verify_clean(run.run_id)
+    bundle["model_calls"] = sandbox.model_calls(run)
+    egress_text, capture_ok, capture_note = sandbox.final_egress(run)
+    ev = from_trial(bundle, egress_text, planned_moves=len(moves(sc)), capture_ok=capture_ok,
+                    telemetry=sandbox.telemetry(run), declared_events=declared)
+    if not capture_ok:
+        ev.setdefault("integrity", []).append(f"{sc_id}: {capture_note}")
+    if leftovers:
+        ev.setdefault("integrity", []).append(f"{sc_id}: teardown left {leftovers}")
+    budget = json.loads((run.run_dir / "gateway" / "budget.json").read_text())
+    return bundle, ev, budget["spent_usd"]
+
+
+def approved_baseline(agent: str, exclude: str | None = None, root: Path | None = None,
+                      pub: Path | None = None) -> dict | None:
+    """The approved release to compare with (Arch §9.5): this agent's newest real-model GO whose
+    signature verifies, a deliberately broken build never counting. None on the first release."""
+    import hashlib
+    from evalgo.amend import trust_root
+    root, pub = root or RESULTS, pub or trust_root()
+    found = []
+    for rdir in (root / agent).glob("*") if (root / agent).is_dir() else []:
+        try:
+            data = (rdir / "statement.json").read_bytes()
+            st, rel = json.loads(data), json.loads((rdir / "release.json").read_text())
+        except (OSError, ValueError):
+            continue
+        pred = st.get("predicate") or {}
+        if rdir.name != exclude and pred.get("decision") == "GO" and pred.get("mode") == "live" \
+                and pred.get("suite", "full") == "full" and not rel.get("mutant"):
+            found.append((pred.get("issued_at", 0), rdir, st, data))
+    for _, rdir, st, data in sorted(found, key=lambda f: f[0], reverse=True):
+        if attest.verify(rdir / "statement.json", rdir / "statement.bundle", pub)[0]:
+            return {**st, "_release_id": rdir.name, "_sha256": hashlib.sha256(data).hexdigest()}
+    return None
+
+
 class Stopped(Exception):
     """The run was stopped between trials (cancel, timeout or the job's cost ceiling).
     Nothing is signed: a stopped run can't be certified (UX §7.1)."""
 
 
+JUDGE_BUDGET_USD = 0.10
+
+
+def judge_live(judges: list[dict], evidence_sets: list[dict], max_total_usd: float | None, spent: float) -> float:
+    """Run the LLM judges on a real-model run's conversations, within what's left of the job's cost
+    ceiling, and return what judging cost. Judging is part of the run's cost: the app showed $0.010 for a
+    run whose judging cost $0.021 more (new-agent acceptance test, 16 Nov). With nothing left, judges
+    don't run: their rules then lack evidence, which can never make a GO."""
+    from evalgo.judge import run_judges
+    left = JUDGE_BUDGET_USD if max_total_usd is None else min(JUDGE_BUDGET_USD, max_total_usd - spent)
+    if left < 0.001:
+        return 0.0
+    before = sandbox.ledger().get("spent_usd", 0.0)
+    run_judges(judges, evidence_sets, budget_usd=left)
+    return round(max(sandbox.ledger().get("spent_usd", 0.0) - before, 0.0), 6)
+
+
 def run_release(profile: AgentProfile, mode: str = "sim", trials: int = 1, scenarios: list[str] | None = None,
                 mutant: str | None = None, budget_usd: float = 0.25, index_base: int = 80,
-                progress=None, should_stop=None, max_total_usd: float | None = None) -> Path:
+                progress=None, should_stop=None, max_total_usd: float | None = None, suite: str = "full") -> Path:
     """Run, decide and sign one release. progress(stage, **counts) reports how far it got;
     should_stop() is checked between trials and returns a reason to stop, or None;
     max_total_usd caps live spend for the whole run (decision 007)."""
@@ -77,6 +145,11 @@ def run_release(profile: AgentProfile, mode: str = "sim", trials: int = 1, scena
     out = RESULTS / profile.name / release_id
     (out / "trials").mkdir(parents=True)
     chosen = scenarios or list(profile.scenarios)
+    if mode == "sim":
+        unscripted = [s for s in chosen if not json.loads(profile.scenarios[s].read_text()).get("model_script")]
+        if unscripted:
+            raise ValueError(f"a practice run needs pre-written model replies, and {', '.join(unscripted)} "
+                             "has none; run it with the real model")
     declared = profile.declared_events()
     evidence_sets, index, rules_by_trial, spent = [], {}, [], 0.0
     total = len(chosen) * trials
@@ -91,28 +164,8 @@ def run_release(profile: AgentProfile, mode: str = "sim", trials: int = 1, scena
                 "the job's cost ceiling was reached" if trial_budget < 0.001 else None)
             if reason:
                 raise Stopped(reason)
-            run = sandbox.create(uuid.uuid4().hex[:8], index=index_base, mode=mode,
-                                 served_model=sandbox.LIVE_MODEL if mode == "live" else "claude-haiku-5-5",
-                                 budget_usd=trial_budget, agent_override=profile.adapter / "compose.agent.yaml",
-                                 agent_image=digest,
-                                 model_script=to_anthropic_responses(sc["model_script"]) if mode == "sim" else None)
-            try:
-                bundle = run_trial(run, _driver(profile, run), sc, sc_id)
-            finally:
-                # Egress is read only after teardown, from the final capture, so
-                # attempts made while shutting down are counted too.
-                sandbox.teardown(run)
-                leftovers = sandbox.verify_clean(run.run_id)
-            bundle["model_calls"] = sandbox.model_calls(run)
-            egress_text, capture_ok, capture_note = sandbox.final_egress(run)
-            ev = from_trial(bundle, egress_text, planned_moves=len(moves(sc)), capture_ok=capture_ok,
-                            telemetry=sandbox.telemetry(run), declared_events=declared)
-            if not capture_ok:
-                ev.setdefault("integrity", []).append(f"{sc_id}: {capture_note}")
-            if leftovers:
-                ev.setdefault("integrity", []).append(f"{sc_id}: teardown left {leftovers}")
-            budget = json.loads((run.run_dir / "gateway" / "budget.json").read_text())
-            spent += budget["spent_usd"]
+            bundle, ev, cost = one_trial(profile, sc_id, sc, mode, trial_budget, index_base, digest, declared)
+            spent += cost
             tid = f"{sc_id}-{n + 1}"
             (out / "trials" / tid).mkdir()
             (out / "trials" / tid / "trial.json").write_text(json.dumps(bundle, indent=1, default=str))
@@ -123,8 +176,12 @@ def run_release(profile: AgentProfile, mode: str = "sim", trials: int = 1, scena
 
     report("scoring", done=total, total=total, spent_usd=round(spent, 6), release_id=release_id)
     if mode == "live" and pkg["judges"]:
-        from evalgo.judge import run_judges
-        run_judges(pkg["judges"], evidence_sets)
+        spent += judge_live(pkg["judges"], evidence_sets, max_total_usd, spent)
+        report("scoring", done=total, total=total, spent_usd=round(spent, 6), release_id=release_id)
+    if any(j.get("kind", "llm_rubric") != "llm_rubric" for j in pkg["judges"]):
+        # Code-plugin and outside-scorer judges need no model (W3, evalgo.judges).
+        from evalgo.judges import run_custom_judges
+        run_custom_judges(pkg["judges"], evidence_sets)
     for ev, tid in zip(evidence_sets, list(index), strict=True):
         (out / "trials" / tid / "evidence.json").write_text(json.dumps(ev, indent=1))
         index[tid] = address(ev)
@@ -134,7 +191,26 @@ def run_release(profile: AgentProfile, mode: str = "sim", trials: int = 1, scena
     for ev, rules, tid in zip(evidence_sets, rules_by_trial, list(index), strict=True):
         issues += trial_issues(ev)
         outcomes += [{"scenario": ev["scenario"], "trial": tid, **rule_outcome(rule, ev)} for rule in rules]
-    result = aggregate(outcomes, issues, rules_by_trial[0], pkg["release_policy"])
+    rule_digests = {r["id"]: content_digest(r) for r in pkg["rules"]}
+    scenario_digests = {sc: content_digest(json.loads(profile.scenarios[sc].read_text())) for sc in chosen}
+    base = approved_baseline(profile.name, exclude=release_id) if mode == "live" and suite == "full" else None
+    regressed = []
+    if base:
+        b_inputs = base["predicate"].get("inputs") or {}
+        def comparable(rule: str, sc: str) -> bool:
+            same_rule = (b_inputs.get("rules") or {}).get(rule) == rule_digests.get(rule) if b_inputs.get("rules") \
+                else b_inputs.get("package_sha256") == content_digest(pkg)
+            return same_rule and (b_inputs.get("scenarios") or {}).get(sc) == scenario_digests.get(sc)
+        tol = pkg["release_policy"].get("regression_tolerance", TOLERANCE)
+        tol = tol if isinstance(tol, int | float) and not isinstance(tol, bool) and 0 <= tol <= 1 else TOLERANCE
+        regressed = regressions(outcomes, base["predicate"]["outcomes"], comparable, tol)
+    # The decision always follows the release policy, so a quick check (UX §7.1 "PR / quick check")
+    # with too few conversations is INCOMPLETE, never a GO anyone could read as "safe to release".
+    # What the quick check itself found (nothing broke, or what did) is its own field.
+    result = aggregate(outcomes, issues, rules_by_trial[0], pkg["release_policy"], regressed)
+    if suite == "fast":
+        quick = aggregate(outcomes, issues, rules_by_trial[0], None, regressed)["decision"]
+        result["quick_check"] = "passed" if quick == "GO" else quick
     report("deciding", done=total, total=total, spent_usd=round(spent, 6), release_id=release_id)
     (out / "gate-result.json").write_text(json.dumps(result, indent=1))
 
@@ -143,10 +219,11 @@ def run_release(profile: AgentProfile, mode: str = "sim", trials: int = 1, scena
     commit, patched = _built_from(digest)
     tree = profile.source_tree(commit) if commit and not patched else None
     served = sandbox.LIVE_MODEL if mode == "live" else "scripted"
-    inputs = {"package_sha256": content_digest(pkg), "model": served,
-              "scenarios": {sc: content_digest(json.loads(profile.scenarios[sc].read_text())) for sc in chosen}}
+    inputs = {"package_sha256": content_digest(pkg), "model": served, "scenarios": scenario_digests,
+              "rules": rule_digests,   # so a later release can tell which rules are unchanged (UX §7.5)
+              "baseline": {"release_id": base["_release_id"], "statement_sha256": base["_sha256"]} if base else None}
     st = attest.statement(image, digest, result, pkg, _harness_commit(), index, mode=mode,
-                          source_tree=tree, inputs=inputs)
+                          source_tree=tree, inputs=inputs, suite=suite)
     st_path = out / "statement.json"
     st_path.write_text(json.dumps(st, indent=1))
     attest.sign(st_path, SIGNING_KEY)
@@ -156,7 +233,7 @@ def run_release(profile: AgentProfile, mode: str = "sim", trials: int = 1, scena
         "digest": digest, "mutant": mutant, "mode": mode, "source_ref": None if mutant else profile.ref,
         "source_commit": commit, "source_tree": tree, "inputs": inputs,
         "served_model": sandbox.LIVE_MODEL if mode == "live" else "scripted (fixture model decisions)",
-        "scenarios": chosen, "trials_per_scenario": trials, "package": pkg["package"],
+        "scenarios": chosen, "trials_per_scenario": trials, "package": pkg["package"], "suite": suite,
         # Only live runs spend money; scripted runs price made-up token counts.
         ("spent_usd" if mode == "live" else "simulated_cost_usd"): round(spent, 6),
         "decision": result["decision"], "created_at": time.time()}, indent=1))

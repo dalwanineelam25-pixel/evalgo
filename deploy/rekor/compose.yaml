@@ -1,0 +1,36 @@
+# A local Rekor v1 transparency log for EvalGo (G8, opt-in), official images, on 127.0.0.1 only.
+#   docker compose -f deploy/rekor/compose.yaml up -d
+#   curl -s http://127.0.0.1:3000/api/v1/log/publicKey > keys/rekor.pub
+#   EVALGO_REKOR_URL=http://127.0.0.1:3000 EVALGO_REKOR_PUBKEY=keys/rekor.pub  (for the signer and every verifier)
+# Then every EvalGo signature is recorded in the log and every check requires its entry; results
+# signed before it was on have no entry and stop verifying, so turn it on only from a clean start.
+# The database password is a local placeholder; the log is reachable only from this machine.
+name: evalgo-rekor
+services:
+  mysql:
+    image: gcr.io/trillian-opensource-ci/db_server:v1.7.2
+    environment: {MYSQL_ROOT_PASSWORD: local-only, MYSQL_DATABASE: test, MYSQL_USER: test, MYSQL_PASSWORD: local-only}
+    healthcheck: {test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-plocal-only"], interval: 5s, retries: 60}
+  redis-server:
+    image: docker.io/redis:7-alpine
+    command: ["redis-server", "--bind", "0.0.0.0", "--appendonly", "no"]
+  trillian-log-server:
+    image: gcr.io/trillian-opensource-ci/log_server:v1.7.2
+    command: ["--quota_system=noop", "--storage_system=mysql", "--mysql_uri=test:local-only@tcp(mysql:3306)/test",
+              "--rpc_endpoint=0.0.0.0:8090", "--http_endpoint=0.0.0.0:8091", "--alsologtostderr"]
+    depends_on: {mysql: {condition: service_healthy}}
+    restart: on-failure
+  trillian-log-signer:
+    image: gcr.io/trillian-opensource-ci/log_signer:v1.7.2
+    command: ["--quota_system=noop", "--storage_system=mysql", "--mysql_uri=test:local-only@tcp(mysql:3306)/test",
+              "--rpc_endpoint=0.0.0.0:8090", "--http_endpoint=0.0.0.0:8091", "--force_master", "--alsologtostderr"]
+    depends_on: {mysql: {condition: service_healthy}}
+    restart: on-failure
+  rekor-server:
+    image: ghcr.io/sigstore/rekor/rekor-server:v1.4.3
+    command: ["serve", "--trillian_log_server.address=trillian-log-server", "--trillian_log_server.port=8090",
+              "--redis_server.address=redis-server", "--redis_server.port=6379", "--rekor_server.address=0.0.0.0",
+              "--rekor_server.signer=memory", "--enable_attestation_storage=false", "--log_type=dev"]
+    ports: ["127.0.0.1:3000:3000"]
+    depends_on: [trillian-log-server, trillian-log-signer, redis-server]
+    restart: on-failure
