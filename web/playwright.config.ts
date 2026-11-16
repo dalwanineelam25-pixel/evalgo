@@ -5,7 +5,9 @@ import { defineConfig, devices } from "@playwright/test";
 // tests that act on the Inbox cancel before confirming.
 export default defineConfig({
   testDir: "./e2e",
-  timeout: 30_000,
+  timeout: 120_000,
+  // Six workstreams share one machine and one database while this is built; screens can take a while.
+  expect: { timeout: 45_000 },
   use: { baseURL: process.env.EVALGO_URL ?? "http://127.0.0.1:8080", trace: "retain-on-failure" },
   projects: [
     { name: "desktop", use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } } },

@@ -14,3 +14,23 @@ results/jobs/
 
 # Secrets the owner places by hand (decision 008a: the GitHub App key). Never committed.
 deploy/secrets/
+
+# Agents connected from the app (written by the harness; decision O24)
+registry/*/
+
+# Production telemetry, ingest keys and judge batches (W5). Never committed.
+results/production/
+sdk/typescript/node_modules/
+examples/typescript/node_modules/
+
+# Runtime data the app writes: simulated production conversations, the local mail outbox, audit packs,
+# discovery outputs, source snapshots, deploy attestations and re-scores. Never committed.
+results/live/
+results/notifications/
+results/audit/
+results/understand/
+results/sources/
+results/deploys/
+results/rescore/
+results/activity/
+packages/*/.evalgo-write.lock

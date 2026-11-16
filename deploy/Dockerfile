@@ -9,6 +9,8 @@ COPY web/ ./
 RUN npm run build
 
 FROM python:3.12-slim
+# git: the app reads a local repository's last commit to connect it (read-only; decision O24).
+RUN apt-get update && apt-get install -y --no-install-recommends git && rm -rf /var/lib/apt/lists/*
 COPY --from=ghcr.io/sigstore/cosign/cosign:v2.6.1 /ko-app/cosign /usr/local/bin/cosign
 COPY --from=ghcr.io/astral-sh/uv:0.9.7 /uv /usr/local/bin/uv
 WORKDIR /app
@@ -20,6 +22,11 @@ COPY evaluators ./evaluators
 COPY evidence ./evidence
 COPY gate ./gate
 COPY keys ./keys
+COPY skills ./skills
+COPY contract ./contract
+COPY docs ./docs
+COPY adapters ./adapters
+COPY boundary/templates ./boundary/templates
 ENV PATH=/app/.venv/bin:$PATH PYTHONUNBUFFERED=1
 USER 65534:65534
 EXPOSE 8080

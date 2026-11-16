@@ -22,11 +22,27 @@ services:
     environment:
       EVALGO_DB: postgresql://evalgo:evalgo-local-only@db:5432/evalgo
       HOME: /tmp
+      EVALGO_HOST_HOME: ${HOME}
+      EVALGO_SUGGEST: ${EVALGO_SUGGEST:-Documents/Code}
     volumes:
       # Signed results and packages come from the shared repo folder; the
       # Inbox writes rule decisions back into packages/.
       - ../results:/app/results
       - ../packages:/app/packages
+      - ../registry:/app/registry:ro
+      - ../keys:/app/keys:ro                  # public keys and the key ring (rotation, revocation)
+      - ../../evalgo-agent-lab:/lab:ro        # the lab agents' golden-set fixtures, read-only
+      # Connect agent reads a local repository by its path (owner, 15 Nov): your home folder,
+      # read-only, with folders that hold secrets masked by empty in-memory folders below.
+      # Only a repository's committed files are ever read (a git bundle of its last commit).
+      - ${HOME}:/host:ro
+    tmpfs:
+      - /host/.ssh:size=1k
+      - /host/.config:size=1k
+      - /host/.docker:size=1k
+      - /host/.claude:size=1k
+      - /host/Library:size=1k
+      - /host/Documents/Code/Credentials:size=1k
     ports: ["127.0.0.1:8080:8080"]
     depends_on:
       db: {condition: service_healthy}
@@ -43,7 +59,27 @@ services:
     volumes:
       - ../results:/app/results:ro
       - ../packages:/app/packages:ro
+      - ../registry:/app/registry:ro
+      - ../keys:/app/keys:ro
+      - ../../evalgo-agent-lab:/lab:ro
       - ./secrets:/run/secrets:ro   # the owner places github-app.pem here (git-ignored)
+    depends_on:
+      db: {condition: service_healthy}
+      app: {condition: service_started}
+  scheduler:
+    # Queues scheduled evaluations (R5) through results/jobs/, exactly like the app's Run
+    # button; the worker in the VM checks and runs them. Every schedule is off until turned on.
+    image: evalgo-app:latest
+    pull_policy: never
+    command: ["python", "-m", "evalgo.cli", "schedule"]
+    environment:
+      EVALGO_DB: postgresql://evalgo:evalgo-local-only@db:5432/evalgo
+      HOME: /tmp
+    volumes:
+      - ../results:/app/results
+      - ../packages:/app/packages:ro
+      - ../registry:/app/registry:ro
+      - ../../evalgo-agent-lab:/lab:ro
     depends_on:
       db: {condition: service_healthy}
       app: {condition: service_started}

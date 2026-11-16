@@ -7,18 +7,34 @@ requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.163.0",
     "jinja2>=3.1.6",
+    "opentelemetry-proto>=1.39",
     "psycopg[binary]>=3.3.9",
     "pyjwt[crypto]>=2.15.1",
     "python-multipart>=0.0.33",
     "pyyaml>=6.0.3",
     "uvicorn>=0.54.0",
+    # Static discovery (evalgo/scan.py): one official tree-sitter grammar per language.
+    "tree-sitter>=0.26.1",
+    "tree-sitter-python>=0.25.0",
+    "tree-sitter-javascript>=0.25.0",
+    "tree-sitter-typescript>=0.23.2",
+    "tree-sitter-go>=0.25.0",
+    "tree-sitter-java>=0.23.5",
+    "tree-sitter-c-sharp>=0.23.5",
+    # evalgo verify S6: evalgo.yaml is validated against contract/evalgo-manifest.schema.json.
+    "jsonschema>=4.25",
 ]
 
 [tool.pytest.ini_options]
-pythonpath = ["."]
+pythonpath = [".", "sdk/python"]
 
 [dependency-groups]
 dev = [
     "httpx2>=2.16.0",
     "pytest>=9.2.0",
+    # sdk/python tests (W2): the helper SDK over the OpenTelemetry SDK.
+    "opentelemetry-sdk>=1.39",
+    "opentelemetry-exporter-otlp-proto-http>=1.39",
+    # adapters/mcp tests (W2): the official MCP Python SDK, client and test server.
+    "mcp>=2.3",
 ]
