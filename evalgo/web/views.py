@@ -12,6 +12,7 @@ from collections import Counter
 from datetime import UTC, datetime
 
 CONNECTED_WITHIN_S = 14 * 86400
+GATE_SILENT_S = 10 * 60         # ten missed polls of the gate service (github_gate.POLL_S is 60 s)
 
 # decision: (label, one plain sentence, tone, can it ship?)
 DECISIONS = {
@@ -22,10 +23,11 @@ DECISIONS = {
                      "Not yet: a person must review"),
     "EXPIRED": ("EXPIRED", "This GO has expired; re-run the evaluation before releasing", "expired",
                 "Not yet: the last GO has expired"),
-    # A GO for an older commit of an agent connected from its own repository (new-agent acceptance test):
-    # "Can this exact version ship?" isn't answered by a GO for other code.
-    "OUTDATED": ("OUTDATED", "This GO is for older code; re-run the evaluation on the current version", "expired",
-                 "Not yet: the code changed since the GO"),
+    # A signed GO that no longer clears a release (evalgo.readiness). The GO stays in the record; the
+    # agent's current decision is one of these, never a green GO.
+    "REEVALUATE": ("RE-EVALUATION REQUIRED", "Re-evaluation required", "expired",
+                   "Not yet: something the GO depended on changed"),
+    "NOT_CLEARED": ("NOT CLEARED", "Not cleared for release", "nogo", "No: not cleared for release"),
     None: ("NOT EVALUATED", "No real-model run yet", "none", "Not yet: no real-model run"),
 }
 
@@ -62,12 +64,11 @@ def no_phases(text: str) -> str:
     return text.replace("NEEDS_REVIEW", "NEEDS REVIEW").replace("NO_GO", "NO-GO")
 
 
-def shown(decision: str | None, expires_at: float | None, outdated: bool = False) -> str | None:
-    """What the app shows: a GO past its expiry, or for code that has changed since, is not a GO."""
+def shown(decision: str | None, expires_at: float | None) -> str | None:
+    """What the app shows for a signed decision: a GO past its expiry is not a GO. Whether an unexpired
+    GO still clears a release is evalgo.readiness."""
     if decision == "GO" and (expires_at is None or time.time() > expires_at):
         return "EXPIRED"
-    if decision == "GO" and outdated:
-        return "OUTDATED"
     return decision
 
 
@@ -115,6 +116,12 @@ def ci_gate(conn, agent: str) -> dict:
     inside CI counts as connected, and nothing is ever shown as enforced (rule 13)."""
     gs = conn.execute("SELECT status, detail, checked_at FROM gate_status WHERE agent = %s", (agent,)).fetchone()
     link = conn.execute("SELECT repo FROM ci_connections WHERE agent = %s", (agent,)).fetchone()
+    if link and gs and time.time() - gs[2] > GATE_SILENT_S:
+        # The gate service polls GitHub every minute. Silence means nothing is watching, so nothing is
+        # claimed (it crashed once, 16 Nov, and the tab still said "Enforced at merge").
+        return {"connected": True, "enforced": False, "status": "Can't check",
+                "plain": f"EvalGo hasn't heard from GitHub for {ago(gs[2]).removesuffix(' ago')}, so it can't confirm the gate still blocks.",
+                "note": f"last known: {gs[0]}", "tone": "wait"}
     if link and gs:
         status, d, at = gs
         problems = d.get("problems") or []
@@ -205,8 +212,8 @@ def next_action(decision: str | None, connected: bool, diag: dict | None = None)
         return "Review the unsure results"
     if decision == "EXPIRED":
         return "Re-run: the GO expired"
-    if decision == "OUTDATED":
-        return "Re-run: the code changed since the GO"
+    if decision == "REEVALUATE":
+        return "Run the evaluation again"
     return "Release through the gate" if connected else "Connect the CI gate"
 
 
@@ -268,9 +275,6 @@ def next_steps(agent: str, decision: str | None, diag: dict, practice: bool, mut
         steps.append({"text": "Review the unsure results in the Inbox.", "goto": "inbox"})
     if decision == "EXPIRED":
         steps.append({"text": "The GO is over 14 days old. Re-run before releasing.", "command": run})
-    if decision == "OUTDATED":
-        steps.append({"text": "This GO covers older code; the agent's repository has a newer commit. Re-run before releasing.",
-                      "command": run})
     if decision == "GO" and not practice:
         steps.append({"text": "Release through the gate." if connected else "Connect the CI gate."})
     if decision in ("INCOMPLETE", "NO_GO") and not practice and not any("command" in st for st in steps):

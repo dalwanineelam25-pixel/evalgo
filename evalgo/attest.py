@@ -179,12 +179,13 @@ def verify_signature(statement_path: Path, bundle: Path, pub: Path) -> tuple[boo
 
 def check(statement_path: Path, bundle: Path, pub: Path, candidate_digest: str | None = None,
           now: float | None = None, candidate_tree: str | None = None,
-          package_sha256: str | None = None, scenarios: dict | None = None) -> tuple[bool, str]:
+          package_sha256: str | None = None, scenarios: dict | None = None,
+          model: str | None = None) -> tuple[bool, str]:
     """The CI gate. True only for a validly signed, unexpired GO for exactly
     this candidate: the image digest, the code's git tree, or both, whichever the
     caller gives. With package_sha256, the GO must also have been decided with
-    exactly those rules (decision 008a). Every other case is a refusal with a
-    reason (fail closed)."""
+    exactly those rules (decision 008a); with model, by exactly that model. Every other
+    case is a refusal with a reason (fail closed)."""
     if not candidate_digest and not candidate_tree:
         return False, "no candidate to check against (give the image digest or the code's git tree)"
     statement_path, bundle, pub = (Path(x).resolve() for x in (statement_path, bundle, pub))
@@ -210,12 +211,12 @@ def check(statement_path: Path, bundle: Path, pub: Path, candidate_digest: str |
             or st.get("predicateType") != PREDICATE_TYPE:
         return False, "not an EvalGo gate result"
     try:
-        return _judge(st, candidate_digest, candidate_tree, package_sha256, now, scenarios)
+        return _judge(st, candidate_digest, candidate_tree, package_sha256, now, scenarios, model)
     except (KeyError, TypeError, AttributeError) as e:
         return False, f"malformed gate result ({type(e).__name__}: {e})"
 
 
-def _judge(st: dict, candidate_digest, candidate_tree, package_sha256, now, scenarios=None) -> tuple[bool, str]:
+def _judge(st: dict, candidate_digest, candidate_tree, package_sha256, now, scenarios=None, model=None) -> tuple[bool, str]:
     pred = st["predicate"]
     digests = [s["digest"].get("sha256") for s in st.get("subject", []) if s["digest"].get("sha256")]
     if candidate_digest and candidate_digest.removeprefix("sha256:") not in digests:
@@ -229,6 +230,8 @@ def _judge(st: dict, candidate_digest, candidate_tree, package_sha256, now, scen
         return False, "the GO was decided with other rules than the ones approved now; re-run the evaluation"
     if scenarios is not None and (pred.get("inputs") or {}).get("scenarios") != scenarios:
         return False, "the GO was decided on other test conversations than the golden set now; re-run the evaluation"
+    if model and (pred.get("inputs") or {}).get("model") != model:
+        return False, "the GO was decided with another model than the one configured now; re-run the evaluation"
     if (now or time.time()) > pred["expires_at"]:
         return False, "gate result expired"
     if pred["decision"] != "GO":

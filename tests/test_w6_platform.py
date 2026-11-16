@@ -166,7 +166,8 @@ def test_the_enforcement_map_and_dashboard_never_give_one_score(sinks, test_keys
     assert {g["key"] for g in d["groups"]["team"]} == {"default"}
     assert d["totals"]["blocked"] == 1 and d["totals"]["critical_failing"] == 1
     codes = {a["agent"]: a["decision"]["code"] for a in d["agents"]}
-    assert codes["itsm-agent"] == "GO" and codes["csm-agent"] == "NO_GO"
+    # The shared fixture's GO names no code, so it shows as needing re-evaluation (evalgo.readiness).
+    assert codes["itsm-agent"] == "REEVALUATE" and codes["csm-agent"] == "NO_GO"
     # a GO the gate refuses is never counted as cleared (new-agent acceptance test, 16 Nov)
     refused = [a for a in d["agents"] if a["decision"]["code"] == "GO" and a["gate_refuses"]]
     assert d["totals"]["cleared"] == sum(a["decision"]["code"] == "GO" for a in d["agents"]) - len(refused)

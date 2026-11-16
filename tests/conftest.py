@@ -14,6 +14,14 @@ from packages.load import digest
 DIGEST = "sha256:" + "ab" * 32
 
 
+@pytest.fixture(autouse=True)
+def private_activity_copy(tmp_path, monkeypatch):
+    """Every test writes its activity log copy to its own folder. Without this, tests appended their
+    made-up actions to the app's real results/activity/activity.jsonl (found 16 Nov)."""
+    from evalgo import activity
+    monkeypatch.setattr(activity, "COPY", tmp_path / "activity" / "activity.jsonl")
+
+
 @pytest.fixture(scope="session")
 def test_keys(tmp_path_factory):
     d = tmp_path_factory.mktemp("keys")
@@ -28,7 +36,7 @@ def make_release(root: Path, key: Path, release_id: str = "20261115-000000-test0
                  agent: str = "itsm-agent", trials: dict[str, str] | None = None, trial_ids: bool = True,
                  issues: tuple[str, ...] = (), mode: str = "live", stopped: dict[str, str] | None = None,
                  package_sha256: str | None = None, source_tree: str | None = None,
-                 scenarios: dict | None = None) -> Path:
+                 scenarios: dict | None = None, model: str | None = None) -> Path:
     """A signed release folder shaped exactly like evalgo.release produces.
 
     trials maps a trial id to its one rule outcome (default: one trial, S1-1).
@@ -57,6 +65,7 @@ def make_release(root: Path, key: Path, release_id: str = "20261115-000000-test0
     pkg = {"package": {"id": "itsm-python-langgraph", "version": current["package"]["version"]}}
     st = attest.statement(f"evalgo-spike/{agent}:baseline", DIGEST, gate, pkg, "test", {t: "x" for t in trials},
                           mode=mode, inputs={"package_sha256": package_sha256 or digest(current),
+                                             "model": model or ("gemini-2.5-flash-lite" if mode == "live" else "scripted"),
                                              **({"scenarios": scenarios} if scenarios is not None else {})},
                           source_tree=source_tree)
     (rdir / "statement.json").write_text(json.dumps(st))

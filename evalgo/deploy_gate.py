@@ -71,8 +71,10 @@ def _gate_ok(agent: str, release_dir: Path, trust: Path, now: float | None, imag
     if (problem := standards_problem(agent)):      # decision 012: required org standards
         return problem
     rules, golden = rules_digest(agent), golden_digests(agent)
+    from evalgo.readiness import live_model
     ok, why = attest.check(release_dir / "statement.json", release_dir / "statement.bundle", trust,
-                           candidate_digest=image_id, now=now, package_sha256=rules, scenarios=golden)
+                           candidate_digest=image_id, now=now, package_sha256=rules, scenarios=golden,
+                           model=live_model())
     if not ok:
         return why
     # Decision 011: only the newest full real-model run of this code may be deployed.

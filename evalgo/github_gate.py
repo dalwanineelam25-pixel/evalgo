@@ -131,19 +131,24 @@ def judge(conn, agent: str, tree: str, rules_digest: str | None) -> tuple[bool, 
     if (problem := standards_problem(agent)):      # decision 012: required org standards
         return False, problem, None
     rows = conn.execute(
-        "SELECT release_id FROM releases WHERE agent = %s AND statement->'subject' @> %s::jsonb "
-        "ORDER BY created_at DESC, release_id DESC", (agent, json.dumps([{"digest": {"gitTree": tree}}]))).fetchall()
+        "SELECT release_id, statement->'predicate'->>'mode' = 'live' "
+        "AND coalesce(statement->'predicate'->>'suite', 'full') = 'full' FROM releases "
+        "WHERE agent = %s AND statement->'subject' @> %s::jsonb ORDER BY created_at DESC, release_id DESC",
+        (agent, json.dumps([{"digest": {"gitTree": tree}}]))).fetchall()
     if not rows:
         return False, "EvalGo has no signed result for this exact code. Run the evaluation on it first.", None
     try:
-        s = newest.standing([store.RELEASES / agent / rid for (rid,) in rows], tree=tree, rules=rules_digest,
+        s = newest.standing([store.RELEASES / agent / rid for rid, _ in rows], tree=tree, rules=rules_digest,
                             scenarios=golden)
     except newest.Unclear as e:
         return False, f"Nothing passes until this is sorted out: {e}.", None
-    # No full real-model run of exactly these inputs: say why the newest result can't approve the code.
-    rdir = s.decides if s else store.RELEASES / agent / rows[0][0]
+    # No full real-model run of exactly these inputs: explain with the newest real-model run of this code
+    # (a practice run's reason misled: it can never approve), else the newest result.
+    explain = next((rid for rid, real in rows if real), rows[0][0])
+    rdir = s.decides if s else store.RELEASES / agent / explain
+    from evalgo.readiness import live_model
     ok, why = attest.check(rdir / "statement.json", rdir / "statement.bundle", store.trust_root(),
-                           candidate_tree=tree, package_sha256=rules_digest, scenarios=golden)
+                           candidate_tree=tree, package_sha256=rules_digest, scenarios=golden, model=live_model())
     if ok:
         return True, f"Signed GO for this exact code and the approved rules (release {rdir.name}).", rdir.name
     if s and (s.earlier_go or s.decision == "GO"):
@@ -255,17 +260,31 @@ def poll_once(gh: GitHub, conn) -> None:
                                        "last_known": last, "problems": [str(e)], "proof": None, "deploy": "not checked"})
 
 
+def _cant_check(plain: str, problem: str) -> None:
+    with store.connect() as conn:
+        for (agent,) in conn.execute("SELECT agent FROM ci_connections WHERE provider = 'github'").fetchall():
+            _save_status(conn, agent, {"status": "Can't check", "plain": plain, "problems": [problem],
+                                       "proof": None, "deploy": "not checked"})
+
+
 def serve(key_file: Path = KEY_FILE, once: bool = False) -> None:
-    """The gate service's loop. The App ID comes from the connection; the key from a file."""
+    """The gate service's loop. The App ID comes from the connection; the key from a file. An error in
+    one pass is shown as "Can't check" and the loop goes on: it once crashed the service, and the app
+    kept showing the last "Enforced at merge" while nothing was watching (16 Nov)."""
     while True:
-        with store.connect() as conn:
-            row = conn.execute("SELECT app_id FROM ci_connections WHERE provider = 'github' LIMIT 1").fetchone()
+        try:
+            with store.connect() as conn:
+                row = conn.execute("SELECT app_id FROM ci_connections WHERE provider = 'github' LIMIT 1").fetchone()
             if row and key_file.exists():
-                poll_once(GitHub(row[0], key_file.read_text()), conn)
+                with store.connect() as conn:
+                    poll_once(GitHub(row[0], key_file.read_text()), conn)
             elif row:
-                for (agent,) in conn.execute("SELECT agent FROM ci_connections WHERE provider = 'github'").fetchall():
-                    _save_status(conn, agent, {"status": "Can't check", "plain": "The EvalGo App's private key isn't installed yet.",
-                                               "problems": [f"no key file at {key_file}"], "proof": None, "deploy": "not checked"})
+                _cant_check("The EvalGo App's private key isn't installed yet.", f"no key file at {key_file}")
+        except Exception as e:  # noqa: BLE001 - one bad pass mustn't stop the gate; it says it can't check
+            try:
+                _cant_check("EvalGo's gate hit an error and couldn't check GitHub.", f"{type(e).__name__}: {e}"[:300])
+            except Exception as again:  # noqa: BLE001 - the store itself is down; the app shows silence as "Can't check"
+                print(f"gate: {type(again).__name__}: {again}", flush=True)
         if once:
             return
         time.sleep(POLL_S)

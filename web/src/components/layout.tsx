@@ -132,8 +132,8 @@ function AppSidebar({ onSearch }: { onSearch: () => void }) {
                     <Link to="/agents/$name" params={{ name: a.name }} onClick={close}>
                       <Bot />
                       <span className="truncate">{a.name}</span>
-                      <span className={cn("ml-auto size-2 shrink-0 rounded-full", a.gate_refuses ? DOT.nogo : DOT[a.decision.tone] ?? DOT.none)}
-                            aria-label={a.gate_refuses ? `${a.decision.label}, refused at the gate` : a.decision.label} />
+                      <span className={cn("ml-auto size-2 shrink-0 rounded-full", DOT[a.decision.tone] ?? DOT.none)}
+                            aria-label={a.decision.label} />
                     </Link>
                   </SidebarMenuButton>
                 </SidebarMenuItem>

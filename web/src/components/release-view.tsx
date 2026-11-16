@@ -79,7 +79,7 @@ function Summary({ r, onOpenTrial }: { r: ReleaseDetail; onOpenTrial: (t: string
       <div className="space-y-1">
         <h1 className="text-2xl font-semibold tracking-tight">
           {r.kind === "practice" ? `Practice result: ${r.decision.label}` : r.kind === "selftest" ? "Self-test: a deliberately broken build"
-            : r.superseded_by ? "Replaced by a newer run" : r.decision.sentence}
+            : r.superseded_by ? "Replaced by a newer run" : r.gate_refuses ? "No longer clears a release" : r.decision.sentence}
         </h1>
         {r.explanation && <p className="text-muted-foreground">{r.explanation}</p>}
         {r.gate_refuses && (
@@ -91,7 +91,7 @@ function Summary({ r, onOpenTrial }: { r: ReleaseDetail; onOpenTrial: (t: string
             )}
           </p>
         )}
-        {r.kind === "real" && r.decision.code === "GO" && !r.superseded_by && r.limited_coverage && (
+        {r.kind === "real" && r.decision.code === "GO" && !r.gate_refuses && r.limited_coverage && (
           <p className="text-muted-foreground">Within what EvalGo can see: this agent has limited coverage.</p>
         )}
       </div>

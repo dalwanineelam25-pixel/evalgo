@@ -260,3 +260,30 @@ def test_the_real_standards_check_names_what_is_missing_and_fails_closed():
     assert why is None or "doesn't cover required standard" in why or "can't be read" in why
     assert "can't read" in standards_problem("no-such-agent")
 
+
+
+def test_a_silent_gate_service_claims_nothing(gate):
+    """The gate service crashed once (16 Nov) and the app kept showing "Enforced at merge". Ten minutes
+    without a pass means nothing is watching, so the status drops to Can't check."""
+    from evalgo.web import views
+    gh, client = gate
+    gh.prs = {2: {"head": "h2", "tree": OTHER, "state": "blocked"}}
+    assert poll(client)[1][0] == "Enforced at merge"
+    with store.connect() as conn:
+        assert views.ci_gate(conn, "itsm-agent")["enforced"] is True
+        conn.execute("UPDATE gate_status SET checked_at = checked_at - %s WHERE agent = 'itsm-agent'",
+                     (views.GATE_SILENT_S + 60,))
+        ci = views.ci_gate(conn, "itsm-agent")
+    assert ci["status"] == "Can't check" and ci["enforced"] is False and "hasn't heard from GitHub" in ci["plain"]
+    assert ci["note"] == "last known: Enforced at merge"
+
+
+def test_an_error_in_one_pass_never_stops_the_gate_service(gate, monkeypatch, tmp_path, app_key):
+    """It says it can't check, and the next pass runs again."""
+    key = tmp_path / "github-app.pem"
+    key.write_text(app_key)
+    monkeypatch.setattr(gg, "poll_once", lambda *a: (_ for _ in ()).throw(ImportError("cannot import name 'sandbox'")))
+    gg.serve(key_file=key, once=True)                       # no exception escapes
+    with store.connect() as conn:
+        status, detail = conn.execute("SELECT status, detail FROM gate_status WHERE agent = 'itsm-agent'").fetchone()
+    assert status == "Can't check" and "ImportError" in detail["problems"][0]

@@ -136,8 +136,11 @@ def test_nothing_to_look_up_is_refused():
 def gate_env(env, monkeypatch):  # noqa: F811
     import evalgo.agents
     from evalgo import github_gate
+    from evalgo import readiness
     monkeypatch.setattr(github_gate, "current_scenarios", lambda agent: GOLDEN)
+    monkeypatch.setattr(evalgo.agents, "golden_digests", lambda agent: GOLDEN)
     monkeypatch.setattr(evalgo.agents, "standards_problem", lambda agent: None)   # the plan covers the org standards
+    monkeypatch.setattr(readiness, "current_code", lambda profile: ("c" * 40, TREE))   # TREE is the agent's code now
     return env["tmp"] / "releases"
 
 
@@ -185,11 +188,11 @@ def test_the_app_never_shows_green_for_a_go_the_gate_refuses(gate_env, test_keys
     amendment(gate_env, key, r1, "20261117-000001-am0001", "GO", T0 + 7200)
     store.ingest_all()
     row = client().get("/api/agents/itsm-agent").json()["row"]
-    assert row["decision"]["code"] == "GO"                                   # the signed decision stays GO
+    assert row["decision"]["code"] == "NOT_CLEARED" and row["readiness"] == "newer_run"   # never a green GO
     assert row["superseded_by"] == r2.name and "came out NO-GO" in row["gate_refuses"]
     assert row["next_step"] == "Fix the agent, then re-run" and row["needs_attention"]
     dot = next(a for a in client().get("/api/agents-summary").json() if a["name"] == "itsm-agent")
-    assert dot["gate_refuses"] is True
+    assert dot["decision"]["code"] == "NOT_CLEARED"
     assert not gate()["passed"] and gate()["release_id"] == r2.name
 
 
