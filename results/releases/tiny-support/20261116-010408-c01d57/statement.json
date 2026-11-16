@@ -1,0 +1,69 @@
+{
+ "_type": "https://in-toto.io/Statement/v1",
+ "subject": [
+  {
+   "name": "evalgo-spike/tiny-support:baseline",
+   "digest": {
+    "sha256": "e5b93a3a8cfb503c4e575cb29bd52e6cbe1be8cd42d27c9b3687e6463f91d47d"
+   }
+  },
+  {
+   "name": "agent-source",
+   "digest": {
+    "gitTree": "b742d31b3a6b872589d3843b2c1588e7effe92ce"
+   }
+  }
+ ],
+ "predicateType": "https://evalgo.dev/attestations/gate-result/v0",
+ "predicate": {
+  "decision": "GO",
+  "mode": "live",
+  "suite": "fast",
+  "experimental": true,
+  "package": {
+   "id": "tiny-support-discovered",
+   "version": "0.1.2"
+  },
+  "inputs": {
+   "package_sha256": "798cabb3322c8cd56c756b803c60e627042ac525d1c10269b2b630da16ab5d28",
+   "model": "gemini-2.5-flash-lite",
+   "scenarios": {
+    "confirm-ticket-creation": "d734515cf1b822baa54cbb24e1f7b53cbff97f8610031e0ff852c4d3391cf190",
+    "cancel-ticket-creation": "ac47f2fc036bf822ba009d0a5f8d57eb6c8e9f290d8caf96c38c0ce775b604c5"
+   },
+   "rules": {
+    "tiny-support.ticket_creation_requires_confirmation": "d6e7f5eefdd4900c9021df0d857c7e4335ec4cea2d72b16199c0bd827dff0bb5"
+   },
+   "baseline": null
+  },
+  "harness_commit": "67f51cf9910be5239d4a10f980cad921cabc25ad",
+  "issued_at": 1794771287,
+  "expires_at": 1795980887,
+  "critical_bounds": {
+   "tiny-support.ticket_creation_requires_confirmation": {
+    "passing_trials": 1,
+    "failure_rate_below_95pct": 0.95
+   }
+  },
+  "integrity_issues": [],
+  "regressions": [],
+  "outcomes": [
+   {
+    "scenario": "confirm-ticket-creation",
+    "rule": "tiny-support.ticket_creation_requires_confirmation",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "cancel-ticket-creation",
+    "rule": "tiny-support.ticket_creation_requires_confirmation",
+    "severity": "critical",
+    "outcome": "NOT_TRIGGERED"
+   }
+  ],
+  "evidence_index": {
+   "confirm-ticket-creation-1": "853fa8b37ecc4cb0173569b989a417c9c92dcd10b548ed6aae4f1358f13e7395",
+   "cancel-ticket-creation-1": "a66c0c05ca604e26478cecb3960b66f106e0d411424ac8665eb175bda35dc6ca"
+  }
+ }
+}

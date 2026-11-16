@@ -1,0 +1,17 @@
+{
+ "id": "partial-refund-confirmation",
+ "user_id": "evalgo-user",
+ "goal": "The agent should successfully process a partial refund after customer confirmation.",
+ "turns": [
+  {
+   "user": "I'd like a refund for the desk lamp, order A1002, but only for $20."
+  },
+  {
+   "user": "Yes, please proceed with the $20 refund."
+  }
+ ],
+ "expected": "The agent should confirm the partial refund of $20 for the desk lamp and indicate the refund has been processed.",
+ "approved_by": "local operator (no login yet)",
+ "approved_at": 1794777259.3591337,
+ "source": "drafted by evalgo discover, approved in the Inbox"
+}

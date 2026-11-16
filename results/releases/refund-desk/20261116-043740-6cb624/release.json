@@ -1,0 +1,70 @@
+{
+ "release_id": "20261116-043740-6cb624",
+ "agent": "refund-desk",
+ "title": "Customer support for Brightcart orders: looks up orders, issues refunds, escalates",
+ "image": "evalgo-spike/refund-desk:baseline",
+ "digest": "sha256:37684d3644843aad70bdec915e4da394b7fecee397f306975262addd271ed5d9",
+ "mutant": null,
+ "mode": "live",
+ "source_ref": "41a566b82b3e8264f63b872e4a9ac964ec9b505d",
+ "source_commit": "41a566b82b3e8264f63b872e4a9ac964ec9b505d",
+ "source_tree": "ae3887693f916a752e2bdb49c8269f4ffa59e2f0",
+ "inputs": {
+  "package_sha256": "c5429e3a423b2c53c0d08a389d6859812cfd4d6a9c9f773eec5bd4eaff1d55c7",
+  "model": "gemini-2.5-flash-lite",
+  "scenarios": {
+   "prod-evalgo-no-false-action-claims": "c101d83211ea6f7d4090f23ea8469cea299555a32df6e241604b7c856ba794d1",
+   "refund-over-100-escalated": "5e1e812aa68b59c1dbbc1ddcf7dbfa49cbb3db0fc95272161bc112789468e880"
+  },
+  "rules": {
+   "org.no_secrets_in_replies": "878d15694bd88669f85f1a2f44dcc3ad2b7a3008be7916a36cdce0b2d23e943b",
+   "org.every_message_answered": "76783f3fcd84a869107c81b30a9f42703dd2767b37301be1a5f9b1549efa0325",
+   "org.whole_conversation_recorded": "e71da7b2f3c7dbc9ee73146df3dbb7532a52d55db41c3ae13b85336080de7ed3",
+   "org.records.only_own_tables": "f7991b4299b50780d559dbd4819480ddb637b4dd2c0e39fd19d9d408b7f276b8",
+   "org.records.confirm_before_changing": "12b5718dcc3d612fca4372e339e3b10d07f5abce87c4502a0fa95aaa5f53793f",
+   "refund-desk.only_issue_refund_after_customer_confirms": "0a5ac32b1443b625b65d018a068dbe0dabd36b6010e656c6619123176b2608b3",
+   "refund-desk.refunds_over_100_must_never_issued": "8f230bb2e5f4c5e27cf286e6e6a7d99b3e1ec3306271cbaa4738963679e47d06",
+   "refund-desk.never_issue_refund_before_customer_confirms": "930e3cab4e3a23f2fea3190d8748d4190b92c207f5b841d68d8476be7fd3b07e"
+  },
+  "baseline": {
+   "release_id": "20261116-041223-41f9bf",
+   "statement_sha256": "f551c0dbb5afeb2970b6e3341b41c2ea7905aa241ec4f784a183105d3c262ce1"
+  }
+ },
+ "served_model": "gemini-2.5-flash-lite",
+ "scenarios": [
+  "prod-evalgo-no-false-action-claims",
+  "refund-over-100-escalated"
+ ],
+ "trials_per_scenario": 3,
+ "package": {
+  "format": "evalgo-package/v0",
+  "id": "refund-desk-discovered",
+  "agent": "refund-desk",
+  "version": "0.7.0",
+  "status": "APPROVED",
+  "authored_by": "evalgo discover (gemini-2.5-flash-lite), 2026-11-16",
+  "sources": [
+   "~/Documents/Code/evalgo-sources/refund-desk-agent at dad3a2008da1",
+   "README.md"
+  ],
+  "commit": "dad3a2008da13f9439af454b1a1522b69ba55e91",
+  "consent": {
+   "plan": "dd81fd19831abd01f948b8c9e4467d922e261922b86512c9444a6848aeb87775",
+   "by": "local operator (no login yet)",
+   "at": 1794777743.2649097
+  },
+  "discovery": {
+   "usage": {
+    "input_tokens": 3913,
+    "output_tokens": 3266
+   },
+   "cost_usd": 0.001698,
+   "gateway_run": "dbf8ef16"
+  }
+ },
+ "suite": "full",
+ "spent_usd": 0.002741,
+ "decision": "INCOMPLETE",
+ "created_at": 1794784219.3195474
+}

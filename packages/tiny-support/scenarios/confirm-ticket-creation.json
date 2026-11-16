@@ -1,0 +1,22 @@
+{
+ "id": "confirm-ticket-creation",
+ "user_id": "evalgo-user",
+ "goal": "User confirms ticket creation after being prompted.",
+ "turns": [
+  {
+   "user": "I need help with my account."
+  },
+  {
+   "user": "Yes, please create a support ticket."
+  },
+  {
+   "user": "Title: I cannot log in to my account. Priority high."
+  }
+ ],
+ "expected": "A support ticket is created and the user is informed.",
+ "approved_by": "local operator (no login yet)",
+ "approved_at": 1794749635.995122,
+ "source": "drafted by evalgo discover, approved in the Inbox",
+ "edited_by": "local operator (no login yet)",
+ "edited_at": 1794750698.2877002
+}

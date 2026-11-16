@@ -1,0 +1,20 @@
+{
+ "format": "evalgo-gap-brief/v0",
+ "agent": "refund-desk",
+ "repo_path": ".",
+ "ref": "41a566b82b3e8264f63b872e4a9ac964ec9b505d",
+ "spec": "EvalGo Integration Spec v0.1 (evalgo-integration-spec/v0.1, docs/integration-spec-v0.1.md)",
+ "rules_for_the_assistant": [
+  "Do not change business logic or tool behaviour.",
+  "Change only what each gap below asks for.",
+  "Run the agent's own tests, then `evalgo verify` again."
+ ],
+ "gaps": [
+  {
+   "requirement": "S7",
+   "status": "not met",
+   "observed": "no CI step runs evalgo check",
+   "fix": "Add a CI job that runs `evalgo check` on the signed result and fails on anything but GO."
+  }
+ ]
+}

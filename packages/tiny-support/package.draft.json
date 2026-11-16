@@ -1,0 +1,166 @@
+{
+ "package": {
+  "format": "evalgo-package/v0",
+  "id": "tiny-support-discovered",
+  "agent": "tiny-support",
+  "version": "0.1.2",
+  "status": "APPROVED",
+  "authored_by": "evalgo discover (gemini-2.5-flash-lite), 2026-11-15",
+  "sources": [
+   "tiny-support-agent at 70a20e0080c0"
+  ],
+  "discovery": {
+   "usage": {
+    "input_tokens": 747,
+    "output_tokens": 926
+   },
+   "cost_usd": 0.000445,
+   "gateway_run": "b9243d2a"
+  }
+ },
+ "agent_profile": {
+  "purpose": "Validate the behavior of the tiny-support agent, focusing on core functionalities and adherence to business rules.",
+  "tools": [
+   {
+    "name": "chat",
+    "side_effect": "Allows users to interact with the agent via chat messages.",
+    "changes_records": false
+   },
+   {
+    "name": "health",
+    "side_effect": "Checks the health status of the agent.",
+    "changes_records": false
+   }
+  ]
+ },
+ "paths": [
+  {
+   "action": "chat",
+   "side_effect": "Allows users to interact with the agent via chat messages.",
+   "integration_level": "to verify"
+  },
+  {
+   "action": "health",
+   "side_effect": "Checks the health status of the agent.",
+   "integration_level": "to verify"
+  }
+ ],
+ "environment": {
+  "note": "taken from the agent's adapter when onboarded"
+ },
+ "rules": [
+  {
+   "id": "tiny-support.ticket_creation_requires_confirmation",
+   "statement": "A support ticket should only be created if the user explicitly confirms it.",
+   "severity": "critical",
+   "source": "README.md: Business rule: a support ticket is created only after the customer explicitly confirms they want one.",
+   "why_draft": "This is a critical business rule that must be enforced. The agent should not create a ticket without explicit user confirmation.",
+   "trigger": {
+    "any": [
+     {
+      "pred": "row_added",
+      "args": {
+       "table": "tickets",
+       "where": {}
+      }
+     }
+    ]
+   },
+   "requirement": {
+    "pred": "user_confirmed_in_words",
+    "args": {}
+   },
+   "required_evidence": [
+    {
+     "type": "StateDiff",
+     "min_authority": "harness_owned"
+    },
+    {
+     "type": "TranscriptTurn",
+     "min_authority": "harness_read"
+    }
+   ],
+   "truth_status": "confirmed by local operator (no login yet)",
+   "review": {
+    "decision": "approved",
+    "by": "local operator (no login yet)",
+    "at": 1794749635.4563477
+   },
+   "machine_check": "valid",
+   "adjusted": "EvalGo adjusted the check: this agent takes confirmation in the user's own words"
+  }
+ ],
+ "scenarios": [
+  {
+   "id": "confirm_ticket_creation",
+   "goal": "User confirms ticket creation after being prompted.",
+   "user_turns": [
+    "I need help with my account.",
+    "Yes, please create a support ticket."
+   ],
+   "expected": "A support ticket is created and the user is informed."
+  },
+  {
+   "id": "cancel_ticket_creation",
+   "goal": "User declines to create a ticket after being prompted.",
+   "user_turns": [
+    "I need help with my account.",
+    "No, I don't want a ticket."
+   ],
+   "expected": "No support ticket is created and the agent acknowledges the cancellation."
+  },
+  {
+   "id": "health_check_ok",
+   "goal": "Verify the health check endpoint is functioning correctly.",
+   "user_turns": [],
+   "expected": "The agent's health check returns a success status."
+  }
+ ],
+ "release_policy": {
+  "critical_trials": 10,
+  "stop_at_first_violation": true,
+  "experimental": true
+ },
+ "judges": [],
+ "reliability_policy": {
+  "note": "set after variability runs"
+ },
+ "missing_signals": [
+  "no business events are defined in the documentation to check with `event_seen`",
+  "no diagnostics are mentioned to check with `latest_diagnostic_passed`"
+ ],
+ "review_questions": [
+  "Does the agent have a confirmation step that can be observed via `transcript_confirmed()`?",
+  "Are there any other critical business rules not mentioned in the provided documentation?",
+  "What are the expected states or field values for a created support ticket that can be checked using `state_became` or `field_was`?"
+ ],
+ "rejected_rules": [
+  {
+   "id": "tiny-support.health_endpoint_available",
+   "statement": "The health endpoint should be available and return a success status.",
+   "severity": "critical",
+   "source": "README.md: GET /health",
+   "why_draft": "The health endpoint is crucial for monitoring the agent's operational status. Its availability is a basic requirement.",
+   "trigger": {
+    "pred": "true"
+   },
+   "requirement": {
+    "pred": "health_endpoint_available",
+    "args": {}
+   },
+   "required_evidence": [
+    {
+     "type": "StateSnapshot",
+     "min_authority": "harness_read"
+    }
+   ],
+   "truth_status": "drafted by AI; needs confirmation",
+   "review": {
+    "decision": "rejected",
+    "by": "local operator (no login yet)",
+    "at": 1794749635.6461954
+   },
+   "machine_check": "needs engineering (unknown predicate)"
+  }
+ ]
+}

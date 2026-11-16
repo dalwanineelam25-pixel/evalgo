@@ -86,3 +86,5 @@ Tested against GitHub-shaped responses (14 tests: only the check and a token are
 ## Spend
 
 Real-model spend in this journey: $0.20 (the GO run) + $0.033 (a run canceled before the time-limit fix) = $0.23. Total across all live runs: $0.77 of the $2 cap; $1.23 left.
+
+Update, 15 Nov evening: the same journey was then proven on `tiny-support`, a test agent connected from a local repository (release `20261115-193457-e6c3a2`, a signed real-model GO the gate and the pre-push hook accept, $0.0014; plus a 6-conversation simulated live session, $0.0004). Total across all live runs: $0.776 of the $2 cap; $1.224 left.

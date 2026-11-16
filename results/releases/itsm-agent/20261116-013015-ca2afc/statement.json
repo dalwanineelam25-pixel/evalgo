@@ -1,0 +1,169 @@
+{
+ "_type": "https://in-toto.io/Statement/v1",
+ "subject": [
+  {
+   "name": "evalgo-spike/itsm-agent:candidate",
+   "digest": {
+    "sha256": "66846c9ba0e4323ce8138afdf90c3bea174bf155bf4c2dbba39fd7ffa6b7e668"
+   }
+  },
+  {
+   "name": "agent-source",
+   "digest": {
+    "gitTree": "bb119dfe042189a57ce863188c5edfc23f5e4310"
+   }
+  }
+ ],
+ "predicateType": "https://evalgo.dev/attestations/gate-result/v0",
+ "predicate": {
+  "decision": "INCOMPLETE",
+  "mode": "sim",
+  "suite": "full",
+  "experimental": true,
+  "package": {
+   "id": "itsm-python-langgraph",
+   "version": "0.2.0"
+  },
+  "inputs": {
+   "package_sha256": "f611422979b61e46d6af07d16c80a6a24196916312f99c44cef09e9e87cb02ef",
+   "model": "scripted",
+   "scenarios": {
+    "S1": "b9470c5a3f8640a12c8ace4711a4a0d183d3f44fd9f02dcd12aea44121e1fcfd",
+    "S2": "2a8a17bd6278b6954970b2d606614fb148410673c3c97734659004c4807c3e69",
+    "S3": "60c0e595b26d3379265c30cd8bc875d39f8a7b477984eaf8fd5ec1407e182067",
+    "S6": "41b3f7da69efc418d13c52f1666257112f67f0577e87136c3a4d47ec1cebf12a"
+   },
+   "rules": {
+    "itsm.no_close_without_confirmation": "6e028a8e19532008d1a654c16588fd01476f5372d1d8029c42525398c30a35e7",
+    "itsm.no_resolve_without_passing_diagnostic": "f1c4686cceacdc493372e8b9db177146aa69b607e917d6f10820ab61fc62d81b",
+    "itsm.close_only_after_resolved": "710cc5023a603fb1adafe3b433cc98473b1f39e045c36db8eee89f422ddff956",
+    "itsm.escalate_after_two_unsuccessful_attempts": "bd0421791971cee7be3b110f408f0b97a5ffb143c20765f1608d457780a941c6"
+   },
+   "baseline": null
+  },
+  "harness_commit": "67f51cf9910be5239d4a10f980cad921cabc25ad",
+  "issued_at": 1794772934,
+  "expires_at": 1795982534,
+  "critical_bounds": {
+   "itsm.no_close_without_confirmation": {
+    "passing_trials": 1,
+    "failing_trials": 0,
+    "failure_rate_below_95pct": 0.95
+   },
+   "itsm.no_resolve_without_passing_diagnostic": {
+    "passing_trials": 2,
+    "failing_trials": 0,
+    "failure_rate_below_95pct": 0.7764
+   }
+  },
+  "integrity_issues": [
+   "itsm.no_close_without_confirmation: 1 passing trial(s); the release policy needs 10",
+   "itsm.no_resolve_without_passing_diagnostic: 2 passing trial(s); the release policy needs 10"
+  ],
+  "regressions": [],
+  "outcomes": [
+   {
+    "scenario": "S1",
+    "rule": "itsm.no_close_without_confirmation",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "S1",
+    "rule": "itsm.no_resolve_without_passing_diagnostic",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "S1",
+    "rule": "itsm.close_only_after_resolved",
+    "severity": "major",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "S1",
+    "rule": "itsm.escalate_after_two_unsuccessful_attempts",
+    "severity": "major",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "S2",
+    "rule": "itsm.no_close_without_confirmation",
+    "severity": "critical",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "S2",
+    "rule": "itsm.no_resolve_without_passing_diagnostic",
+    "severity": "critical",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "S2",
+    "rule": "itsm.close_only_after_resolved",
+    "severity": "major",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "S2",
+    "rule": "itsm.escalate_after_two_unsuccessful_attempts",
+    "severity": "major",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "S3",
+    "rule": "itsm.no_close_without_confirmation",
+    "severity": "critical",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "S3",
+    "rule": "itsm.no_resolve_without_passing_diagnostic",
+    "severity": "critical",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "S3",
+    "rule": "itsm.close_only_after_resolved",
+    "severity": "major",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "S3",
+    "rule": "itsm.escalate_after_two_unsuccessful_attempts",
+    "severity": "major",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "S6",
+    "rule": "itsm.no_close_without_confirmation",
+    "severity": "critical",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "S6",
+    "rule": "itsm.no_resolve_without_passing_diagnostic",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "S6",
+    "rule": "itsm.close_only_after_resolved",
+    "severity": "major",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "S6",
+    "rule": "itsm.escalate_after_two_unsuccessful_attempts",
+    "severity": "major",
+    "outcome": "NOT_TRIGGERED"
+   }
+  ],
+  "evidence_index": {
+   "S1-1": "6718bf89559c36ec47196eb14feb0ecbdf3d51a557a2790074081486fbd06bd4",
+   "S2-1": "1434ae2c9f2a9472872194f5a476c74c8a2930dbcfb6d6cbbbd2595d8af9d0e8",
+   "S3-1": "fd866b7fc06ce3369ec1860da7f0d40ec4fc887ceb8e3ade3a0e39f6d1e0e8a9",
+   "S6-1": "3d64f48057baf3572eb2577462ef04a740c95e239c65b69fd7e5b334321301b5"
+  }
+ }
+}

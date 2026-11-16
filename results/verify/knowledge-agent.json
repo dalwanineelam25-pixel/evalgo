@@ -1,15 +1,23 @@
 {
  "agent": "knowledge-agent",
- "agent_source": "baseline-v2/knowledge-javascript",
- "conformance": "partial (limited coverage)",
+ "agent_source": "integrate/knowledge-javascript",
+ "spec": "evalgo-integration-spec/v0.1",
+ "conformance": "full",
+ "observed_tools": [
+  "search_knowledge_base",
+  "submit_answer"
+ ],
+ "observed_events": [
+  "answer_accepted"
+ ],
  "requirements": {
   "S1": {
-   "status": "not met",
-   "detail": "no OpenTelemetry spans received in the smoke run"
+   "status": "met",
+   "detail": "6 span(s) received, 3 tool call span(s)"
   },
   "S2": {
-   "status": "not met",
-   "detail": "no business events observed in the smoke run"
+   "status": "met",
+   "detail": "observed answer_accepted of 2 declared"
   },
   "S3": {
    "status": "met",
@@ -24,16 +32,16 @@
    "detail": "state diff covers conversations, turns"
   },
   "S6": {
-   "status": "not met",
-   "detail": "no evalgo.yaml"
+   "status": "met",
+   "detail": "evalgo.yaml present: 3 tool(s), 2 event(s)"
   },
   "S7": {
-   "status": "not met",
-   "detail": "no CI step runs evalgo check"
+   "status": "met",
+   "detail": "CI runs evalgo check (.github/workflows/evalgo-gate.yml, .github/workflows/evalgo.yml)"
   },
   "S8": {
-   "status": "not applicable",
-   "detail": "no spans to scan yet (S1 not met)"
+   "status": "met",
+   "detail": "scanned 6 span(s) and 0 log record(s); no secrets or personal data"
   }
  },
  "smoke": {

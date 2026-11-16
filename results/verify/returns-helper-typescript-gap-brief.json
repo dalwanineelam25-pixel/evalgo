@@ -1,0 +1,13 @@
+{
+ "format": "evalgo-gap-brief/v0",
+ "agent": "returns-helper-typescript",
+ "repo_path": "agents/returns-helper-typescript",
+ "ref": "e7035e5fee586e235956b4ce3021d471fb9beed4",
+ "spec": "EvalGo Integration Spec v0.1 (evalgo-integration-spec/v0.1, docs/integration-spec-v0.1.md)",
+ "rules_for_the_assistant": [
+  "Do not change business logic or tool behaviour.",
+  "Change only what each gap below asks for.",
+  "Run the agent's own tests, then `evalgo verify` again."
+ ],
+ "gaps": []
+}

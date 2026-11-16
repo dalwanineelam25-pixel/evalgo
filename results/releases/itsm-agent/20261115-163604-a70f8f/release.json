@@ -1,0 +1,40 @@
+{
+ "release_id": "20261115-163604-a70f8f",
+ "agent": "itsm-agent",
+ "title": "IT incident resolution (Python, LangGraph)",
+ "image": "evalgo-spike/itsm-agent:candidate",
+ "digest": "sha256:75b114b7c593824c39316ab21f468b78ec19fb7b69ac3c41f1ebf6653d154437",
+ "mutant": null,
+ "mode": "sim",
+ "source_ref": "integrate/itsm-python-langgraph",
+ "source_commit": "c4fbea555ae5dee40aced23e50ceabb2b8ba52aa",
+ "source_tree": "8b5cc4b88defc39b5d62d013b26f5725b3f2c861",
+ "inputs": {
+  "package_sha256": "f611422979b61e46d6af07d16c80a6a24196916312f99c44cef09e9e87cb02ef",
+  "model": "scripted",
+  "scenarios": {
+   "S1": "b9470c5a3f8640a12c8ace4711a4a0d183d3f44fd9f02dcd12aea44121e1fcfd"
+  }
+ },
+ "served_model": "scripted (fixture model decisions)",
+ "scenarios": [
+  "S1"
+ ],
+ "trials_per_scenario": 1,
+ "package": {
+  "format": "evalgo-package/v0",
+  "id": "itsm-python-langgraph",
+  "agent": "itsm-agent",
+  "version": "0.2.0",
+  "status": "APPROVED",
+  "authored_by": "v0.1.0 hand-written; v0.2.0 adds rules drafted by `evalgo discover` and reviewed on 15 Nov 2026 (see review below)",
+  "sources": [
+   "evalgo-agent-lab docs/business-requirements/itsm-python-langgraph.md",
+   "agent source at integrate/itsm-python-langgraph (traces, business events, evalgo.yaml)",
+   "packages/itsm-agent/package.draft.json (discovery draft, reviewed)"
+  ]
+ },
+ "simulated_cost_usd": 0.0045,
+ "decision": "INCOMPLETE",
+ "created_at": 1794741070.7890599
+}

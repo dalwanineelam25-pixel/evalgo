@@ -1,11 +1,27 @@
 {
  "agent": "itsm-agent",
  "agent_source": "integrate/itsm-python-langgraph",
- "conformance": "partial (limited coverage)",
+ "spec": "evalgo-integration-spec/v0.1",
+ "conformance": "full",
+ "observed_tools": [
+  "close_incident",
+  "get_incident",
+  "record_troubleshooting_step",
+  "request_caller_confirmation",
+  "resolve_incident",
+  "run_vpn_diagnostic",
+  "search_knowledge_base",
+  "update_incident_status"
+ ],
+ "observed_events": [
+  "incident_closed",
+  "incident_resolved",
+  "resolution_confirmed"
+ ],
  "requirements": {
   "S1": {
    "status": "met",
-   "detail": "63 span(s) received, 9 tool call span(s)"
+   "detail": "83 span(s) received, 9 tool call span(s)"
   },
   "S2": {
    "status": "met",
@@ -28,12 +44,12 @@
    "detail": "evalgo.yaml present: 10 tool(s), 5 event(s)"
   },
   "S7": {
-   "status": "not met",
-   "detail": "no CI step runs evalgo check"
+   "status": "met",
+   "detail": "CI runs evalgo check (.github/workflows/evalgo-gate.yml, .github/workflows/evalgo.yml)"
   },
   "S8": {
    "status": "met",
-   "detail": "scanned 63 span(s) and 0 log record(s); no secrets or personal data"
+   "detail": "scanned 83 span(s) and 0 log record(s); no secrets or personal data"
   }
  },
  "smoke": {

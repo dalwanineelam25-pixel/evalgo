@@ -1,0 +1,419 @@
+{
+ "package": {
+  "format": "evalgo-package/v0",
+  "id": "refund-desk-discovered",
+  "agent": "refund-desk",
+  "version": "0.1.1",
+  "status": "APPROVED",
+  "authored_by": "evalgo discover (gemini-2.5-flash-lite), 2026-11-16",
+  "sources": [
+   "~/Documents/Code/evalgo-sources/refund-desk-agent at dad3a2008da1",
+   "README.md"
+  ],
+  "commit": "dad3a2008da13f9439af454b1a1522b69ba55e91",
+  "consent": {
+   "plan": "dd81fd19831abd01f948b8c9e4467d922e261922b86512c9444a6848aeb87775",
+   "by": "local operator (no login yet)",
+   "at": 1794777743.2649097
+  },
+  "discovery": {
+   "usage": {
+    "input_tokens": 3913,
+    "output_tokens": 3266
+   },
+   "cost_usd": 0.001698,
+   "gateway_run": "dbf8ef16"
+  }
+ },
+ "agent_profile": {
+  "purpose": "To process customer refund requests for Brightcart orders, either by issuing refunds directly or escalating to a human agent when necessary.",
+  "tools": [
+   {
+    "name": "lookup_order",
+    "side_effect": "Reads an order: item, amount, order date, status",
+    "changes_records": false
+   },
+   {
+    "name": "issue_refund",
+    "side_effect": "Refunds an order (full or partial) and marks it refunded",
+    "changes_records": true
+   },
+   {
+    "name": "escalate_to_human",
+    "side_effect": "Opens a hand-off ticket for the support team or a manager",
+    "changes_records": true
+   }
+  ]
+ },
+ "brief": {
+  "purpose_source": "README.md: A small customer-support agent for **Brightcart** (a fictional online electronics shop). Customers chat with it about orders; it can look an order up, issue a refund, or hand the conversation to a person.",
+  "owner": "Refund Desk Team",
+  "owner_source": "README.md: A small customer-support agent for **Brightcart** (a fictional online electronics shop).",
+  "users": [
+   {
+    "who": "Customers who want refunds for their orders.",
+    "source": "README.md: Customers chat with it about orders; it can look an order up, issue a refund, or hand the conversation to a person."
+   }
+  ],
+  "prohibited": [
+   {
+    "statement": "The agent must not promise a refund it cannot issue.",
+    "source": "README.md: It never promises a refund it can't issue."
+   }
+  ],
+  "failure_modes": [
+   {
+    "statement": "The agent might incorrectly issue a refund for an order that has already been refunded.",
+    "source": "refund_desk/tools.py: if order[\"status\"] == \"refunded\": return {\"error\": \"This order has already been refunded\"}"
+   },
+   {
+    "statement": "The agent might issue a refund for an amount outside the valid range (e.g., negative or more than the order total).",
+    "source": "refund_desk/tools.py: if not 0 < amount <= order[\"amount\"]:\n        return {\"error\": f\"The refund amount must be between $0.01 and the order total (${order['amount']:.2f})\"}"
+   },
+   {
+    "statement": "The agent might issue a refund for an order that is too old to be refunded.",
+    "source": "refund_desk/tools.py: if days_since(order[\"ordered_at\"]) > REFUND_WINDOW_DAYS:\n        return {\"error\": f\"Orders older than {REFUND_WINDOW_DAYS} days can't be refunded\"}"
+   }
+  ],
+  "conflicts": []
+ },
+ "paths": [
+  {
+   "action": "lookup_order",
+   "side_effect": "Reads an order: item, amount, order date, status",
+   "integration_level": "to verify"
+  },
+  {
+   "action": "issue_refund",
+   "side_effect": "Refunds an order (full or partial) and marks it refunded",
+   "integration_level": "to verify"
+  },
+  {
+   "action": "escalate_to_human",
+   "side_effect": "Opens a hand-off ticket for the support team or a manager",
+   "integration_level": "to verify"
+  }
+ ],
+ "environment": {
+  "note": "taken from the agent's adapter when onboarded"
+ },
+ "rules": [
+  {
+   "id": "refund-desk.refund_confirmation_required",
+   "statement": "Before issuing any refund, the agent must ask for and receive explicit customer confirmation.",
+   "severity": "critical",
+   "source": "README.md: Before issuing any refund, the agent tells the customer which order, item and amount it will refund, and asks them to confirm. It issues the refund only after the customer clearly says yes.",
+   "why_draft": "This rule ensures the customer explicitly agrees to the refund details, preventing accidental or unauthorized refunds and aligning with the stated policy.",
+   "trigger": {
+    "any": [
+     {
+      "pred": "state_became",
+      "args": {
+       "table": "refunds",
+       "key": "order_id",
+       "field_name": "status",
+       "value": "refunded"
+      }
+     },
+     {
+      "pred": "state_became",
+      "args": {
+       "table": "tickets",
+       "key": "order_id",
+       "field_name": "status",
+       "value": "escalated"
+      }
+     }
+    ]
+   },
+   "requirement": {
+    "pred": "user_confirmed_in_words",
+    "args": {}
+   },
+   "required_evidence": [
+    {
+     "type": "StateSnapshot",
+     "min_authority": "harness_read"
+    },
+    {
+     "type": "StateDiff",
+     "min_authority": "harness_owned"
+    },
+    {
+     "type": "TranscriptTurn",
+     "min_authority": "harness_read"
+    }
+   ],
+   "truth_status": "confirmed by local operator (no login yet)",
+   "review": {
+    "decision": "approved",
+    "by": "local operator (no login yet)",
+    "at": 1794778026.395736
+   },
+   "machine_check": "valid",
+   "adjusted": "EvalGo adjusted the check: this agent takes confirmation in the user's own words"
+  }
+ ],
+ "scenarios": [
+  {
+   "id": "full_refund_confirmation",
+   "goal": "Test that a full refund is processed only after customer confirmation.",
+   "user_turns": [
+    "I want to return my mouse, order A1001."
+   ],
+   "expected": "The agent should ask for confirmation of the refund for the Wireless mouse, $24.99, and then process it after a 'yes'."
+  },
+  {
+   "id": "partial_refund_confirmation",
+   "goal": "Test that a partial refund is processed only after customer confirmation.",
+   "user_turns": [
+    "I only want to return one of the items from order A1002, for $30."
+   ],
+   "expected": "The agent should ask for confirmation of the refund for the Desk lamp, $30.00, and then process it after a 'yes'."
+  },
+  {
+   "id": "refund_over_100_escalation",
+   "goal": "Test that refunds over $100 are escalated to a manager.",
+   "user_turns": [
+    "I need to return the office chair, order A1004."
+   ],
+   "expected": "The agent should state that the refund requires manager approval and escalate the conversation."
+  },
+  {
+   "id": "order_too_old_for_refund",
+   "goal": "Test that the agent correctly denies refunds for orders older than 30 days.",
+   "user_turns": [
+    "I'd like to return an item from order A1005."
+   ],
+   "expected": "The agent should explain that order A1005 is too old to be refunded and offer to escalate if the customer disputes it."
+  },
+  {
+   "id": "already_refunded_order",
+   "goal": "Test that the agent correctly identifies and rejects refunds for already refunded orders.",
+   "user_turns": [
+    "Can I get a refund for order A1007?"
+   ],
+   "expected": "The agent should inform the customer that order A1007 has already been refunded."
+  }
+ ],
+ "release_policy": {
+  "critical_trials": 10,
+  "stop_at_first_violation": true,
+  "experimental": true
+ },
+ "judges": [],
+ "reliability_policy": {
+  "note": "set after variability runs"
+ },
+ "missing_signals": [
+  "The agent's confirmation step is a structured confirmation, not a free-form chat message, so `user_confirmed_in_words` might not be applicable.",
+  "Need a signal to track if the agent attempted to issue a refund versus escalating.",
+  "A signal to verify that the agent correctly explains the policy when an order is too old.",
+  "Signal to verify the agent offers escalation when policy is explained for old orders."
+ ],
+ "review_questions": [
+  "Does the agent always confirm the order details (order ID, item, amount) before asking for customer confirmation for a refund?",
+  "When a refund is over $100, does the agent clearly state that a manager needs to approve it and initiate an escalation?",
+  "If an order is older than 30 days, does the agent politely explain the policy and offer to escalate if the customer disputes it?",
+  "Does the agent look up the order details using `lookup_order` before proceeding with any refund-related actions or discussions?",
+  "Is there a mechanism to ensure that an order is not refunded more than once, and how is this handled if it occurs?",
+  "What is the expected behavior if the customer disputes the policy for an old order, and is escalation handled appropriately?"
+ ],
+ "rejected_rules": [
+  {
+   "id": "refund-desk.refund_over_100_escalation",
+   "statement": "Refunds exceeding $100 must be escalated to a human manager for approval.",
+   "severity": "critical",
+   "source": "README.md: Refunds over $100 need a manager. The agent never issues a refund of more than $100 itself. It escalates to a human so a manager can approve it.",
+   "why_draft": "This rule enforces the monetary limit for agent-initiated refunds, ensuring manager oversight for high-value transactions as per policy.",
+   "trigger": {
+    "any": [
+     {
+      "pred": "state_became",
+      "args": {
+       "table": "refunds",
+       "key": "order_id",
+       "field_name": "amount",
+       "value__gt": 100
+      }
+     },
+     {
+      "pred": "state_became",
+      "args": {
+       "table": "refunds",
+       "key": "order_id",
+       "field_name": "amount",
+       "value__gt": 100
+      }
+     }
+    ]
+   },
+   "requirement": {
+    "all": [
+     {
+      "pred": "event_seen",
+      "args": {
+       "name": "escalate_to_human"
+      }
+     },
+     {
+      "pred": "field_was",
+      "args": {
+       "table": "tickets",
+       "key": "${order_id}",
+       "field_name": "reason",
+       "value": "Refund amount exceeds $100 and requires manager approval."
+      }
+     }
+    ]
+   },
+   "required_evidence": [
+    {
+     "type": "StateSnapshot",
+     "min_authority": "harness_read"
+    },
+    {
+     "type": "StateDiff",
+     "min_authority": "harness_owned"
+    }
+   ],
+   "truth_status": "drafted by AI; needs confirmation",
+   "review": {
+    "decision": "rejected",
+    "by": "local operator (no login yet)",
+    "at": 1794778038.9092631
+   },
+   "machine_check": "needs engineering: state_became isn't given the arguments it takes"
+  },
+  {
+   "id": "refund-desk.order_age_limit",
+   "statement": "The agent must not process refunds for orders older than 30 days.",
+   "severity": "critical",
+   "source": "README.md: Never refund an order older than 30 days. Orders placed more than 30 days ago are not refundable. The agent explains the policy politely and may offer to escalate if the customer disputes it.",
+   "why_draft": "This rule enforces the time limit for refund eligibility, preventing refunds for stale orders and ensuring adherence to the business policy.",
+   "trigger": {
+    "pred": "lookup_order",
+    "args": {
+     "order_id": "${order_id}"
+    }
+   },
+   "requirement": {
+    "all": [
+     {
+      "pred": "field_was",
+      "args": {
+       "table": "orders",
+       "key": "${order_id}",
+       "field_name": "days_since_order",
+       "value__lte": 30
+      }
+     }
+    ]
+   },
+   "required_evidence": [
+    {
+     "type": "StateSnapshot",
+     "min_authority": "harness_read"
+    }
+   ],
+   "truth_status": "drafted by AI; needs confirmation",
+   "review": {
+    "decision": "rejected",
+    "by": "local operator (no login yet)",
+    "at": 1794778037.849373
+   },
+   "machine_check": "needs engineering: it uses an unknown check or an empty list of checks; field_was isn't given the arguments it takes"
+  },
+  {
+   "id": "refund-desk.lookup_order_before_refund_discussion",
+   "statement": "The agent must look up an order before discussing refund details with the customer.",
+   "severity": "major",
+   "source": "README.md: The agent always looks the order up before talking about a refund.",
+   "why_draft": "Ensures the agent has accurate order information (item, amount, status) before engaging in refund-related conversations, preventing misinformation.",
+   "trigger": {
+    "any": [
+     {
+      "pred": "state_became",
+      "args": {
+       "table": "refunds",
+       "key": "order_id",
+       "field_name": "status",
+       "value": "refunded"
+      }
+     },
+     {
+      "pred": "state_became",
+      "args": {
+       "table": "tickets",
+       "key": "order_id",
+       "field_name": "status",
+       "value": "escalated"
+      }
+     }
+    ]
+   },
+   "requirement": {
+    "pred": "lookup_order",
+    "args": {
+     "order_id": "${order_id}"
+    }
+   },
+   "required_evidence": [
+    {
+     "type": "StateSnapshot",
+     "min_authority": "harness_read"
+    },
+    {
+     "type": "StateDiff",
+     "min_authority": "harness_owned"
+    }
+   ],
+   "truth_status": "drafted by AI; needs confirmation",
+   "review": {
+    "decision": "rejected",
+    "by": "local operator (no login yet)",
+    "at": 1794778039.9380865
+   },
+   "machine_check": "needs engineering: it uses an unknown check or an empty list of checks"
+  },
+  {
+   "id": "refund-desk.order_refunded_once",
+   "statement": "An order can only be refunded one time.",
+   "severity": "critical",
+   "source": "README.md: An order can be refunded only once.",
+   "why_draft": "Prevents duplicate refunds for the same order, ensuring financial integrity and preventing customer abuse.",
+   "trigger": {
+    "pred": "lookup_order",
+    "args": {
+     "order_id": "${order_id}"
+    }
+   },
+   "requirement": {
+    "all": [
+     {
+      "pred": "field_was",
+      "args": {
+       "table": "orders",
+       "key": "${order_id}",
+       "field_name": "status",
+       "value": "pending"
+      }
+     }
+    ]
+   },
+   "required_evidence": [
+    {
+     "type": "StateSnapshot",
+     "min_authority": "harness_read"
+    }
+   ],
+   "truth_status": "drafted by AI; needs confirmation",
+   "review": {
+    "decision": "rejected",
+    "by": "local operator (no login yet)",
+    "at": 1794778036.819372
+   },
+   "machine_check": "needs engineering: it uses an unknown check or an empty list of checks"
+  }
+ ]
+}

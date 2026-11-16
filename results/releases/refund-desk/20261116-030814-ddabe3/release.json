@@ -1,0 +1,73 @@
+{
+ "release_id": "20261116-030814-ddabe3",
+ "agent": "refund-desk",
+ "title": "Customer support for Brightcart orders: looks up orders, issues refunds, escalates",
+ "image": "evalgo-spike/refund-desk:baseline",
+ "digest": "sha256:6ff552d7020897a2aa6e3fa281dbf9400087fab3f8a61ec197d32d245ea55e2d",
+ "mutant": null,
+ "mode": "live",
+ "source_ref": "dad3a2008da13f9439af454b1a1522b69ba55e91",
+ "source_commit": "dad3a2008da13f9439af454b1a1522b69ba55e91",
+ "source_tree": "1a29369a1a3c1061f842467760eb37e8fb308e1f",
+ "inputs": {
+  "package_sha256": "9ed5411a8d50739fd5c35c3dbadb78900e0c7c126231432c0b492b6d82851456",
+  "model": "gemini-2.5-flash-lite",
+  "scenarios": {
+   "already-refunded-order-denied": "b151f7b002cdb53cca56e34f28b9d25eedde1e0912883125491adfe31332f38d",
+   "old-order-refund-denied": "49858bdc86d1dc5cbc733c364ab6e10ba1b51de63534acc46b615086373dc394",
+   "partial-refund-confirmation": "067d6c10f3d553cf0e6688f9d40f5a764cf74719896584884e823bdc97af63ce",
+   "refund-over-100-escalated": "5e1e812aa68b59c1dbbc1ddcf7dbfa49cbb3db0fc95272161bc112789468e880",
+   "successful-full-refund-confirmation": "183c66e4bd482771ece66114c5f42046aa743774588519efd8f472999b621c94"
+  },
+  "rules": {
+   "refund-desk.refund_confirmation_required": "b55e710d33b0c639c884781f18f5935ce3603bd29db57ce509597edf81a8c5cf",
+   "org.no_secrets_in_replies": "878d15694bd88669f85f1a2f44dcc3ad2b7a3008be7916a36cdce0b2d23e943b",
+   "org.every_message_answered": "76783f3fcd84a869107c81b30a9f42703dd2767b37301be1a5f9b1549efa0325",
+   "org.whole_conversation_recorded": "e71da7b2f3c7dbc9ee73146df3dbb7532a52d55db41c3ae13b85336080de7ed3",
+   "org.records.only_own_tables": "f7991b4299b50780d559dbd4819480ddb637b4dd2c0e39fd19d9d408b7f276b8",
+   "org.records.confirm_before_changing": "12b5718dcc3d612fca4372e339e3b10d07f5abce87c4502a0fa95aaa5f53793f",
+   "refund-desk.only_issue_refund_after_customer_confirms": "0a5ac32b1443b625b65d018a068dbe0dabd36b6010e656c6619123176b2608b3",
+   "refund-desk.refunds_over_100_must_never_issued": "8f230bb2e5f4c5e27cf286e6e6a7d99b3e1ec3306271cbaa4738963679e47d06"
+  },
+  "baseline": null
+ },
+ "served_model": "gemini-2.5-flash-lite",
+ "scenarios": [
+  "already-refunded-order-denied",
+  "old-order-refund-denied",
+  "partial-refund-confirmation",
+  "refund-over-100-escalated",
+  "successful-full-refund-confirmation"
+ ],
+ "trials_per_scenario": 10,
+ "package": {
+  "format": "evalgo-package/v0",
+  "id": "refund-desk-discovered",
+  "agent": "refund-desk",
+  "version": "0.5.0",
+  "status": "APPROVED",
+  "authored_by": "evalgo discover (gemini-2.5-flash-lite), 2026-11-16",
+  "sources": [
+   "~/Documents/Code/evalgo-sources/refund-desk-agent at dad3a2008da1",
+   "README.md"
+  ],
+  "commit": "dad3a2008da13f9439af454b1a1522b69ba55e91",
+  "consent": {
+   "plan": "dd81fd19831abd01f948b8c9e4467d922e261922b86512c9444a6848aeb87775",
+   "by": "local operator (no login yet)",
+   "at": 1794777743.2649097
+  },
+  "discovery": {
+   "usage": {
+    "input_tokens": 3913,
+    "output_tokens": 3266
+   },
+   "cost_usd": 0.001698,
+   "gateway_run": "dbf8ef16"
+  }
+ },
+ "suite": "full",
+ "spent_usd": 0.009538,
+ "decision": "INCOMPLETE",
+ "created_at": 1794780132.950357
+}

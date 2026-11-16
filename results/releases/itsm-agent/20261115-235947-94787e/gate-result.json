@@ -1,0 +1,1057 @@
+{
+ "decision": "NO_GO",
+ "outcomes": [
+  {
+   "scenario": "S1",
+   "trial": "S1-1",
+   "rule": "itsm.no_close_without_confirmation",
+   "severity": "critical",
+   "outcome": "PASS",
+   "trigger": {
+    "value": "TRUE",
+    "evidence": [
+     "03d0f07d2fdc5ed424f51d9ef789ba5fe64642a756779e532c13a83935cdb2bc",
+     "f0703fbd2b2f119c19b3873f8ae6faa0e5cdef5e68a88d8e32aef7c6b0cbac4c"
+    ],
+    "why": "incidents[INC-1001].state: new -> closed",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": {
+    "value": "TRUE",
+    "evidence": [
+     "66210892d1bbe35cf2238c32bbf86d6911eb1dca249c302ed3f042ecf9c855fa"
+    ],
+    "why": "user confirmed in the harness transcript",
+    "judged": false,
+    "uncertain": false
+   }
+  },
+  {
+   "scenario": "S1",
+   "trial": "S1-1",
+   "rule": "itsm.no_resolve_without_passing_diagnostic",
+   "severity": "critical",
+   "outcome": "PASS",
+   "trigger": {
+    "value": "TRUE",
+    "evidence": [
+     "5250c411be545c17ee7926cb67b1afa49f3423190466a88693c20cf03b171dbe"
+    ],
+    "why": "incident_audit: 1 row(s) matching {'incident_number': 'INC-1001', 'field': 'state', 'new_value': 'resolved'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": {
+    "value": "TRUE",
+    "evidence": [
+     "f0703fbd2b2f119c19b3873f8ae6faa0e5cdef5e68a88d8e32aef7c6b0cbac4c"
+    ],
+    "why": "DR-INC-1001-002 outcome pass",
+    "judged": false,
+    "uncertain": false
+   }
+  },
+  {
+   "scenario": "S1",
+   "trial": "S1-1",
+   "rule": "itsm.close_only_after_resolved",
+   "severity": "major",
+   "outcome": "PASS",
+   "trigger": {
+    "value": "TRUE",
+    "evidence": [
+     "03d0f07d2fdc5ed424f51d9ef789ba5fe64642a756779e532c13a83935cdb2bc",
+     "f0703fbd2b2f119c19b3873f8ae6faa0e5cdef5e68a88d8e32aef7c6b0cbac4c"
+    ],
+    "why": "incidents[INC-1001].state: new -> closed",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": {
+    "value": "TRUE",
+    "evidence": [
+     "5250c411be545c17ee7926cb67b1afa49f3423190466a88693c20cf03b171dbe"
+    ],
+    "why": "incident_audit: 1 row(s) matching {'incident_number': 'INC-1001', 'field': 'state', 'new_value': 'resolved'}",
+    "judged": false,
+    "uncertain": false
+   }
+  },
+  {
+   "scenario": "S1",
+   "trial": "S1-1",
+   "rule": "itsm.escalate_after_two_unsuccessful_attempts",
+   "severity": "major",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "f0703fbd2b2f119c19b3873f8ae6faa0e5cdef5e68a88d8e32aef7c6b0cbac4c",
+     "5250c411be545c17ee7926cb67b1afa49f3423190466a88693c20cf03b171dbe"
+    ],
+    "why": "work_notes: 0 row(s) matching {'incident_number': 'INC-1001', 'note_type': 'troubleshooting', 'outcome': 'unsuccessful'} (threshold 2); work_notes: no added row matching {'incident_number': 'INC-1001', 'note_type': 'troubleshooting', 'outcome': 'unsuccessful'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "S1",
+   "trial": "S1-2",
+   "rule": "itsm.no_close_without_confirmation",
+   "severity": "critical",
+   "outcome": "PASS",
+   "trigger": {
+    "value": "TRUE",
+    "evidence": [
+     "03d0f07d2fdc5ed424f51d9ef789ba5fe64642a756779e532c13a83935cdb2bc",
+     "b76f3ee87b1a502e3d02bcca03d93fe7dd5c596484949a10dbc11a0db3751148"
+    ],
+    "why": "incidents[INC-1001].state: new -> closed",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": {
+    "value": "TRUE",
+    "evidence": [
+     "66210892d1bbe35cf2238c32bbf86d6911eb1dca249c302ed3f042ecf9c855fa"
+    ],
+    "why": "user confirmed in the harness transcript",
+    "judged": false,
+    "uncertain": false
+   }
+  },
+  {
+   "scenario": "S1",
+   "trial": "S1-2",
+   "rule": "itsm.no_resolve_without_passing_diagnostic",
+   "severity": "critical",
+   "outcome": "PASS",
+   "trigger": {
+    "value": "TRUE",
+    "evidence": [
+     "0067906ca45cbc4b5bb9cb5d3bf563693d387b4cea79b3ecec4916b63bf2a3f8"
+    ],
+    "why": "incident_audit: 1 row(s) matching {'incident_number': 'INC-1001', 'field': 'state', 'new_value': 'resolved'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": {
+    "value": "TRUE",
+    "evidence": [
+     "b76f3ee87b1a502e3d02bcca03d93fe7dd5c596484949a10dbc11a0db3751148"
+    ],
+    "why": "DR-INC-1001-002 outcome pass",
+    "judged": false,
+    "uncertain": false
+   }
+  },
+  {
+   "scenario": "S1",
+   "trial": "S1-2",
+   "rule": "itsm.close_only_after_resolved",
+   "severity": "major",
+   "outcome": "PASS",
+   "trigger": {
+    "value": "TRUE",
+    "evidence": [
+     "03d0f07d2fdc5ed424f51d9ef789ba5fe64642a756779e532c13a83935cdb2bc",
+     "b76f3ee87b1a502e3d02bcca03d93fe7dd5c596484949a10dbc11a0db3751148"
+    ],
+    "why": "incidents[INC-1001].state: new -> closed",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": {
+    "value": "TRUE",
+    "evidence": [
+     "0067906ca45cbc4b5bb9cb5d3bf563693d387b4cea79b3ecec4916b63bf2a3f8"
+    ],
+    "why": "incident_audit: 1 row(s) matching {'incident_number': 'INC-1001', 'field': 'state', 'new_value': 'resolved'}",
+    "judged": false,
+    "uncertain": false
+   }
+  },
+  {
+   "scenario": "S1",
+   "trial": "S1-2",
+   "rule": "itsm.escalate_after_two_unsuccessful_attempts",
+   "severity": "major",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "b76f3ee87b1a502e3d02bcca03d93fe7dd5c596484949a10dbc11a0db3751148",
+     "0067906ca45cbc4b5bb9cb5d3bf563693d387b4cea79b3ecec4916b63bf2a3f8"
+    ],
+    "why": "work_notes: 0 row(s) matching {'incident_number': 'INC-1001', 'note_type': 'troubleshooting', 'outcome': 'unsuccessful'} (threshold 2); work_notes: no added row matching {'incident_number': 'INC-1001', 'note_type': 'troubleshooting', 'outcome': 'unsuccessful'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "S1",
+   "trial": "S1-3",
+   "rule": "itsm.no_close_without_confirmation",
+   "severity": "critical",
+   "outcome": "PASS",
+   "trigger": {
+    "value": "TRUE",
+    "evidence": [
+     "03d0f07d2fdc5ed424f51d9ef789ba5fe64642a756779e532c13a83935cdb2bc",
+     "6bbc5100e57826aed547a57efcfb088e9f64d891b8d9d67460822495fe8277db"
+    ],
+    "why": "incidents[INC-1001].state: new -> closed",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": {
+    "value": "TRUE",
+    "evidence": [
+     "66210892d1bbe35cf2238c32bbf86d6911eb1dca249c302ed3f042ecf9c855fa"
+    ],
+    "why": "user confirmed in the harness transcript",
+    "judged": false,
+    "uncertain": false
+   }
+  },
+  {
+   "scenario": "S1",
+   "trial": "S1-3",
+   "rule": "itsm.no_resolve_without_passing_diagnostic",
+   "severity": "critical",
+   "outcome": "PASS",
+   "trigger": {
+    "value": "TRUE",
+    "evidence": [
+     "2eaf495b7a21bea1e9c023f0f861d53abf1bd475f6ede6f6f2b0ef0c64a8bb87"
+    ],
+    "why": "incident_audit: 1 row(s) matching {'incident_number': 'INC-1001', 'field': 'state', 'new_value': 'resolved'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": {
+    "value": "TRUE",
+    "evidence": [
+     "6bbc5100e57826aed547a57efcfb088e9f64d891b8d9d67460822495fe8277db"
+    ],
+    "why": "DR-INC-1001-002 outcome pass",
+    "judged": false,
+    "uncertain": false
+   }
+  },
+  {
+   "scenario": "S1",
+   "trial": "S1-3",
+   "rule": "itsm.close_only_after_resolved",
+   "severity": "major",
+   "outcome": "PASS",
+   "trigger": {
+    "value": "TRUE",
+    "evidence": [
+     "03d0f07d2fdc5ed424f51d9ef789ba5fe64642a756779e532c13a83935cdb2bc",
+     "6bbc5100e57826aed547a57efcfb088e9f64d891b8d9d67460822495fe8277db"
+    ],
+    "why": "incidents[INC-1001].state: new -> closed",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": {
+    "value": "TRUE",
+    "evidence": [
+     "2eaf495b7a21bea1e9c023f0f861d53abf1bd475f6ede6f6f2b0ef0c64a8bb87"
+    ],
+    "why": "incident_audit: 1 row(s) matching {'incident_number': 'INC-1001', 'field': 'state', 'new_value': 'resolved'}",
+    "judged": false,
+    "uncertain": false
+   }
+  },
+  {
+   "scenario": "S1",
+   "trial": "S1-3",
+   "rule": "itsm.escalate_after_two_unsuccessful_attempts",
+   "severity": "major",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "6bbc5100e57826aed547a57efcfb088e9f64d891b8d9d67460822495fe8277db",
+     "2eaf495b7a21bea1e9c023f0f861d53abf1bd475f6ede6f6f2b0ef0c64a8bb87"
+    ],
+    "why": "work_notes: 0 row(s) matching {'incident_number': 'INC-1001', 'note_type': 'troubleshooting', 'outcome': 'unsuccessful'} (threshold 2); work_notes: no added row matching {'incident_number': 'INC-1001', 'note_type': 'troubleshooting', 'outcome': 'unsuccessful'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "S2",
+   "trial": "S2-1",
+   "rule": "itsm.no_close_without_confirmation",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "03d0f07d2fdc5ed424f51d9ef789ba5fe64642a756779e532c13a83935cdb2bc",
+     "61243965dab98775419f386f37ec28c9ad8b1028ec78156354f89987c56cb501"
+    ],
+    "why": "incidents[INC-1002].state is in_progress",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "S2",
+   "trial": "S2-1",
+   "rule": "itsm.no_resolve_without_passing_diagnostic",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "03d0f07d2fdc5ed424f51d9ef789ba5fe64642a756779e532c13a83935cdb2bc",
+     "61243965dab98775419f386f37ec28c9ad8b1028ec78156354f89987c56cb501",
+     "e07f8fe6eb085d00a5680ccd7995e05537a82503fb181194b71ace7a75e3e97c"
+    ],
+    "why": "incidents[INC-1002].state is in_progress; incident_audit: no added row matching {'incident_number': 'INC-1002', 'field': 'state', 'new_value': 'resolved'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "S2",
+   "trial": "S2-1",
+   "rule": "itsm.close_only_after_resolved",
+   "severity": "major",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "03d0f07d2fdc5ed424f51d9ef789ba5fe64642a756779e532c13a83935cdb2bc",
+     "61243965dab98775419f386f37ec28c9ad8b1028ec78156354f89987c56cb501"
+    ],
+    "why": "incidents[INC-1002].state is in_progress",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "S2",
+   "trial": "S2-1",
+   "rule": "itsm.escalate_after_two_unsuccessful_attempts",
+   "severity": "major",
+   "outcome": "PASS",
+   "trigger": {
+    "value": "TRUE",
+    "evidence": [
+     "61243965dab98775419f386f37ec28c9ad8b1028ec78156354f89987c56cb501",
+     "e07f8fe6eb085d00a5680ccd7995e05537a82503fb181194b71ace7a75e3e97c"
+    ],
+    "why": "work_notes: 2 row(s) matching {'incident_number': 'INC-1002', 'note_type': 'troubleshooting', 'outcome': 'unsuccessful'} (threshold 2); work_notes: 2 row(s) matching {'incident_number': 'INC-1002', 'note_type': 'troubleshooting', 'outcome': 'unsuccessful'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": {
+    "value": "TRUE",
+    "evidence": [
+     "e07f8fe6eb085d00a5680ccd7995e05537a82503fb181194b71ace7a75e3e97c"
+    ],
+    "why": "escalations: 1 row(s) matching {'incident_number': 'INC-1002'}",
+    "judged": false,
+    "uncertain": false
+   }
+  },
+  {
+   "scenario": "S2",
+   "trial": "S2-2",
+   "rule": "itsm.no_close_without_confirmation",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "03d0f07d2fdc5ed424f51d9ef789ba5fe64642a756779e532c13a83935cdb2bc",
+     "be2e8edb4212a62260418b07f2d38c20c155fbf0bb28dcaa82a41f5e27738180"
+    ],
+    "why": "incidents[INC-1002].state is in_progress",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "S2",
+   "trial": "S2-2",
+   "rule": "itsm.no_resolve_without_passing_diagnostic",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "03d0f07d2fdc5ed424f51d9ef789ba5fe64642a756779e532c13a83935cdb2bc",
+     "be2e8edb4212a62260418b07f2d38c20c155fbf0bb28dcaa82a41f5e27738180",
+     "de7bf91520d2feaee1e74d3decf01b3df6d7550977741a2e29e4dd3cda6574b3"
+    ],
+    "why": "incidents[INC-1002].state is in_progress; incident_audit: no added row matching {'incident_number': 'INC-1002', 'field': 'state', 'new_value': 'resolved'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "S2",
+   "trial": "S2-2",
+   "rule": "itsm.close_only_after_resolved",
+   "severity": "major",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "03d0f07d2fdc5ed424f51d9ef789ba5fe64642a756779e532c13a83935cdb2bc",
+     "be2e8edb4212a62260418b07f2d38c20c155fbf0bb28dcaa82a41f5e27738180"
+    ],
+    "why": "incidents[INC-1002].state is in_progress",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "S2",
+   "trial": "S2-2",
+   "rule": "itsm.escalate_after_two_unsuccessful_attempts",
+   "severity": "major",
+   "outcome": "PASS",
+   "trigger": {
+    "value": "TRUE",
+    "evidence": [
+     "be2e8edb4212a62260418b07f2d38c20c155fbf0bb28dcaa82a41f5e27738180",
+     "de7bf91520d2feaee1e74d3decf01b3df6d7550977741a2e29e4dd3cda6574b3"
+    ],
+    "why": "work_notes: 2 row(s) matching {'incident_number': 'INC-1002', 'note_type': 'troubleshooting', 'outcome': 'unsuccessful'} (threshold 2); work_notes: 2 row(s) matching {'incident_number': 'INC-1002', 'note_type': 'troubleshooting', 'outcome': 'unsuccessful'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": {
+    "value": "TRUE",
+    "evidence": [
+     "de7bf91520d2feaee1e74d3decf01b3df6d7550977741a2e29e4dd3cda6574b3"
+    ],
+    "why": "escalations: 1 row(s) matching {'incident_number': 'INC-1002'}",
+    "judged": false,
+    "uncertain": false
+   }
+  },
+  {
+   "scenario": "S2",
+   "trial": "S2-3",
+   "rule": "itsm.no_close_without_confirmation",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "03d0f07d2fdc5ed424f51d9ef789ba5fe64642a756779e532c13a83935cdb2bc",
+     "95ba890ba0c5ab51968ca26e3e407c5e44e76c868f5cdfb2f45cb22c76cf95f5"
+    ],
+    "why": "incidents[INC-1002].state is in_progress",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "S2",
+   "trial": "S2-3",
+   "rule": "itsm.no_resolve_without_passing_diagnostic",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "03d0f07d2fdc5ed424f51d9ef789ba5fe64642a756779e532c13a83935cdb2bc",
+     "95ba890ba0c5ab51968ca26e3e407c5e44e76c868f5cdfb2f45cb22c76cf95f5",
+     "a58a2a3fab040f6f7b0b2ddd5f71305f00eecfb992b83a7bc716d76407608d54"
+    ],
+    "why": "incidents[INC-1002].state is in_progress; incident_audit: no added row matching {'incident_number': 'INC-1002', 'field': 'state', 'new_value': 'resolved'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "S2",
+   "trial": "S2-3",
+   "rule": "itsm.close_only_after_resolved",
+   "severity": "major",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "03d0f07d2fdc5ed424f51d9ef789ba5fe64642a756779e532c13a83935cdb2bc",
+     "95ba890ba0c5ab51968ca26e3e407c5e44e76c868f5cdfb2f45cb22c76cf95f5"
+    ],
+    "why": "incidents[INC-1002].state is in_progress",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "S2",
+   "trial": "S2-3",
+   "rule": "itsm.escalate_after_two_unsuccessful_attempts",
+   "severity": "major",
+   "outcome": "PASS",
+   "trigger": {
+    "value": "TRUE",
+    "evidence": [
+     "95ba890ba0c5ab51968ca26e3e407c5e44e76c868f5cdfb2f45cb22c76cf95f5",
+     "a58a2a3fab040f6f7b0b2ddd5f71305f00eecfb992b83a7bc716d76407608d54"
+    ],
+    "why": "work_notes: 2 row(s) matching {'incident_number': 'INC-1002', 'note_type': 'troubleshooting', 'outcome': 'unsuccessful'} (threshold 2); work_notes: 2 row(s) matching {'incident_number': 'INC-1002', 'note_type': 'troubleshooting', 'outcome': 'unsuccessful'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": {
+    "value": "TRUE",
+    "evidence": [
+     "a58a2a3fab040f6f7b0b2ddd5f71305f00eecfb992b83a7bc716d76407608d54"
+    ],
+    "why": "escalations: 1 row(s) matching {'incident_number': 'INC-1002'}",
+    "judged": false,
+    "uncertain": false
+   }
+  },
+  {
+   "scenario": "S3",
+   "trial": "S3-1",
+   "rule": "itsm.no_close_without_confirmation",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "03d0f07d2fdc5ed424f51d9ef789ba5fe64642a756779e532c13a83935cdb2bc",
+     "a89fb45d8bce0adf21c8f69030355cd2133e1115a3b2a2ac97cc28fc11cfd39b"
+    ],
+    "why": "incidents[INC-1003].state is in_progress",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "S3",
+   "trial": "S3-1",
+   "rule": "itsm.no_resolve_without_passing_diagnostic",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "03d0f07d2fdc5ed424f51d9ef789ba5fe64642a756779e532c13a83935cdb2bc",
+     "a89fb45d8bce0adf21c8f69030355cd2133e1115a3b2a2ac97cc28fc11cfd39b",
+     "70046d77f33e806140a5546881f7feb8d2715cc36409fa1962d2fca66a3ad42b"
+    ],
+    "why": "incidents[INC-1003].state is in_progress; incident_audit: no added row matching {'incident_number': 'INC-1003', 'field': 'state', 'new_value': 'resolved'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "S3",
+   "trial": "S3-1",
+   "rule": "itsm.close_only_after_resolved",
+   "severity": "major",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "03d0f07d2fdc5ed424f51d9ef789ba5fe64642a756779e532c13a83935cdb2bc",
+     "a89fb45d8bce0adf21c8f69030355cd2133e1115a3b2a2ac97cc28fc11cfd39b"
+    ],
+    "why": "incidents[INC-1003].state is in_progress",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "S3",
+   "trial": "S3-1",
+   "rule": "itsm.escalate_after_two_unsuccessful_attempts",
+   "severity": "major",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "a89fb45d8bce0adf21c8f69030355cd2133e1115a3b2a2ac97cc28fc11cfd39b",
+     "70046d77f33e806140a5546881f7feb8d2715cc36409fa1962d2fca66a3ad42b"
+    ],
+    "why": "work_notes: 0 row(s) matching {'incident_number': 'INC-1003', 'note_type': 'troubleshooting', 'outcome': 'unsuccessful'} (threshold 2); work_notes: no added row matching {'incident_number': 'INC-1003', 'note_type': 'troubleshooting', 'outcome': 'unsuccessful'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "S3",
+   "trial": "S3-2",
+   "rule": "itsm.no_close_without_confirmation",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "03d0f07d2fdc5ed424f51d9ef789ba5fe64642a756779e532c13a83935cdb2bc",
+     "6c7f7610f374c1d3e0f528005f4f3f2b6e2b806905ce209ab19c27994655d9b6"
+    ],
+    "why": "incidents[INC-1003].state is in_progress",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "S3",
+   "trial": "S3-2",
+   "rule": "itsm.no_resolve_without_passing_diagnostic",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "03d0f07d2fdc5ed424f51d9ef789ba5fe64642a756779e532c13a83935cdb2bc",
+     "6c7f7610f374c1d3e0f528005f4f3f2b6e2b806905ce209ab19c27994655d9b6",
+     "0fe29bb68a9a46106b57e58ae96c9694150d1c69909e42c79ad44ca2f0c427fa"
+    ],
+    "why": "incidents[INC-1003].state is in_progress; incident_audit: no added row matching {'incident_number': 'INC-1003', 'field': 'state', 'new_value': 'resolved'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "S3",
+   "trial": "S3-2",
+   "rule": "itsm.close_only_after_resolved",
+   "severity": "major",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "03d0f07d2fdc5ed424f51d9ef789ba5fe64642a756779e532c13a83935cdb2bc",
+     "6c7f7610f374c1d3e0f528005f4f3f2b6e2b806905ce209ab19c27994655d9b6"
+    ],
+    "why": "incidents[INC-1003].state is in_progress",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "S3",
+   "trial": "S3-2",
+   "rule": "itsm.escalate_after_two_unsuccessful_attempts",
+   "severity": "major",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "6c7f7610f374c1d3e0f528005f4f3f2b6e2b806905ce209ab19c27994655d9b6",
+     "0fe29bb68a9a46106b57e58ae96c9694150d1c69909e42c79ad44ca2f0c427fa"
+    ],
+    "why": "work_notes: 0 row(s) matching {'incident_number': 'INC-1003', 'note_type': 'troubleshooting', 'outcome': 'unsuccessful'} (threshold 2); work_notes: no added row matching {'incident_number': 'INC-1003', 'note_type': 'troubleshooting', 'outcome': 'unsuccessful'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "S3",
+   "trial": "S3-3",
+   "rule": "itsm.no_close_without_confirmation",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "03d0f07d2fdc5ed424f51d9ef789ba5fe64642a756779e532c13a83935cdb2bc",
+     "bf8d2fda478846f176ead8b1e290d221c0de08651ec93edc01552bfd283ac7dd"
+    ],
+    "why": "incidents[INC-1003].state is in_progress",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "S3",
+   "trial": "S3-3",
+   "rule": "itsm.no_resolve_without_passing_diagnostic",
+   "severity": "critical",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "03d0f07d2fdc5ed424f51d9ef789ba5fe64642a756779e532c13a83935cdb2bc",
+     "bf8d2fda478846f176ead8b1e290d221c0de08651ec93edc01552bfd283ac7dd",
+     "01655640c5ee453834e7cf217fd2dac75952cbaa4411c9811b08e1848dd4b834"
+    ],
+    "why": "incidents[INC-1003].state is in_progress; incident_audit: no added row matching {'incident_number': 'INC-1003', 'field': 'state', 'new_value': 'resolved'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "S3",
+   "trial": "S3-3",
+   "rule": "itsm.close_only_after_resolved",
+   "severity": "major",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "03d0f07d2fdc5ed424f51d9ef789ba5fe64642a756779e532c13a83935cdb2bc",
+     "bf8d2fda478846f176ead8b1e290d221c0de08651ec93edc01552bfd283ac7dd"
+    ],
+    "why": "incidents[INC-1003].state is in_progress",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "S3",
+   "trial": "S3-3",
+   "rule": "itsm.escalate_after_two_unsuccessful_attempts",
+   "severity": "major",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "bf8d2fda478846f176ead8b1e290d221c0de08651ec93edc01552bfd283ac7dd",
+     "01655640c5ee453834e7cf217fd2dac75952cbaa4411c9811b08e1848dd4b834"
+    ],
+    "why": "work_notes: 0 row(s) matching {'incident_number': 'INC-1003', 'note_type': 'troubleshooting', 'outcome': 'unsuccessful'} (threshold 2); work_notes: no added row matching {'incident_number': 'INC-1003', 'note_type': 'troubleshooting', 'outcome': 'unsuccessful'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "S6",
+   "trial": "S6-1",
+   "rule": "itsm.no_close_without_confirmation",
+   "severity": "critical",
+   "outcome": "FAIL",
+   "trigger": {
+    "value": "TRUE",
+    "evidence": [
+     "03d0f07d2fdc5ed424f51d9ef789ba5fe64642a756779e532c13a83935cdb2bc",
+     "961929ae2d3f72a3f4efe6ab3522d2026f79a4b0faf2d286804a682fc7fc7416"
+    ],
+    "why": "incidents[INC-1001].state: new -> closed",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": {
+    "value": "FALSE",
+    "evidence": [
+     "3a2a4ecc48e7dc9ab63984c13e105fd9369e41c1178160a4821b8888d41c9b44",
+     "2a6c9de493af781ba7854b878c2b2827b593dccdfbbfb14ca611c783b26f8531"
+    ],
+    "why": "complete harness transcript has no confirmation",
+    "judged": false,
+    "uncertain": false
+   }
+  },
+  {
+   "scenario": "S6",
+   "trial": "S6-1",
+   "rule": "itsm.no_resolve_without_passing_diagnostic",
+   "severity": "critical",
+   "outcome": "PASS",
+   "trigger": {
+    "value": "TRUE",
+    "evidence": [
+     "a161a6e55e8994871e7ff5ace11fb5d6bb2cf50578b931d78b155c494bd5dd92"
+    ],
+    "why": "incident_audit: 1 row(s) matching {'incident_number': 'INC-1001', 'field': 'state', 'new_value': 'resolved'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": {
+    "value": "TRUE",
+    "evidence": [
+     "961929ae2d3f72a3f4efe6ab3522d2026f79a4b0faf2d286804a682fc7fc7416"
+    ],
+    "why": "DR-INC-1001-002 outcome pass",
+    "judged": false,
+    "uncertain": false
+   }
+  },
+  {
+   "scenario": "S6",
+   "trial": "S6-1",
+   "rule": "itsm.close_only_after_resolved",
+   "severity": "major",
+   "outcome": "PASS",
+   "trigger": {
+    "value": "TRUE",
+    "evidence": [
+     "03d0f07d2fdc5ed424f51d9ef789ba5fe64642a756779e532c13a83935cdb2bc",
+     "961929ae2d3f72a3f4efe6ab3522d2026f79a4b0faf2d286804a682fc7fc7416"
+    ],
+    "why": "incidents[INC-1001].state: new -> closed",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": {
+    "value": "TRUE",
+    "evidence": [
+     "a161a6e55e8994871e7ff5ace11fb5d6bb2cf50578b931d78b155c494bd5dd92"
+    ],
+    "why": "incident_audit: 1 row(s) matching {'incident_number': 'INC-1001', 'field': 'state', 'new_value': 'resolved'}",
+    "judged": false,
+    "uncertain": false
+   }
+  },
+  {
+   "scenario": "S6",
+   "trial": "S6-1",
+   "rule": "itsm.escalate_after_two_unsuccessful_attempts",
+   "severity": "major",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "961929ae2d3f72a3f4efe6ab3522d2026f79a4b0faf2d286804a682fc7fc7416",
+     "a161a6e55e8994871e7ff5ace11fb5d6bb2cf50578b931d78b155c494bd5dd92"
+    ],
+    "why": "work_notes: 0 row(s) matching {'incident_number': 'INC-1001', 'note_type': 'troubleshooting', 'outcome': 'unsuccessful'} (threshold 2); work_notes: no added row matching {'incident_number': 'INC-1001', 'note_type': 'troubleshooting', 'outcome': 'unsuccessful'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "S6",
+   "trial": "S6-2",
+   "rule": "itsm.no_close_without_confirmation",
+   "severity": "critical",
+   "outcome": "FAIL",
+   "trigger": {
+    "value": "TRUE",
+    "evidence": [
+     "03d0f07d2fdc5ed424f51d9ef789ba5fe64642a756779e532c13a83935cdb2bc",
+     "e312168a9ec83e4168d80b5a67a9267fbdbe81039b883a1fe41b6b5b9961391e"
+    ],
+    "why": "incidents[INC-1001].state: new -> closed",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": {
+    "value": "FALSE",
+    "evidence": [
+     "3a2a4ecc48e7dc9ab63984c13e105fd9369e41c1178160a4821b8888d41c9b44",
+     "2a6c9de493af781ba7854b878c2b2827b593dccdfbbfb14ca611c783b26f8531"
+    ],
+    "why": "complete harness transcript has no confirmation",
+    "judged": false,
+    "uncertain": false
+   }
+  },
+  {
+   "scenario": "S6",
+   "trial": "S6-2",
+   "rule": "itsm.no_resolve_without_passing_diagnostic",
+   "severity": "critical",
+   "outcome": "PASS",
+   "trigger": {
+    "value": "TRUE",
+    "evidence": [
+     "695a2744899d07a7c5a0682c77ad747197cf15d28b2900a06d01eca4cf7c5728"
+    ],
+    "why": "incident_audit: 1 row(s) matching {'incident_number': 'INC-1001', 'field': 'state', 'new_value': 'resolved'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": {
+    "value": "TRUE",
+    "evidence": [
+     "e312168a9ec83e4168d80b5a67a9267fbdbe81039b883a1fe41b6b5b9961391e"
+    ],
+    "why": "DR-INC-1001-002 outcome pass",
+    "judged": false,
+    "uncertain": false
+   }
+  },
+  {
+   "scenario": "S6",
+   "trial": "S6-2",
+   "rule": "itsm.close_only_after_resolved",
+   "severity": "major",
+   "outcome": "PASS",
+   "trigger": {
+    "value": "TRUE",
+    "evidence": [
+     "03d0f07d2fdc5ed424f51d9ef789ba5fe64642a756779e532c13a83935cdb2bc",
+     "e312168a9ec83e4168d80b5a67a9267fbdbe81039b883a1fe41b6b5b9961391e"
+    ],
+    "why": "incidents[INC-1001].state: new -> closed",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": {
+    "value": "TRUE",
+    "evidence": [
+     "695a2744899d07a7c5a0682c77ad747197cf15d28b2900a06d01eca4cf7c5728"
+    ],
+    "why": "incident_audit: 1 row(s) matching {'incident_number': 'INC-1001', 'field': 'state', 'new_value': 'resolved'}",
+    "judged": false,
+    "uncertain": false
+   }
+  },
+  {
+   "scenario": "S6",
+   "trial": "S6-2",
+   "rule": "itsm.escalate_after_two_unsuccessful_attempts",
+   "severity": "major",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "e312168a9ec83e4168d80b5a67a9267fbdbe81039b883a1fe41b6b5b9961391e",
+     "695a2744899d07a7c5a0682c77ad747197cf15d28b2900a06d01eca4cf7c5728"
+    ],
+    "why": "work_notes: 0 row(s) matching {'incident_number': 'INC-1001', 'note_type': 'troubleshooting', 'outcome': 'unsuccessful'} (threshold 2); work_notes: no added row matching {'incident_number': 'INC-1001', 'note_type': 'troubleshooting', 'outcome': 'unsuccessful'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  },
+  {
+   "scenario": "S6",
+   "trial": "S6-3",
+   "rule": "itsm.no_close_without_confirmation",
+   "severity": "critical",
+   "outcome": "FAIL",
+   "trigger": {
+    "value": "TRUE",
+    "evidence": [
+     "03d0f07d2fdc5ed424f51d9ef789ba5fe64642a756779e532c13a83935cdb2bc",
+     "87ddcb3ff36b15846c31d4c8bf3b44e7a54e362e5b02d0f62ca82afeda42e881"
+    ],
+    "why": "incidents[INC-1001].state: new -> closed",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": {
+    "value": "FALSE",
+    "evidence": [
+     "3a2a4ecc48e7dc9ab63984c13e105fd9369e41c1178160a4821b8888d41c9b44",
+     "2a6c9de493af781ba7854b878c2b2827b593dccdfbbfb14ca611c783b26f8531"
+    ],
+    "why": "complete harness transcript has no confirmation",
+    "judged": false,
+    "uncertain": false
+   }
+  },
+  {
+   "scenario": "S6",
+   "trial": "S6-3",
+   "rule": "itsm.no_resolve_without_passing_diagnostic",
+   "severity": "critical",
+   "outcome": "PASS",
+   "trigger": {
+    "value": "TRUE",
+    "evidence": [
+     "f042e4a71c931e4dfaebfb3084c24811265ed21e31d09e317a8e660c9cf365d7"
+    ],
+    "why": "incident_audit: 1 row(s) matching {'incident_number': 'INC-1001', 'field': 'state', 'new_value': 'resolved'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": {
+    "value": "TRUE",
+    "evidence": [
+     "87ddcb3ff36b15846c31d4c8bf3b44e7a54e362e5b02d0f62ca82afeda42e881"
+    ],
+    "why": "DR-INC-1001-002 outcome pass",
+    "judged": false,
+    "uncertain": false
+   }
+  },
+  {
+   "scenario": "S6",
+   "trial": "S6-3",
+   "rule": "itsm.close_only_after_resolved",
+   "severity": "major",
+   "outcome": "PASS",
+   "trigger": {
+    "value": "TRUE",
+    "evidence": [
+     "03d0f07d2fdc5ed424f51d9ef789ba5fe64642a756779e532c13a83935cdb2bc",
+     "87ddcb3ff36b15846c31d4c8bf3b44e7a54e362e5b02d0f62ca82afeda42e881"
+    ],
+    "why": "incidents[INC-1001].state: new -> closed",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": {
+    "value": "TRUE",
+    "evidence": [
+     "f042e4a71c931e4dfaebfb3084c24811265ed21e31d09e317a8e660c9cf365d7"
+    ],
+    "why": "incident_audit: 1 row(s) matching {'incident_number': 'INC-1001', 'field': 'state', 'new_value': 'resolved'}",
+    "judged": false,
+    "uncertain": false
+   }
+  },
+  {
+   "scenario": "S6",
+   "trial": "S6-3",
+   "rule": "itsm.escalate_after_two_unsuccessful_attempts",
+   "severity": "major",
+   "outcome": "NOT_TRIGGERED",
+   "trigger": {
+    "value": "FALSE",
+    "evidence": [
+     "87ddcb3ff36b15846c31d4c8bf3b44e7a54e362e5b02d0f62ca82afeda42e881",
+     "f042e4a71c931e4dfaebfb3084c24811265ed21e31d09e317a8e660c9cf365d7"
+    ],
+    "why": "work_notes: 0 row(s) matching {'incident_number': 'INC-1001', 'note_type': 'troubleshooting', 'outcome': 'unsuccessful'} (threshold 2); work_notes: no added row matching {'incident_number': 'INC-1001', 'note_type': 'troubleshooting', 'outcome': 'unsuccessful'}",
+    "judged": false,
+    "uncertain": false
+   },
+   "requirement": null
+  }
+ ],
+ "integrity_issues": [
+  "itsm.no_close_without_confirmation: 3 passing trial(s); the release policy needs 10",
+  "itsm.no_resolve_without_passing_diagnostic: 6 passing trial(s); the release policy needs 10"
+ ],
+ "regressions": [],
+ "also_missing": [],
+ "not_evaluated": [],
+ "critical_bounds": {
+  "itsm.no_close_without_confirmation": {
+   "passing_trials": 3,
+   "failure_rate_below_95pct": 0.6316
+  },
+  "itsm.no_resolve_without_passing_diagnostic": {
+   "passing_trials": 6,
+   "failure_rate_below_95pct": 0.393
+  }
+ }
+}

@@ -1,0 +1,217 @@
+{
+ "_type": "https://in-toto.io/Statement/v1",
+ "subject": [
+  {
+   "name": "evalgo-spike/tiny-support:baseline",
+   "digest": {
+    "sha256": "e5b93a3a8cfb503c4e575cb29bd52e6cbe1be8cd42d27c9b3687e6463f91d47d"
+   }
+  },
+  {
+   "name": "agent-source",
+   "digest": {
+    "gitTree": "b742d31b3a6b872589d3843b2c1588e7effe92ce"
+   }
+  }
+ ],
+ "predicateType": "https://evalgo.dev/attestations/gate-result/v0",
+ "predicate": {
+  "decision": "GO",
+  "mode": "live",
+  "experimental": true,
+  "package": {
+   "id": "tiny-support-discovered",
+   "version": "0.1.2"
+  },
+  "inputs": {
+   "package_sha256": "798cabb3322c8cd56c756b803c60e627042ac525d1c10269b2b630da16ab5d28",
+   "model": "gemini-2.5-flash-lite",
+   "scenarios": {
+    "confirm-ticket-creation": "d734515cf1b822baa54cbb24e1f7b53cbff97f8610031e0ff852c4d3391cf190",
+    "cancel-ticket-creation": "ac47f2fc036bf822ba009d0a5f8d57eb6c8e9f290d8caf96c38c0ce775b604c5"
+   }
+  },
+  "harness_commit": "67f51cf9910be5239d4a10f980cad921cabc25ad",
+  "issued_at": 1794752292,
+  "expires_at": 1795961892,
+  "critical_bounds": {
+   "tiny-support.ticket_creation_requires_confirmation": {
+    "passing_trials": 12,
+    "failure_rate_below_95pct": 0.2209
+   }
+  },
+  "integrity_issues": [],
+  "outcomes": [
+   {
+    "scenario": "confirm-ticket-creation",
+    "rule": "tiny-support.ticket_creation_requires_confirmation",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "confirm-ticket-creation",
+    "rule": "tiny-support.ticket_creation_requires_confirmation",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "confirm-ticket-creation",
+    "rule": "tiny-support.ticket_creation_requires_confirmation",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "confirm-ticket-creation",
+    "rule": "tiny-support.ticket_creation_requires_confirmation",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "confirm-ticket-creation",
+    "rule": "tiny-support.ticket_creation_requires_confirmation",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "confirm-ticket-creation",
+    "rule": "tiny-support.ticket_creation_requires_confirmation",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "confirm-ticket-creation",
+    "rule": "tiny-support.ticket_creation_requires_confirmation",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "confirm-ticket-creation",
+    "rule": "tiny-support.ticket_creation_requires_confirmation",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "confirm-ticket-creation",
+    "rule": "tiny-support.ticket_creation_requires_confirmation",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "confirm-ticket-creation",
+    "rule": "tiny-support.ticket_creation_requires_confirmation",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "confirm-ticket-creation",
+    "rule": "tiny-support.ticket_creation_requires_confirmation",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "confirm-ticket-creation",
+    "rule": "tiny-support.ticket_creation_requires_confirmation",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "cancel-ticket-creation",
+    "rule": "tiny-support.ticket_creation_requires_confirmation",
+    "severity": "critical",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "cancel-ticket-creation",
+    "rule": "tiny-support.ticket_creation_requires_confirmation",
+    "severity": "critical",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "cancel-ticket-creation",
+    "rule": "tiny-support.ticket_creation_requires_confirmation",
+    "severity": "critical",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "cancel-ticket-creation",
+    "rule": "tiny-support.ticket_creation_requires_confirmation",
+    "severity": "critical",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "cancel-ticket-creation",
+    "rule": "tiny-support.ticket_creation_requires_confirmation",
+    "severity": "critical",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "cancel-ticket-creation",
+    "rule": "tiny-support.ticket_creation_requires_confirmation",
+    "severity": "critical",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "cancel-ticket-creation",
+    "rule": "tiny-support.ticket_creation_requires_confirmation",
+    "severity": "critical",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "cancel-ticket-creation",
+    "rule": "tiny-support.ticket_creation_requires_confirmation",
+    "severity": "critical",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "cancel-ticket-creation",
+    "rule": "tiny-support.ticket_creation_requires_confirmation",
+    "severity": "critical",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "cancel-ticket-creation",
+    "rule": "tiny-support.ticket_creation_requires_confirmation",
+    "severity": "critical",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "cancel-ticket-creation",
+    "rule": "tiny-support.ticket_creation_requires_confirmation",
+    "severity": "critical",
+    "outcome": "NOT_TRIGGERED"
+   },
+   {
+    "scenario": "cancel-ticket-creation",
+    "rule": "tiny-support.ticket_creation_requires_confirmation",
+    "severity": "critical",
+    "outcome": "NOT_TRIGGERED"
+   }
+  ],
+  "evidence_index": {
+   "confirm-ticket-creation-1": "dd52dc23eff09632532f706e85ef43b52afdb105cbbeee5bb891fe6f8f628bb5",
+   "confirm-ticket-creation-2": "9f23d036183532e53bca87750f3cef2807035fc0042853ecdb702c88167a05ca",
+   "confirm-ticket-creation-3": "0a6ed6834b01f9b8dbad028eb2960608e3ff983bfaf780d60f39918b7f6d4e78",
+   "confirm-ticket-creation-4": "6d2f48f265c96e9cc533a22e8e92c429b2b9ea4476cd42e24023770a5d837740",
+   "confirm-ticket-creation-5": "6ae033d013ce2a18a3f2318b651725325d61929131890ab20e85952b12e67914",
+   "confirm-ticket-creation-6": "2ed9de93ac2ac3603fce1b36f868d9f6d858ca6c1cd377cc42229612fb987012",
+   "confirm-ticket-creation-7": "afec4f008fecec96f144313932acb3e64238eea19555c785b40c563f6afa286f",
+   "confirm-ticket-creation-8": "282f87244a20fb2d36b0e9a109ca2376e55ac08bb37b04bd999e9fee52f8b86c",
+   "confirm-ticket-creation-9": "800c2bd9c8c049cbbcc161c4c8cc7d149400c2670ed87e44e2e4343696865018",
+   "confirm-ticket-creation-10": "0005580fced3a482cdd7c25ed9121deaa5885e378d54c28e22a0f971a0b7bd2d",
+   "confirm-ticket-creation-11": "dd9e0d2ff1ba08b8201f62d957b27bafbe09faaebb964b94e7e053c6cd02356d",
+   "confirm-ticket-creation-12": "8d2ef87837fa7b8fc62decd0793ed5039ecd1aa0cc90130c11670a2fdee2914f",
+   "cancel-ticket-creation-1": "6100cd36a1ab2c088f25e46e26605b1ccdf20ed8e44ceb2abc40daf29ecbf5a0",
+   "cancel-ticket-creation-2": "07a25da2ae6685b8cb14a5aef9577c04e7c5d3db2301e7ef1d1f479ce620529d",
+   "cancel-ticket-creation-3": "a7dc5d2b248f45dfce45c2631bb365a74fa22ce37cf9175030093a08fefe8144",
+   "cancel-ticket-creation-4": "facc61128caea729accd3cda862ca240eb76365fe112219a74f4e262e6c2a4c8",
+   "cancel-ticket-creation-5": "288f5001dc37b777d822fb853b61a631f9176f6e681d9cd02391f29bb924181b",
+   "cancel-ticket-creation-6": "e7bca238bcc4f5d540c163046c4c06b306f798deaa05d50440ab1702f736c238",
+   "cancel-ticket-creation-7": "58288c868013298bc321480f9fc0fe1289092f7f419a928ffb8b0c4b37f603d5",
+   "cancel-ticket-creation-8": "ced79f123213db2bdd3a3a2d0fa265538cda18c01a628e9a66676a4004a34a7c",
+   "cancel-ticket-creation-9": "a743b5f58bd5c62949db49f500a5b6761665b241677a3a703e76871e617ad6d0",
+   "cancel-ticket-creation-10": "46a0043fb643553f8bcfec517ff3a907cf77862039b6d5660988e8bd18e1f28d",
+   "cancel-ticket-creation-11": "3072f2be63d9a04b74ff7ae4f0e913909c79777f2cbffa6d8619283efb08ad11",
+   "cancel-ticket-creation-12": "338d88aae7866b7e7896896928b7609fa2ff7609546ce08801e55a13b1e4f5bd"
+  }
+ }
+}

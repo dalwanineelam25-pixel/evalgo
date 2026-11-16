@@ -1,0 +1,55 @@
+{
+ "agent": "refund-desk",
+ "agent_source": "41a566b82b3e8264f63b872e4a9ac964ec9b505d",
+ "spec": "evalgo-integration-spec/v0.1",
+ "conformance": "partial (limited coverage)",
+ "observed_tools": [
+  "escalate_to_human",
+  "issue_refund",
+  "lookup_order"
+ ],
+ "observed_events": [
+  "case_escalated",
+  "refund_issued"
+ ],
+ "requirements": {
+  "S1": {
+   "status": "met",
+   "detail": "27 span(s) received, 4 tool call span(s)"
+  },
+  "S2": {
+   "status": "met",
+   "detail": "observed case_escalated, refund_issued of 2 declared"
+  },
+  "S3": {
+   "status": "met",
+   "detail": "7 model call(s) went through the gateway; no egress attempts; 0 lookups of names outside the sandbox"
+  },
+  "S4": {
+   "status": "met (via EvalGo adapter)",
+   "detail": "3 scripted step(s) driven through adapters.http_generic.driver"
+  },
+  "S5": {
+   "status": "met",
+   "detail": "state diff covers messages, orders, refunds, tickets"
+  },
+  "S6": {
+   "status": "met",
+   "detail": "evalgo.yaml present: 3 tool(s), 2 event(s)"
+  },
+  "S7": {
+   "status": "not met",
+   "detail": "no CI step runs evalgo check"
+  },
+  "S8": {
+   "status": "met",
+   "detail": "scanned 27 span(s) and 0 log record(s); no secrets or personal data"
+  }
+ },
+ "smoke": {
+  "scenario": "smoke (evalgo.yaml)",
+  "steps": 3,
+  "model_calls": 7,
+  "teardown_clean": true
+ }
+}

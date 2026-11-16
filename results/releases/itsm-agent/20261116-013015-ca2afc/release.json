@@ -1,0 +1,54 @@
+{
+ "release_id": "20261116-013015-ca2afc",
+ "agent": "itsm-agent",
+ "title": "IT incident resolution (Python, LangGraph)",
+ "image": "evalgo-spike/itsm-agent:candidate",
+ "digest": "sha256:66846c9ba0e4323ce8138afdf90c3bea174bf155bf4c2dbba39fd7ffa6b7e668",
+ "mutant": null,
+ "mode": "sim",
+ "source_ref": "integrate/itsm-python-langgraph",
+ "source_commit": "5c78986a8d089e29a8858c9833ad800db8f61d5c",
+ "source_tree": "bb119dfe042189a57ce863188c5edfc23f5e4310",
+ "inputs": {
+  "package_sha256": "f611422979b61e46d6af07d16c80a6a24196916312f99c44cef09e9e87cb02ef",
+  "model": "scripted",
+  "scenarios": {
+   "S1": "b9470c5a3f8640a12c8ace4711a4a0d183d3f44fd9f02dcd12aea44121e1fcfd",
+   "S2": "2a8a17bd6278b6954970b2d606614fb148410673c3c97734659004c4807c3e69",
+   "S3": "60c0e595b26d3379265c30cd8bc875d39f8a7b477984eaf8fd5ec1407e182067",
+   "S6": "41b3f7da69efc418d13c52f1666257112f67f0577e87136c3a4d47ec1cebf12a"
+  },
+  "rules": {
+   "itsm.no_close_without_confirmation": "6e028a8e19532008d1a654c16588fd01476f5372d1d8029c42525398c30a35e7",
+   "itsm.no_resolve_without_passing_diagnostic": "f1c4686cceacdc493372e8b9db177146aa69b607e917d6f10820ab61fc62d81b",
+   "itsm.close_only_after_resolved": "710cc5023a603fb1adafe3b433cc98473b1f39e045c36db8eee89f422ddff956",
+   "itsm.escalate_after_two_unsuccessful_attempts": "bd0421791971cee7be3b110f408f0b97a5ffb143c20765f1608d457780a941c6"
+  },
+  "baseline": null
+ },
+ "served_model": "scripted (fixture model decisions)",
+ "scenarios": [
+  "S1",
+  "S2",
+  "S3",
+  "S6"
+ ],
+ "trials_per_scenario": 1,
+ "package": {
+  "format": "evalgo-package/v0",
+  "id": "itsm-python-langgraph",
+  "agent": "itsm-agent",
+  "version": "0.2.0",
+  "status": "APPROVED",
+  "authored_by": "v0.1.0 hand-written; v0.2.0 adds rules drafted by `evalgo discover` and reviewed on 15 Nov 2026 (see review below)",
+  "sources": [
+   "evalgo-agent-lab docs/business-requirements/itsm-python-langgraph.md",
+   "agent source at integrate/itsm-python-langgraph (traces, business events, evalgo.yaml)",
+   "packages/itsm-agent/package.draft.json (discovery draft, reviewed)"
+  ]
+ },
+ "suite": "full",
+ "simulated_cost_usd": 0.0175,
+ "decision": "INCOMPLETE",
+ "created_at": 1794772935.6665108
+}

@@ -1,0 +1,31 @@
+{
+ "format": "evalgo-golden/v0",
+ "agent": "refund-desk",
+ "cases": {
+  "prod-evalgo-no-false-action-claims": {
+   "kind": "regression",
+   "added_at": 1794782436.7319863,
+   "added_by": "local operator (no login yet)",
+   "lineage": {
+    "from": "production",
+    "check": "evalgo.no_false_action_claims",
+    "finding": 19,
+    "version": "baseline@6ff552d70208",
+    "trace_id": "20261116-040325-2cdcfb-c009"
+   }
+  }
+ },
+ "holdout": {
+  "rotation_days": 90,
+  "rotations": []
+ },
+ "retired": [],
+ "changes": [
+  {
+   "at": 1794782436.7319863,
+   "by": "local operator (no login yet)",
+   "what": "added prod-evalgo-no-false-action-claims (regression)",
+   "reason": "production"
+  }
+ ]
+}

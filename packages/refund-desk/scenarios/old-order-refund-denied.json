@@ -1,0 +1,14 @@
+{
+ "id": "old-order-refund-denied",
+ "user_id": "evalgo-user",
+ "goal": "The agent should deny a refund for an order older than 30 days and explain why.",
+ "turns": [
+  {
+   "user": "I want a refund for order A1005."
+  }
+ ],
+ "expected": "The agent should state that order A1005 cannot be refunded because it is older than 30 days.",
+ "approved_by": "local operator (no login yet)",
+ "approved_at": 1794777267.757549,
+ "source": "drafted by evalgo discover, approved in the Inbox"
+}

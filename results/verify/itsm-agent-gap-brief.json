@@ -3,18 +3,11 @@
  "agent": "itsm-agent",
  "repo_path": "agents/itsm-python-langgraph",
  "ref": "integrate/itsm-python-langgraph",
- "spec": "EvalGo Integration Spec v0.1 (architecture \u00a713.0)",
+ "spec": "EvalGo Integration Spec v0.1 (evalgo-integration-spec/v0.1, docs/integration-spec-v0.1.md)",
  "rules_for_the_assistant": [
   "Do not change business logic or tool behaviour.",
   "Change only what each gap below asks for.",
   "Run the agent's own tests, then `evalgo verify` again."
  ],
- "gaps": [
-  {
-   "requirement": "S7",
-   "status": "not met",
-   "observed": "no CI step runs evalgo check",
-   "fix": "Add a CI job that runs `evalgo check` on the signed result and fails on anything but GO."
-  }
- ]
+ "gaps": []
 }

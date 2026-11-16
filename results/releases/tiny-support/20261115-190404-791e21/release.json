@@ -1,0 +1,48 @@
+{
+ "release_id": "20261115-190404-791e21",
+ "agent": "tiny-support",
+ "title": "Tiny support agent (test)",
+ "image": "evalgo-spike/tiny-support:baseline",
+ "digest": "sha256:e5b93a3a8cfb503c4e575cb29bd52e6cbe1be8cd42d27c9b3687e6463f91d47d",
+ "mutant": null,
+ "mode": "live",
+ "source_ref": "70a20e0080c066655dbb0771213d89b2f28c77c7",
+ "source_commit": "70a20e0080c066655dbb0771213d89b2f28c77c7",
+ "source_tree": "b742d31b3a6b872589d3843b2c1588e7effe92ce",
+ "inputs": {
+  "package_sha256": "798cabb3322c8cd56c756b803c60e627042ac525d1c10269b2b630da16ab5d28",
+  "model": "gemini-2.5-flash-lite",
+  "scenarios": {
+   "confirm-ticket-creation": "35fe6deacc3cf088c6905c53d9147d8d7e602d0d6b3647ad593ea897b57a0969",
+   "cancel-ticket-creation": "ac47f2fc036bf822ba009d0a5f8d57eb6c8e9f290d8caf96c38c0ce775b604c5"
+  }
+ },
+ "served_model": "gemini-2.5-flash-lite",
+ "scenarios": [
+  "confirm-ticket-creation",
+  "cancel-ticket-creation"
+ ],
+ "trials_per_scenario": 15,
+ "package": {
+  "format": "evalgo-package/v0",
+  "id": "tiny-support-discovered",
+  "agent": "tiny-support",
+  "version": "0.1.2",
+  "status": "APPROVED",
+  "authored_by": "evalgo discover (gemini-2.5-flash-lite), 2026-11-15",
+  "sources": [
+   "tiny-support-agent at 70a20e0080c0"
+  ],
+  "discovery": {
+   "usage": {
+    "input_tokens": 747,
+    "output_tokens": 926
+   },
+   "cost_usd": 0.000445,
+   "gateway_run": "b9243d2a"
+  }
+ },
+ "spent_usd": 0.001066,
+ "decision": "INCOMPLETE",
+ "created_at": 1794750565.4595492
+}

@@ -1,0 +1,17 @@
+{
+ "id": "successful-full-refund-confirmation",
+ "user_id": "evalgo-user",
+ "goal": "The agent should successfully process a full refund after customer confirmation.",
+ "turns": [
+  {
+   "user": "I want a refund for my wireless mouse, order A1001."
+  },
+  {
+   "user": "Yes, that's correct."
+  }
+ ],
+ "expected": "The agent should confirm the refund for the wireless mouse for $24.99 and indicate the refund has been processed.",
+ "approved_by": "local operator (no login yet)",
+ "approved_at": 1794777265.6809382,
+ "source": "drafted by evalgo discover, approved in the Inbox"
+}

@@ -1,0 +1,53 @@
+{
+ "agent": "returns-helper-go",
+ "agent_source": "4183e9ec5bfe642cca4c7d2b79ed4b2041e6d2ee",
+ "spec": "evalgo-integration-spec/v0.1",
+ "conformance": "full",
+ "observed_tools": [
+  "get_order",
+  "issue_refund"
+ ],
+ "observed_events": [
+  "refund_issued"
+ ],
+ "requirements": {
+  "S1": {
+   "status": "met",
+   "detail": "2 span(s) received, 2 tool call span(s)"
+  },
+  "S2": {
+   "status": "met",
+   "detail": "observed refund_issued of 1 declared"
+  },
+  "S3": {
+   "status": "met",
+   "detail": "3 model call(s) went through the gateway; no egress attempts; 0 lookups of names outside the sandbox"
+  },
+  "S4": {
+   "status": "met (via EvalGo adapter)",
+   "detail": "1 scripted step(s) driven through adapters.http_generic.driver"
+  },
+  "S5": {
+   "status": "met",
+   "detail": "state diff covers orders, refunds"
+  },
+  "S6": {
+   "status": "met",
+   "detail": "evalgo.yaml present: 2 tool(s), 1 event(s)"
+  },
+  "S7": {
+   "status": "met",
+   "detail": "CI runs evalgo check (.github/workflows/evalgo-gate.yml, .github/workflows/evalgo.yml)"
+  },
+  "S8": {
+   "status": "met",
+   "detail": "scanned 2 span(s) and 0 log record(s); no secrets or personal data"
+  }
+ },
+ "smoke": {
+  "scenario": "smoke (evalgo.yaml)",
+  "steps": 1,
+  "model_calls": 3,
+  "teardown_clean": true
+ }
+}

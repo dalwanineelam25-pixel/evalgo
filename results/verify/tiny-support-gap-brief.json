@@ -1,0 +1,38 @@
+{
+ "format": "evalgo-gap-brief/v0",
+ "agent": "tiny-support",
+ "repo_path": "agents/tiny-support",
+ "ref": "70a20e0080c066655dbb0771213d89b2f28c77c7",
+ "spec": "EvalGo Integration Spec v0.1 (architecture \u00a713.0)",
+ "rules_for_the_assistant": [
+  "Do not change business logic or tool behaviour.",
+  "Change only what each gap below asks for.",
+  "Run the agent's own tests, then `evalgo verify` again."
+ ],
+ "gaps": [
+  {
+   "requirement": "S1",
+   "status": "not met",
+   "observed": "no OpenTelemetry spans received in the smoke run",
+   "fix": "Add OpenTelemetry (OTLP) spans: one `execute_tool <name>` span per tool call with gen_ai.operation.name, gen_ai.tool.name and evalgo.tool.args_sha256, status ERROR plus error.type when it fails; set evalgo.agent_id and service.version on the resource; export to OTEL_EXPORTER_OTLP_ENDPOINT (off when it's unset)."
+  },
+  {
+   "requirement": "S2",
+   "status": "not met",
+   "observed": "no events declared in evalgo.yaml",
+   "fix": "Emit named business events for consequential outcomes (e.g. resolution_confirmed) and declare them in evalgo.yaml."
+  },
+  {
+   "requirement": "S6",
+   "status": "not met",
+   "observed": "no evalgo.yaml",
+   "fix": "Add evalgo.yaml: agent id, owner, tools (and whether they change records), declared events, model, prompts."
+  },
+  {
+   "requirement": "S7",
+   "status": "not met",
+   "observed": "no CI step runs evalgo check",
+   "fix": "Add a CI job that runs `evalgo check` on the signed result and fails on anything but GO."
+  }
+ ]
+}

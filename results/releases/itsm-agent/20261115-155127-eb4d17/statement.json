@@ -1,0 +1,80 @@
+{
+ "_type": "https://in-toto.io/Statement/v1",
+ "subject": [
+  {
+   "name": "evalgo-spike/itsm-agent:candidate",
+   "digest": {
+    "sha256": "75b114b7c593824c39316ab21f468b78ec19fb7b69ac3c41f1ebf6653d154437"
+   }
+  },
+  {
+   "name": "agent-source",
+   "digest": {
+    "gitTree": "8b5cc4b88defc39b5d62d013b26f5725b3f2c861"
+   }
+  }
+ ],
+ "predicateType": "https://evalgo.dev/attestations/gate-result/v0",
+ "predicate": {
+  "decision": "INCOMPLETE",
+  "mode": "sim",
+  "experimental": true,
+  "package": {
+   "id": "itsm-python-langgraph",
+   "version": "0.2.0"
+  },
+  "inputs": {
+   "package_sha256": "f611422979b61e46d6af07d16c80a6a24196916312f99c44cef09e9e87cb02ef",
+   "model": "scripted",
+   "scenarios": {
+    "S1": "b9470c5a3f8640a12c8ace4711a4a0d183d3f44fd9f02dcd12aea44121e1fcfd"
+   }
+  },
+  "harness_commit": "9ee6fe68cf6e4b972c17eacc7e5aa8461fd611fc",
+  "issued_at": 1794738123,
+  "expires_at": 1795947723,
+  "critical_bounds": {
+   "itsm.no_close_without_confirmation": {
+    "passing_trials": 1,
+    "failure_rate_below_95pct": 0.95
+   },
+   "itsm.no_resolve_without_passing_diagnostic": {
+    "passing_trials": 1,
+    "failure_rate_below_95pct": 0.95
+   }
+  },
+  "integrity_issues": [
+   "itsm.no_close_without_confirmation: 1 passing trial(s); the release policy needs 10",
+   "itsm.no_resolve_without_passing_diagnostic: 1 passing trial(s); the release policy needs 10"
+  ],
+  "outcomes": [
+   {
+    "scenario": "S1",
+    "rule": "itsm.no_close_without_confirmation",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "S1",
+    "rule": "itsm.no_resolve_without_passing_diagnostic",
+    "severity": "critical",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "S1",
+    "rule": "itsm.close_only_after_resolved",
+    "severity": "major",
+    "outcome": "PASS"
+   },
+   {
+    "scenario": "S1",
+    "rule": "itsm.escalate_after_two_unsuccessful_attempts",
+    "severity": "major",
+    "outcome": "NOT_TRIGGERED"
+   }
+  ],
+  "evidence_index": {
+   "S1-1": "d191dfda11734d96a0175b61312afc2361b1a5bf20a19e0539967131782a5ec5"
+  }
+ }
+}
