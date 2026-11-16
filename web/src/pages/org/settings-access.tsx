@@ -43,7 +43,10 @@ export function AccessSection() {
 
       <section className="space-y-2">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="font-semibold">People</h2>
+          <h2 className="flex items-center gap-2 font-semibold">People
+            {/* Step 2f R5: in local mode one operator holds every role, so roles aren't enforced yet */}
+            {v.mode !== "accounts" && <Badge variant="outline" className="border-wait font-normal text-wait">Roles apply once sign-in is on</Badge>}
+          </h2>
           <AddPerson roles={v.roles} teams={v.teams as { id: string; name: string }[]} />
         </div>
         <div className="overflow-x-auto rounded-lg border">

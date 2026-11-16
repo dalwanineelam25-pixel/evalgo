@@ -1,7 +1,7 @@
 // Library: the organization's shared standards, judges, scenario packs and release policies
-// (UX §11; Arch §6.1, §6.6). Persona: head of engineering, head of product, evaluation owner.
-// Job: see what's required, who adopted which version, what waits for review; publish.
-// The URL holds the tab, filter and the open object (drawer).
+// (UX §11; Arch §6.1, §6.6). Persona: CISO, head of engineering, head of product, evaluation owner.
+// Job: add an org-wide requirement (New standard, one path: Step 2f R1), see who adopted which
+// version, what waits for review; publish. The URL holds the tab, filter and the open object (drawer).
 import { useQuery } from "@tanstack/react-query";
 import { getRouteApi } from "@tanstack/react-router";
 import { Library as LibraryIcon, Plus } from "lucide-react";
@@ -15,7 +15,8 @@ import { EmptyState, ErrorState, LoadingRows } from "@/components/states";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { JudgePanel, NewJudgeDialog } from "./judge";
-import { NewStandardDialog, ObjectPanel } from "./object";
+import { ObjectPanel } from "./object";
+import { NewStandardDialog, StandardPanel, STANDARD_KINDS } from "./standard";
 
 const route = getRouteApi("/library");
 export const TABS = ["standards", "judges", "packs", "policies"] as const;
@@ -30,7 +31,7 @@ export function LibraryPage() {
   const navigate = route.useNavigate();
   const set = (patch: Partial<typeof s>, replace = false) => navigate({ search: (x) => ({ ...x, ...patch }), replace });
   const cat = useQuery(catalogQuery);
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useState(!!s.new);
   const items = (cat.data ?? []).filter((c) => TAB_KINDS[s.tab].includes(c.kind));
   const shown = items
     .filter((c) => s.filter !== "required" || c.required)
@@ -41,7 +42,7 @@ export function LibraryPage() {
     <>
       <PageHeader crumbs={[{ label: "Library" }]} actions={
         s.tab === "judges" ? <Button size="sm" onClick={() => setAdding(true)}><Plus /> Add judge</Button>
-          : s.tab === "standards" ? <Button size="sm" variant="outline" onClick={() => setAdding(true)}><Plus /> New standard</Button> : null
+          : s.tab === "standards" ? <Button size="sm" onClick={() => setAdding(true)}><Plus /> New standard</Button> : null
       } />
       <div className="flex min-h-0 flex-1">
         <div className="min-w-0 flex-1 space-y-4 p-4 md:p-6">
@@ -73,21 +74,25 @@ export function LibraryPage() {
           <SidePanel title={items.find((c) => c.id === s.id)?.title ?? s.id} open onClose={() => set({ id: undefined, kind: undefined, version: undefined })}>
             {s.kind === "judge"
               ? <JudgePanel oid={s.id} view={s.view} onView={(view) => set({ view }, true)} />
-              : <ObjectPanel kind={s.kind} oid={s.id} version={s.version} onVersion={(version) => set({ version }, true)} />}
+              : STANDARD_KINDS.includes(s.kind)
+                ? <StandardPanel kind={s.kind} oid={s.id} version={s.version} onVersion={(version) => set({ version }, true)} />
+                : <ObjectPanel kind={s.kind} oid={s.id} version={s.version} onVersion={(version) => set({ version }, true)} />}
           </SidePanel>
         )}
       </div>
       {adding && s.tab === "judges" && <NewJudgeDialog onClose={() => setAdding(false)} onCreated={(id) => { setAdding(false); set({ kind: "judge", id }); }} />}
-      {adding && s.tab === "standards" && <NewStandardDialog onClose={() => setAdding(false)} onCreated={(kind, id) => { setAdding(false); set({ kind, id }); }} />}
+      {adding && s.tab === "standards" && <NewStandardDialog onClose={() => { setAdding(false); if (s.new) set({ new: undefined }, true); }}
+        onCreated={(kind, id) => { setAdding(false); set({ kind, id, version: undefined, new: undefined }); }} />}
     </>
   );
 }
 
+/** "3 of 6 adopted · 1 behind": a required standard's compliance at a glance. */
 function adoption(c: LibCatalogItem): string {
   const used = c.used_by.length;
-  const parts = [`${used} agent${used === 1 ? "" : "s"}`];
+  const applies = used + c.not_adopted.length;
+  const parts = [c.not_adopted.length ? `${used} of ${applies} adopted` : `${used} agent${used === 1 ? "" : "s"}`];
   if (c.not_on_latest.length) parts.push(`${c.not_on_latest.length} behind`);
-  if (c.not_adopted.length) parts.push(`${c.not_adopted.length} not adopted`);
   return parts.join(" · ");
 }
 

@@ -227,7 +227,9 @@ export function CompliancePanel() {
   if (templates.isError) return <ErrorState error={templates.error} retry={templates.refetch} />;
   return (
     <div className="space-y-4">
-      <p className="rounded-md border border-wait px-3 py-2 text-sm">{templates.data.notice}</p>
+      {/* Step 2f R4: one honest line, never "certified"; the backend's full notice is in the tooltip */}
+      <p className="inline-flex rounded-md border border-wait px-2 py-1 text-xs font-medium text-wait" title={templates.data.notice}>
+        Evidence template · not a certification</p>
       <div className="flex flex-wrap items-center gap-2">
         <Select value={template} onValueChange={(t) => set({ template: t })}>
           <SelectTrigger className="w-80" aria-label="Framework"><SelectValue /></SelectTrigger>

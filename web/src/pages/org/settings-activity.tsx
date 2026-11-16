@@ -17,6 +17,48 @@ import { Hash, LoadError } from "./bits";
 const route = getRouteApi("/settings");
 const OUTCOME: Record<string, string> = { done: "text-go", failed: "text-nogo", denied: "text-nogo", recorded: "text-muted-foreground" };
 
+// Plain words for changes the log names by their route (Step 2f R5: every line readable by an auditor).
+// The log itself is unchanged; the route stays in the row's technical view.
+export const PLAIN: Record<string, string> = {
+  "post /api/understand/{agent}/claims/{claim_id}": "Corrected the brief",
+  "post /api/understand/{agent}/draft": "Asked EvalGo to read the code",
+  "post /api/understand/{agent}/documents": "Added a requirements document",
+  "post /api/understand/{agent}/documents/{doc_id}": "Changed a requirements document",
+  "post /api/agents/{name}/checks/draft": "Drafted checks from plain words",
+  "post /api/agents/{name}/checks/ai-draft": "Asked AI to draft checks",
+  "post /api/agents/{name}/checks/drafts/{draft_id}": "Decided a drafted check",
+  "post /api/agents/{name}/plan/adopt": "Adopted a Library standard",
+  "post /api/agents/{name}/plan/remove": "Removed a check from a plan",
+  "post /api/agents/{name}/plan/restore": "Restored a check",
+  "post /api/agents/{name}/plan/exceptions": "Asked for an exception to an org standard",
+  "post /api/agents/{name}/golden/packs": "Added a scenario pack",
+  "post /api/library/objects/{kind}/{oid}/drafts": "Edited a standard draft",
+  "post /api/library/objects/{kind}/{oid}/{version}/checks": "Added a check to a standard",
+  "post /api/library/objects/{kind}/{oid}/{version}/publish-request": "Asked to publish a standard",
+  "post /api/library/objects/{kind}/{oid}/{version}/retire": "Retired a standard version",
+  "post /api/library/promote": "Shared a check in the Library",
+  "post /api/judges": "Created a judge",
+  "post /api/judges/{oid}/{version}/test": "Tested a judge",
+  "put /api/agents/{name}/schedules/{trigger}": "Changed a run schedule",
+  "post /api/agents/{name}/production/traffic": "Sent simulated traffic",
+  "post /api/agents/{name}/production/keys": "Made a production key",
+  "put /api/agents/{name}/production/policy": "Changed production monitoring",
+  "post /api/agents/{name}/safeguards/guard": "Changed the live guard",
+  "post /api/agents/{name}/safeguards/guard/step": "Changed the live guard",
+  "post /api/agents/{name}/safeguards/containment": "Contained a live agent",
+  "post /api/safeguards/containment/{cid}": "Changed a containment",
+  "post /api/findings/{finding_id}/fix": "Asked for a fix brief",
+  "post /api/findings/{finding_id}/regression-case": "Added a regression case",
+  "post /api/findings/{finding_id}/actions": "Acted on a production finding",
+  "post /api/verdicts": "Marked a verdict",
+  "post /api/learning/{item_id}/case": "Added a test conversation from a learning",
+  "post /api/learning/{item_id}/pr": "Linked a fix",
+  "post /api/learning/{item_id}/measure": "Measured a fix",
+  "post /api/learning/{item_id}/reevaluate": "Re-evaluated after a fix",
+  "post /api/connect/endpoint": "Connected an endpoint",
+  "post /api/connect/endpoint/test": "Tested an endpoint",
+};
+
 export function ActivitySection() {
   const search = route.useSearch();
   const navigate = route.useNavigate();
@@ -56,7 +98,7 @@ export function ActivitySection() {
                   <TableRow key={e.seq} className="cursor-pointer" onClick={() => setOpen(open === e.seq ? null : e.seq)}>
                     <TableCell className="whitespace-nowrap text-sm"><Ago at={e.at} /></TableCell>
                     <TableCell className="text-sm">{e.actor}{e.actor_kind === "anonymous" && <span className="text-muted-foreground"> (not signed in)</span>}</TableCell>
-                    <TableCell className="max-w-72 text-sm">{e.label}<div className="truncate font-mono text-xs text-muted-foreground" title={e.path ?? e.action}>{e.path ?? e.action}</div></TableCell>
+                    <TableCell className="max-w-72 text-sm">{PLAIN[e.action] ?? e.label}</TableCell>
                     <TableCell className="hidden md:table-cell text-sm">{e.agent ?? "—"}</TableCell>
                     <TableCell className={cn("text-sm font-medium", OUTCOME[e.outcome] ?? "text-wait")}>{e.outcome}{e.status ? ` · ${e.status}` : ""}</TableCell>
                   </TableRow>

@@ -74,6 +74,8 @@ export function ReleaseDecisions({ releaseId }: { releaseId: string }) {
 
 function FindingRow({ releaseId, f, realModel }: { releaseId: string; f: WaivableFinding; realModel: boolean }) {
   const [label, tone] = OUTCOME[f.outcome] ?? [f.outcome, "none"];
+  const advisory = f.severity !== "critical" && f.outcome !== "NEEDS_REVIEW";
+  const locked = !advisory && !f.waivable;
   const review = useDecideReview(releaseId);
   const decide = (verdict: "PASS" | "FAIL") => review.mutate(
     { rule: f.rule, scenarios: f.scenarios, verdict, reason: verdict === "PASS" ? "Reviewed: passes" : "Reviewed: fails" },
@@ -84,6 +86,7 @@ function FindingRow({ releaseId, f, realModel }: { releaseId: string; f: Waivabl
         <div className="font-medium">{f.statement}</div>
         <div className="text-xs text-muted-foreground">
           <OutcomeText label={label} tone={tone} /> · {f.scenarios.length} test conversation{f.scenarios.length === 1 ? "" : "s"}
+          {locked && f.why_not && <> · {f.why_not}</>}
         </div>
       </div>
       {f.outcome === "NEEDS_REVIEW" && realModel && (
@@ -92,11 +95,14 @@ function FindingRow({ releaseId, f, realModel }: { releaseId: string; f: Waivabl
           <Button size="sm" variant="outline" disabled={review.isPending} onClick={() => decide("FAIL")}>Mark failed</Button>
         </div>
       )}
-      {f.waivable ? <RequestException releaseId={releaseId} f={f} /> : (
-        <span className="inline-flex items-center gap-1 text-xs text-muted-foreground" title={f.why_not ?? undefined}>
-          <ShieldOff className="size-3.5" aria-hidden /> Can't be waived
-        </span>
-      )}
+      {advisory
+        // Step 2f R6: an advisory rule can't cause a NO-GO, so there's nothing to waive (B2 read "Can't be waived")
+        ? <Badge variant="outline">Doesn't block</Badge>
+        : f.waivable ? <RequestException releaseId={releaseId} f={f} /> : (
+          <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-xs text-muted-foreground">
+            <ShieldOff className="size-3.5" aria-hidden /> Can't be waived
+          </span>
+        )}
     </li>
   );
 }
@@ -173,7 +179,7 @@ function RequestRow({ releaseId, r, canApprove, note }: { releaseId: string; r: 
           <Button size="sm" disabled={decide.isPending} onClick={() => act("approve")}>Approve exception</Button>
           <Button size="sm" variant="outline" disabled={decide.isPending} onClick={() => act("reject")}>Reject</Button>
         </div>
-      ) : <span className="text-xs text-muted-foreground" title={note ?? undefined}>Needs a second person</span>)}
+      ) : <span className="text-xs text-muted-foreground">{note ?? "Needs a second person"}</span>)}
     </li>
   );
 }

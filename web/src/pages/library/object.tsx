@@ -1,19 +1,15 @@
-// One Library standard, scenario pack or release policy, in the drawer: versions, checks,
-// who adopted it, and for a draft the validation a reviewer needs before publishing (UX §11.2).
+// One Library scenario pack or release policy, in the drawer: versions, checks, who adopted it,
+// and for a draft the validation a reviewer needs before publishing (UX §11.2). Standards
+// (baseline, capability, domain) open in ./standard.tsx instead.
 import { useQuery } from "@tanstack/react-query";
 import { Lock } from "lucide-react";
-import { useState } from "react";
 import { toast } from "sonner";
-import { catalogQuery, objectQuery, useRequestPublish, useRetire, useSaveDraft } from "@/api/checks";
+import { catalogQuery, objectQuery, useRequestPublish, useRetire } from "@/api/checks";
 import { errorText } from "@/api/queries";
 import { Counts, Pill, RequiredStatus, Severity, StatusBadge } from "@/components/checks/badges";
 import { ErrorState, LoadingRows } from "@/components/states";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { appliesTo } from "./api";
 
 type Rule = { id: string; statement: string; severity: string; non_waivable?: boolean; source?: string };
 type Scenario = { id: string; goal: string; user_turns: string[]; expected: string };
@@ -22,15 +18,6 @@ type Validation = {
   checks: { id: string; statement: string; ok: boolean; machine: string }[];
   affected: { agent: string; why: string; adopted: string | null; params_missing: string[]; scores: Record<string, Record<string, number>> }[];
 };
-
-function appliesTo(a: Record<string, unknown>): string {
-  if (a.all) return "Every agent";
-  const parts = [];
-  if (a.capability) parts.push(`Agents that can ${String(a.capability).replace(/_/g, " ")}`);
-  if (a.domain) parts.push(String(a.domain).replace(/-/g, " "));
-  if (Array.isArray(a.agents) && a.agents.length) parts.push(a.agents.join(", "));
-  return parts.join(" · ") || "No agent yet";
-}
 
 const POLICY: Record<string, [string, boolean]> = {
   min_critical_trials: ["Passing trials per critical check, at least", true],
@@ -142,53 +129,5 @@ export function ObjectPanel({ kind, oid, version, onVersion }: { kind: string; o
         )}
       </div>
     </div>
-  );
-}
-
-export function NewStandardDialog({ onClose, onCreated }: { onClose: () => void; onCreated: (kind: string, id: string) => void }) {
-  const save = useSaveDraft();
-  const [kind, setKind] = useState("domain");
-  const [id, setId] = useState("");
-  const [title, setTitle] = useState("");
-  const [required, setRequired] = useState(false);
-  const [scope, setScope] = useState("all");
-  const [value, setValue] = useState("");
-  const applies = scope === "all" ? { all: true } : scope === "capability" ? { capability: "changes_records" } : { domain: value };
-  return (
-    <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader><DialogTitle>New standard</DialogTitle></DialogHeader>
-        <div className="space-y-3">
-          <Select value={kind} onValueChange={setKind}>
-            <SelectTrigger aria-label="Kind"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="baseline">Enterprise baseline</SelectItem>
-              <SelectItem value="capability">Capability pack</SelectItem>
-              <SelectItem value="domain">Domain pack</SelectItem>
-            </SelectContent>
-          </Select>
-          <div className="space-y-1"><Label htmlFor="std-title">Title</Label><Input id="std-title" value={title} onChange={(e) => setTitle(e.target.value)} /></div>
-          <div className="space-y-1"><Label htmlFor="std-id">Id</Label><Input id="std-id" placeholder="support-desk" value={id} onChange={(e) => setId(e.target.value.toLowerCase())} /></div>
-          <Select value={scope} onValueChange={setScope}>
-            <SelectTrigger aria-label="Applies to"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Every agent</SelectItem>
-              <SelectItem value="capability">Agents that change records</SelectItem>
-              <SelectItem value="domain">A domain</SelectItem>
-            </SelectContent>
-          </Select>
-          {scope === "domain" && <Input aria-label="Domain" placeholder="customer-billing" value={value} onChange={(e) => setValue(e.target.value)} />}
-          <Label className="flex items-center gap-2"><Checkbox checked={required} onCheckedChange={(c) => setRequired(c === true)} /> Required by organization</Label>
-        </div>
-        <DialogFooter>
-          <Button variant="outline" onClick={onClose}>Cancel</Button>
-          <Button disabled={save.isPending || id.length < 2 || !title.trim()}
-                  onClick={() => save.mutate({ kind, oid: id, fields: { title, required, applies_to: applies, rules: [] } },
-                    { onSuccess: () => { toast.success("Draft created"); onCreated(kind, id); }, onError: (e) => toast.error(errorText(e)) })}>
-            Create draft
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
   );
 }
