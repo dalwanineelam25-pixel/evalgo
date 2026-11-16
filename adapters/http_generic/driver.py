@@ -7,6 +7,8 @@ Configured in the agent's profile (evalgo/agents.py, `extra["http"]`):
    "message": {"method": "POST", "path": "/sessions/{session}/messages",
                "body": {"message": "{message}", "conversation_id": "{session}"},
                "reply": "reply", "session": "conversation_id"},       # dotted paths into the response
+   "first":   {...same shape as message...}  # optional: the first message, when it creates the conversation
+   "health":  "/health",                     # optional: wait until this answers 2xx before the first step
    "headers": {"x-user-id": "{user}"},
    "from": "driver" | "agent",          # where requests are made from ("agent" for loopback-only servers)
    "state_dbs": ["/state/app.db"]}      # SQLite files on the state volume, for the probe
@@ -31,7 +33,12 @@ req = urllib.request.Request(spec["url"], data=json.dumps(spec["body"]).encode()
                              method=spec["method"], headers={"content-type": "application/json", **spec["headers"]})
 try:
     with urllib.request.urlopen(req, timeout=spec["timeout"]) as r:
-        print(json.dumps({"status": r.status, "body": json.loads(r.read() or b"null")}))
+        raw = r.read()
+        try:
+            body = json.loads(raw or b"null")
+        except ValueError:
+            body = raw.decode(errors="replace")[:2000]
+        print(json.dumps({"status": r.status, "body": body}))
 except urllib.error.HTTPError as e:
     print(json.dumps({"status": e.code, "body": e.read().decode(errors="replace")}))
 except Exception as e:
@@ -75,8 +82,21 @@ class HTTPDriver:
         result = json.loads(out.stdout.strip().splitlines()[-1] if out.stdout.strip() else '{"status": 0, "body": "no output"}')
         return result["status"], result["body"]
 
+    def wait_ready(self, timeout: float = 240) -> None:
+        """Slow starters (a JVM, a big model client) answer health once they're ready."""
+        deadline = time.time() + timeout
+        while True:
+            status, body = self._request({"method": "GET", "path": self.cfg["health"]}, {})
+            if 200 <= status < 300:
+                return
+            if time.time() > deadline:
+                raise RuntimeError(f"the agent didn't become healthy within {timeout:.0f}s: {status} {str(body)[:200]}")
+            time.sleep(1)
+
     def start(self, scenario: dict) -> str:
         self.user = scenario.get("user_id")
+        if self.cfg.get("health"):
+            self.wait_ready()
         spec = self.cfg.get("start")
         if spec:
             status, body = self._request(spec, {"user": self.user})
@@ -87,7 +107,7 @@ class HTTPDriver:
 
     def step(self, session: str, move: StepInput) -> StepResult:
         started = time.time()
-        spec = self.cfg["message"]
+        spec = self.cfg["first"] if self.session is None and self.cfg.get("first") else self.cfg["message"]
         status, body = self._request(spec, {"message": move.message, "session": self.session, "user": self.user})
         latency = round((time.time() - started) * 1000)
         if not 200 <= status < 300:

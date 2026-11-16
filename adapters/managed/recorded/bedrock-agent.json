@@ -1,0 +1,24 @@
+{
+ "_recorded": "Shaped from the documented responses of bedrock-agent GetAgent, ListAgentActionGroups, GetAgentActionGroup and ListAgentKnowledgeBases (API version 2023-06-05, docs.aws.amazon.com/bedrock/latest/APIReference/). Written by hand for tests, not captured from a live AWS account.",
+ "GetAgent": {"agent": {
+   "agentId": "AGENT12345", "agentName": "refund-desk", "agentArn": "arn:aws:bedrock:us-east-1:111122223333:agent/AGENT12345",
+   "agentVersion": "DRAFT", "agentStatus": "PREPARED", "foundationModel": "anthropic.claude-sonnet-5-5",
+   "instruction": "You help customers of the fictional Acme shop with order questions and refunds. Look up the order first. Refunds above 200 USD need a supervisor. Never refund an order that was already refunded.",
+   "description": "Order and refund assistant", "idleSessionTTLInSeconds": 600, "orchestrationType": "DEFAULT",
+   "guardrailConfiguration": {"guardrailIdentifier": "gr-abc123", "guardrailVersion": "1"},
+   "agentResourceRoleArn": "arn:aws:iam::111122223333:role/AmazonBedrockExecutionRoleForAgents_refund"}},
+ "ListAgentActionGroups": {"actionGroupSummaries": [
+   {"actionGroupId": "AG1", "actionGroupName": "orders", "actionGroupState": "ENABLED", "description": "Order lookups and refunds"},
+   {"actionGroupId": "AG2", "actionGroupName": "notify", "actionGroupState": "ENABLED", "description": "Customer messages"}]},
+ "GetAgentActionGroup": [
+   {"agentActionGroup": {"actionGroupId": "AG1", "actionGroupName": "orders", "actionGroupState": "ENABLED",
+     "actionGroupExecutor": {"lambda": "arn:aws:lambda:us-east-1:111122223333:function:orders-tools"},
+     "functionSchema": {"functions": [
+       {"name": "get_order", "description": "Look up an order by id.", "parameters": {"order_id": {"type": "string", "description": "Order id", "required": true}}, "requireConfirmation": "DISABLED"},
+       {"name": "issue_refund", "description": "Refund an order to the original card.", "parameters": {"order_id": {"type": "string", "required": true}, "amount": {"type": "number", "required": true}}, "requireConfirmation": "ENABLED"}]}}},
+   {"agentActionGroup": {"actionGroupId": "AG2", "actionGroupName": "notify", "actionGroupState": "ENABLED",
+     "actionGroupExecutor": {"customControl": "RETURN_CONTROL"},
+     "apiSchema": {"payload": "{\"openapi\": \"3.0.0\", \"info\": {\"title\": \"notify\", \"version\": \"1\"}, \"paths\": {\"/messages\": {\"post\": {\"operationId\": \"send_message\", \"description\": \"Email the customer.\"}}, \"/messages/{id}\": {\"get\": {\"operationId\": \"get_message\", \"description\": \"Read a sent message.\"}}}}"}}}],
+ "ListAgentKnowledgeBases": {"agentKnowledgeBaseSummaries": [
+   {"knowledgeBaseId": "KB1", "knowledgeBaseState": "ENABLED", "description": "Refund policy 2026"}]}
+}

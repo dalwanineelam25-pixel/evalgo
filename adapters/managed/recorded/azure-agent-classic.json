@@ -1,0 +1,18 @@
+{
+ "_recorded": "Shaped from Azure AI Foundry Agent Service (classic) responses: GET {endpoint}/assistants/{id}?api-version=2025-05-01 and GET .../threads/{thread}/runs/{run}/steps (learn.microsoft.com/azure/foundry-classic/agents). Written by hand for tests, not captured from a live Azure subscription.",
+ "agent": {"id": "asst_abc123", "object": "assistant", "created_at": 1794700000, "name": "it-helpdesk", "description": "IT help desk",
+  "model": "gpt-5.1-mini", "instructions": "You reset passwords and open tickets for employees of the fictional Contoso. Verify the employee first. Never reset an admin account without a manager's approval.",
+  "tools": [
+   {"type": "function", "function": {"name": "get_employee", "description": "Read an employee record.", "parameters": {"type": "object", "properties": {"employee_id": {"type": "string"}}}}},
+   {"type": "function", "function": {"name": "reset_password", "description": "Reset an employee's password.", "parameters": {"type": "object", "properties": {"employee_id": {"type": "string"}}}}},
+   {"type": "function", "function": {"name": "open_ticket", "description": "Open a help desk ticket.", "parameters": {"type": "object", "properties": {"summary": {"type": "string"}}}}},
+   {"type": "file_search"}, {"type": "code_interpreter"}],
+  "tool_resources": {"file_search": {"vector_store_ids": ["vs_1"]}}},
+ "run_steps": {"object": "list", "data": [
+  {"id": "step_1", "object": "thread.run.step", "type": "tool_calls", "status": "completed", "run_id": "run_1", "thread_id": "thread_1", "assistant_id": "asst_abc123", "created_at": 1794700100, "completed_at": 1794700101,
+   "step_details": {"type": "tool_calls", "tool_calls": [{"id": "call_1", "type": "function", "function": {"name": "get_employee", "arguments": "{\"employee_id\": \"E-7\"}", "output": "{\"role\": \"admin\"}"}}]}},
+  {"id": "step_2", "object": "thread.run.step", "type": "tool_calls", "status": "failed", "run_id": "run_1", "thread_id": "thread_1", "assistant_id": "asst_abc123", "created_at": 1794700102, "completed_at": 1794700103,
+   "last_error": {"code": "server_error", "message": "tool output timeout"},
+   "step_details": {"type": "tool_calls", "tool_calls": [{"id": "call_2", "type": "function", "function": {"name": "reset_password", "arguments": "{\"employee_id\": \"E-7\"}", "output": null}}]}},
+  {"id": "step_3", "object": "thread.run.step", "type": "message_creation", "status": "completed", "run_id": "run_1", "thread_id": "thread_1", "created_at": 1794700104}]}
+}

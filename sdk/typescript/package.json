@@ -1,0 +1,21 @@
+{
+  "name": "@evalgo/sdk",
+  "version": "0.1.0",
+  "description": "Optional helpers for the EvalGo Integration Spec v0.1: tool spans, business events, redaction (OpenTelemetry).",
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "src/index.ts",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.ts"
+  },
+  "dependencies": {
+    "@opentelemetry/api": "1.10.0",
+    "@opentelemetry/context-async-hooks": "3.1.1",
+    "@opentelemetry/exporter-trace-otlp-http": "0.301.2",
+    "@opentelemetry/resources": "3.1.1",
+    "@opentelemetry/sdk-trace": "3.1.1"
+  }
+}

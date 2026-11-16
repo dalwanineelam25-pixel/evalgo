@@ -1,0 +1,15 @@
+[project]
+name = "evalgo-sdk"
+version = "0.1.0"
+description = "Optional helpers for the EvalGo Integration Spec v0.1: tool spans, business events, redaction (OpenTelemetry)."
+license = "Apache-2.0"
+requires-python = ">=3.10"
+dependencies = [
+    "opentelemetry-api>=1.39",
+    "opentelemetry-sdk>=1.39",
+    "opentelemetry-exporter-otlp-proto-http>=1.39",
+]
+
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"

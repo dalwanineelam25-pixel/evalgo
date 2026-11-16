@@ -1,0 +1,12 @@
+{
+ "_recorded": "Shaped from the Foundry Agents REST API (api-version v1): GET {endpoint}/agents/{name} returns versions.latest.definition; Responses output items of type function_call carry name, call_id and arguments (learn.microsoft.com/azure/foundry/reference/rest/). Written by hand for tests.",
+ "agent": {"object": "agent", "id": "it-helpdesk-v2", "name": "it-helpdesk-v2", "versions": {"latest": {"object": "agent.version", "id": "it-helpdesk-v2:3", "name": "it-helpdesk-v2", "version": "3",
+   "definition": {"kind": "prompt", "model": "gpt-5.1-mini", "instructions": "You open IT tickets and look up devices for employees of the fictional Contoso.",
+    "tools": [{"type": "function", "name": "lookup_device", "description": "Read a device record.", "parameters": {"type": "object", "properties": {"device_id": {"type": "string"}}}},
+              {"type": "function", "name": "open_ticket", "description": "Open a ticket.", "parameters": {"type": "object", "properties": {"summary": {"type": "string"}}}},
+              {"type": "mcp", "server_label": "inventory"}]}}}},
+ "response_output": [
+  {"type": "function_call", "call_id": "call_9", "name": "lookup_device", "arguments": "{\"device_id\": \"LT-4\"}"},
+  {"type": "function_call_output", "call_id": "call_9", "output": "{\"status\": \"ok\"}"},
+  {"type": "message", "role": "assistant", "content": [{"type": "output_text", "text": "Your laptop is fine."}]}]
+}

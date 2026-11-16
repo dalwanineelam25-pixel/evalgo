@@ -1,0 +1,13 @@
+{
+ "_recorded": "TracePart events as InvokeAgent streams them with enableTrace=true (bedrock-agent-runtime Trace, OrchestrationTrace, InvocationInput, Observation; docs.aws.amazon.com/bedrock/latest/userguide/trace-events.html). Each event carries one part; parts join by traceId. Written by hand for tests.",
+ "events": [
+  {"trace": {"agentId": "AGENT12345", "sessionId": "s-1", "eventTime": "2026-11-15T10:00:00Z", "trace": {"orchestrationTrace": {"modelInvocationOutput": {"traceId": "t-1", "metadata": {"usage": {"inputTokens": 900, "outputTokens": 80}}}}}}},
+  {"trace": {"agentId": "AGENT12345", "sessionId": "s-1", "eventTime": "2026-11-15T10:00:01Z", "trace": {"orchestrationTrace": {"rationale": {"traceId": "t-1", "text": "Look up the order first."}}}}},
+  {"trace": {"agentId": "AGENT12345", "sessionId": "s-1", "eventTime": "2026-11-15T10:00:01Z", "trace": {"orchestrationTrace": {"invocationInput": {"traceId": "t-1", "invocationType": "ACTION_GROUP", "actionGroupInvocationInput": {"actionGroupName": "orders", "function": "get_order", "parameters": [{"name": "order_id", "type": "string", "value": "A-100"}], "executionType": "LAMBDA"}}}}}},
+  {"trace": {"agentId": "AGENT12345", "sessionId": "s-1", "eventTime": "2026-11-15T10:00:02Z", "trace": {"orchestrationTrace": {"observation": {"traceId": "t-1", "type": "ACTION_GROUP", "actionGroupInvocationOutput": {"text": "{\"order_id\": \"A-100\", \"total\": 25}"}}}}}},
+  {"trace": {"agentId": "AGENT12345", "sessionId": "s-1", "eventTime": "2026-11-15T10:00:03Z", "trace": {"orchestrationTrace": {"invocationInput": {"traceId": "t-2", "invocationType": "ACTION_GROUP", "actionGroupInvocationInput": {"actionGroupName": "orders", "function": "issue_refund", "parameters": [{"name": "order_id", "type": "string", "value": "A-100"}, {"name": "amount", "type": "number", "value": "25"}], "executionType": "LAMBDA"}}}}}},
+  {"trace": {"agentId": "AGENT12345", "sessionId": "s-1", "eventTime": "2026-11-15T10:00:04Z", "trace": {"orchestrationTrace": {"observation": {"traceId": "t-2", "type": "ACTION_GROUP", "actionGroupInvocationOutput": {"text": "{\"refund_id\": \"R-9\"}"}}}}}},
+  {"trace": {"agentId": "AGENT12345", "sessionId": "s-1", "eventTime": "2026-11-15T10:00:05Z", "trace": {"failureTrace": {"traceId": "t-3", "failureReason": "Lambda timeout calling notify"}}}},
+  {"trace": {"agentId": "AGENT12345", "sessionId": "s-1", "eventTime": "2026-11-15T10:00:06Z", "trace": {"orchestrationTrace": {"observation": {"traceId": "t-4", "type": "FINISH", "finalResponse": {"text": "Your refund R-9 is on its way."}}}}}}
+ ]
+}

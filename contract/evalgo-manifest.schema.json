@@ -1,0 +1,308 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:evalgo:schema:evalgo-manifest:v0.1",
+  "title": "evalgo.yaml: the agent manifest (EvalGo Integration Spec v0.1, S6)",
+  "description": "Who the agent is, who owns it, which model it uses, what each tool changes, where record-changing tools write, and which business events it reports. EvalGo reads this file; the agent never needs to. It is a declaration, not proof: evalgo verify checks it against a sandbox run.",
+  "type": "object",
+  "required": [
+    "agent_id",
+    "owner",
+    "model",
+    "tools",
+    "events"
+  ],
+  "properties": {
+    "spec": {
+      "const": "evalgo-integration-spec/v0.1",
+      "description": "The spec version this manifest follows."
+    },
+    "agent_id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{1,62}$",
+      "description": "Stable id; also the OpenTelemetry resource attribute evalgo.agent_id."
+    },
+    "title": {
+      "type": "string",
+      "maxLength": 120
+    },
+    "owner": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The team or person who decides when a release needs review."
+    },
+    "model": {
+      "description": "The model the agent uses: its name, or {provider, name}.",
+      "oneOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "object",
+          "required": [
+            "provider",
+            "name"
+          ],
+          "properties": {
+            "provider": {
+              "type": "string",
+              "minLength": 1
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "description": "The default model; the setting that changes it may be named in a comment."
+            }
+          }
+        }
+      ]
+    },
+    "prompts": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Files (or file#symbol) that hold system prompts."
+    },
+    "knowledge": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Knowledge sources the agent reads."
+    },
+    "interface": {
+      "description": "How EvalGo drives the agent (S4): its own chat API, or the start/step/reset test contract.",
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "kind",
+            "path",
+            "message_field",
+            "reply_field"
+          ],
+          "properties": {
+            "kind": {
+              "const": "http-chat"
+            },
+            "port": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 65535
+            },
+            "health": {
+              "type": "string",
+              "pattern": "^/"
+            },
+            "path": {
+              "type": "string",
+              "pattern": "^/"
+            },
+            "message_field": {
+              "type": "string"
+            },
+            "reply_field": {
+              "type": "string"
+            },
+            "session_field": {
+              "type": "string"
+            },
+            "user_header": {
+              "type": "string"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "kind",
+            "base_path"
+          ],
+          "properties": {
+            "kind": {
+              "const": "evalgo-test-contract/v0"
+            },
+            "port": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 65535
+            },
+            "base_path": {
+              "type": "string",
+              "pattern": "^/"
+            }
+          }
+        }
+      ]
+    },
+    "stores": {
+      "type": "array",
+      "description": "Where record-changing tools write (S5): each is configurable, so a sandbox can point it at its own copy.",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "kind",
+          "location"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{0,62}$"
+          },
+          "kind": {
+            "enum": [
+              "sqlite",
+              "postgres",
+              "mysql",
+              "jsonl",
+              "file",
+              "http",
+              "mcp",
+              "other"
+            ]
+          },
+          "location": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The setting (environment variable) that names it, never a secret."
+          },
+          "tables": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "tools": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "changes_records"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+          },
+          "changes_records": {
+            "type": "boolean"
+          },
+          "stores": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "calls": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "capability": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*\\.[a-z][a-z0-9_]*$",
+            "description": "Canonical capability, like incident.close."
+          }
+        }
+      }
+    },
+    "events": {
+      "type": "array",
+      "description": "Business events (S2): span events or OpenTelemetry log events, with identifiers only.",
+      "items": {
+        "oneOf": [
+          {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_.]{1,80}$"
+          },
+          {
+            "type": "object",
+            "required": [
+              "name"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_.]{1,80}$"
+              },
+              "when": {
+                "type": "string"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "telemetry": {
+      "type": "object",
+      "description": "Free text on how traces are exported and redacted (S1, S8)."
+    },
+    "smoke": {
+      "type": "object",
+      "description": "Optional scripted smoke conversation for evalgo verify (S1, S2, S4): the user's turns and the replies EvalGo's fake model gives, in order, so each declared event can be observed without a real model.",
+      "required": [
+        "turns",
+        "model_script"
+      ],
+      "properties": {
+        "user_id": {
+          "type": "string"
+        },
+        "turns": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 20,
+          "items": {
+            "type": "object",
+            "required": [
+              "user"
+            ],
+            "properties": {
+              "user": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "model_script": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 40,
+          "items": {
+            "type": "object",
+            "properties": {
+              "content": {
+                "type": "string"
+              },
+              "tool_calls": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "name"
+                  ],
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "args": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

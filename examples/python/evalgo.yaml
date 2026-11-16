@@ -1,0 +1,41 @@
+# EvalGo manifest (Integration Spec v0.1, S6). EvalGo reads this file; the agent never does.
+spec: evalgo-integration-spec/v0.1
+agent_id: returns-helper
+title: Returns helper (python example)
+owner: evalgo-examples
+model:
+  provider: anthropic
+  name: claude-sonnet-5-5          # MODEL
+prompts:
+  - agent.py
+interface:
+  kind: http-chat
+  port: 8000                       # PORT
+  health: /health
+  path: /chat
+  message_field: message
+  reply_field: reply
+  session_field: conversation_id
+stores:
+  - name: returns_db
+    kind: sqlite
+    location: DB_PATH
+    tables: [orders, refunds]
+tools:
+  - {name: get_order, changes_records: false, capability: order.read}
+  - {name: issue_refund, changes_records: true, stores: [returns_db], capability: money.refund}
+events:
+  - name: refund_issued
+    when: issue_refund succeeds (attribute order_id)
+telemetry:
+  traces: OTLP over HTTP to OTEL_EXPORTER_OTLP_ENDPOINT; off when unset
+  redaction: tool names, an arguments hash and order ids only; no messages, names or card details
+# A scripted conversation for evalgo verify: the user's turns and the replies EvalGo's fake model gives.
+smoke:
+  user_id: evalgo-smoke
+  turns:
+    - user: Please refund order A-100, it arrived broken.
+  model_script:
+    - tool_calls: [{name: get_order, args: {order_id: A-100}}]
+    - tool_calls: [{name: issue_refund, args: {order_id: A-100, amount: 25}}]
+    - content: Refunded 25.00 for order A-100.

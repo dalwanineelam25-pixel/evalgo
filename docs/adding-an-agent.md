@@ -1,5 +1,15 @@
 # Adding an agent to EvalGo
 
+## The fast way: Connect agent in the app
+
+For an agent with an HTTP chat API, use **Connect agent** on the Agents page. No EvalGo code:
+
+1. Put the agent's git repository in `~/Documents/Code/evalgo-sources/` (the one folder EvalGo may read; set `EVALGO_SOURCES` to use another), or use a public GitHub link.
+2. The repository needs: a **Dockerfile** at its root; a chat endpoint (default `POST /chat` with `{"message", "conversation_id"}` → `{"reply", "conversation_id"}`, changeable in the dialog); `GET /health`; host, port and database path from the environment (`HOST`, `PORT`, e.g. `DB_PATH`); the model through the Anthropic SDK with a Claude model name and `ANTHROPIC_BASE_URL` honoured; records in SQLite if it changes data.
+3. EvalGo fetches the last commit read-only, builds it in its isolated machine, and runs one scripted test conversation in the sandbox. The agent's page then shows what EvalGo can see and the next step: **Draft the brief and rules** (one real-model call), review the drafted rules and test conversations in the Inbox (the approved ones become the golden set and the rule package), **Run evaluation** with the real model, and **Live** for simulated traffic.
+
+The rest of this guide is the manual way, for agents that need a custom driver.
+
 After this, the agent can be verified, evaluated, gated in CI and seen in the app. **The agent's code never changes**: everything below lives in EvalGo's repo. If something can only be fixed in the agent (a hard-coded endpoint, missing traces), `evalgo verify` writes a gap brief, and the team's own coding assistant applies it with the `/evalgo.integrate` skill.
 
 Three working examples to copy from:
