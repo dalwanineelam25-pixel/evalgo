@@ -1,7 +1,7 @@
 // Every screen has every state (UX §15): loading, empty, error. Never a blank page.
-import { Check, Copy, TriangleAlert } from "lucide-react";
+import { Check, Copy, Lock, TriangleAlert } from "lucide-react";
 import { useState, type ReactNode } from "react";
-import { errorText } from "@/api/queries";
+import { errorStatus, errorText } from "@/api/queries";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -15,6 +15,19 @@ export function LoadingRows({ rows = 4 }: { rows?: number }) {
 }
 
 export function ErrorState({ error, retry }: { error: unknown; retry?: () => void }) {
+  const status = errorStatus(error);
+  if (status === 401 || status === 403) {
+    return (
+      <Alert>
+        <Lock />
+        <AlertTitle>{status === 401 ? "Sign in to see this" : "You don't have access to this"}</AlertTitle>
+        <AlertDescription>
+          <p>{errorText(error)}</p>
+          {status === 401 && <Button variant="outline" size="sm" className="mt-2" asChild><a href="/login">Sign in</a></Button>}
+        </AlertDescription>
+      </Alert>
+    );
+  }
   return (
     <Alert variant="destructive">
       <TriangleAlert />

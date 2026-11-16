@@ -5,6 +5,7 @@ per screen; the printable summary (app.py) reuses them. The UI never decides:
 every decision shown here comes from the signed result (AGENTS.md rule 7).
 """
 
+import json
 import re
 import time
 from collections import Counter
@@ -21,6 +22,10 @@ DECISIONS = {
                      "Not yet: a person must review"),
     "EXPIRED": ("EXPIRED", "This GO has expired; re-run the evaluation before releasing", "expired",
                 "Not yet: the last GO has expired"),
+    # A GO for an older commit of an agent connected from its own repository (new-agent acceptance test):
+    # "Can this exact version ship?" isn't answered by a GO for other code.
+    "OUTDATED": ("OUTDATED", "This GO is for older code; re-run the evaluation on the current version", "expired",
+                 "Not yet: the code changed since the GO"),
     None: ("NOT EVALUATED", "No real-model run yet", "none", "Not yet: no real-model run"),
 }
 
@@ -50,10 +55,19 @@ def plain_spec(text: str) -> str:
     return re.sub(r"\bS(\d)\b", lambda m: f"“{SPEC_ITEMS.get('S' + m.group(1), 'S' + m.group(1))}”", text)
 
 
-def shown(decision: str | None, expires_at: float | None) -> str | None:
-    """What the app shows: a GO past its expiry is not a GO."""
+def no_phases(text: str) -> str:
+    """Packages written during the spikes mention internal phases ("in phase 2.9"); screens never do (rule 13)."""
+    text = re.sub(r"\s*\((?:in )?phase \d+(?:\.\d+)*\)", "", text)
+    text = re.sub(r"\s+in phase \d+(?:\.\d+)*", "", text)
+    return text.replace("NEEDS_REVIEW", "NEEDS REVIEW").replace("NO_GO", "NO-GO")
+
+
+def shown(decision: str | None, expires_at: float | None, outdated: bool = False) -> str | None:
+    """What the app shows: a GO past its expiry, or for code that has changed since, is not a GO."""
     if decision == "GO" and (expires_at is None or time.time() > expires_at):
         return "EXPIRED"
+    if decision == "GO" and outdated:
+        return "OUTDATED"
     return decision
 
 
@@ -66,10 +80,6 @@ def decision_view(code: str | None) -> dict:
 def outcome_view(code: str) -> dict:
     label, tone = OUTCOMES.get(code, (code, "none"))
     return {"outcome": code, "label": label, "tone": tone}
-
-
-def trials_n(n: int) -> str:
-    return f"{n} trial" if n == 1 else f"{n} trials"
 
 
 def ago(ts: float | None) -> str:
@@ -145,17 +155,27 @@ def package(conn, release: dict) -> dict:
     return row[0] if row else {}
 
 
-def diagnosis(gate: dict, pkg: dict) -> dict:
-    """What stands between this result and a GO, in plain parts."""
+def diagnosis(gate: dict, pkg: dict, golden: set[str] | None = None) -> dict:
+    """What stands between this result and a GO, in plain parts. golden: the agent's golden set; a run
+    that left some of it out can't show a rule "never applies" (it may live in the conversations left out)."""
     rules = {r["id"]: r for r in pkg.get("rules", [])}
     statement = lambda rid: rules.get(rid, {}).get("statement") or rid  # noqa: E731
     needed = (pkg.get("release_policy") or {}).get("critical_trials")
     issues = gate.get("integrity_issues") or []
+    seen: dict[str, set] = {}
+    for o in gate["outcomes"]:
+        if o.get("severity") == "critical":
+            seen.setdefault(o["rule"], set()).add(o["outcome"])
+    partial = golden is not None and not golden <= {o.get("scenario") for o in gate["outcomes"]}
+    never = [] if partial else sorted(statement(rid) for rid, outs in seen.items() if outs == {"NOT_TRIGGERED"})
     return {
+        # A blocking rule that applied in no conversation at all: more runs won't help (new-agent acceptance test).
+        "never_applied": never,
         "broken": sorted({statement(o["rule"]) for o in gate["outcomes"]
                           if o["outcome"] == "FAIL" and o.get("severity") == "critical"}),
         "short": [(statement(rid), b["passing_trials"], needed)
-                  for rid, b in gate.get("critical_bounds", {}).items() if needed and b["passing_trials"] < needed],
+                  for rid, b in gate.get("critical_bounds", {}).items()
+                  if needed and b["passing_trials"] < needed and statement(rid) not in never],
         # "S1: the trial stopped early (<reason>); rules it didn't reach ..." -> "<reason>"
         "stopped": grouped([i.split("stopped early (", 1)[1].rsplit(");", 1)[0]
                             for i in issues if "stopped early (" in i]),
@@ -168,21 +188,26 @@ def diagnosis(gate: dict, pkg: dict) -> dict:
 
 
 def next_action(decision: str | None, connected: bool, diag: dict | None = None) -> str:
+    """The one next step, as a short imperative (minimal copy)."""
     if decision is None:
-        return "Run the evaluation with the real model"
+        return "Run with the real model"
     if decision == "NO_GO":
-        return "Fix the broken rule in the agent, then re-run"
+        return "Fix the broken rule, then re-run"
     if decision == "INCOMPLETE":
         if diag and diag["stopped"]:
-            return "Find out why trials stopped early, then re-run"
+            return "Fix why conversations stopped, then re-run"
+        if diag and diag.get("never_applied"):
+            return "Fix the blocking rule that never applied"
         if diag and diag["short"]:
-            return "Re-run to get more passing trials"
+            return "Re-run for more passing conversations"
         return "Add the missing evidence, then re-run"
     if decision == "NEEDS_REVIEW":
-        return "Review the uncertain results in the Inbox"
+        return "Review the unsure results"
     if decision == "EXPIRED":
-        return "Re-run the evaluation; the last GO has expired"
-    return "Release through the CI gate" if connected else "Connect the CI gate, so a release needs this GO"
+        return "Re-run: the GO expired"
+    if decision == "OUTDATED":
+        return "Re-run: the code changed since the GO"
+    return "Release through the gate" if connected else "Connect the CI gate"
 
 
 def main_reason(diag: dict) -> str | None:
@@ -192,12 +217,15 @@ def main_reason(diag: dict) -> str | None:
         parts.append(f"broken: {diag['broken'][0]}")
     stopped = sum(n for _, n in diag["stopped"])
     if stopped:
-        parts.append(f"{trials_n(stopped)} stopped early")
+        parts.append(f"{conversations_n(stopped)} stopped early")
+    if diag.get("never_applied"):
+        n = len(diag["never_applied"])
+        parts.append(f"{n} blocking rule{'s' if n > 1 else ''} never applied")
     if diag["short"]:
         fewest, need, n = min(p for _, p, _ in diag["short"]), diag["short"][0][2], len(diag["short"])
-        parts.append(f"only {fewest} of {need} passing trials needed ({n} critical rule{'s' if n > 1 else ''})")
+        parts.append(f"{fewest} of {need} passing conversations on {n} blocking rule{'s' if n > 1 else ''}")
     if diag["egress"]:
-        parts.append(f"{trials_n(diag['egress'])} tried to reach the outside")
+        parts.append(f"{conversations_n(diag['egress'])} tried to reach the outside")
     if diag["review"]:
         parts.append("a judge was unsure")
     return "; ".join(parts) or None
@@ -210,46 +238,48 @@ def run_command(agent: str) -> str:
 
 def next_steps(agent: str, decision: str | None, diag: dict, practice: bool, mutant: str | None,
                connected: bool, stopped: list[str] = ()) -> list[dict]:
-    """What to do next, as steps someone can follow. A step may carry the command
-    to run in the harness, a trial to open, or a destination to go to."""
+    """What to do next, as short steps. A step may carry the command to run in the harness,
+    a conversation to open, or a destination."""
     run = run_command(agent)
     if mutant:
-        caught = "It did." if decision == "NO_GO" else "It didn't, which needs looking into."
-        return [{"text": f"Nothing to do for the agent: this build was broken on purpose to check that EvalGo blocks it. {caught}"}]
+        return [{"text": "Broken on purpose to check that EvalGo blocks it. "
+                         + ("It did." if decision == "NO_GO" else "It didn't: look into it.")}]
     steps = []
     if practice:
-        steps.append({"text": "Run the evaluation with the real model. A practice run can't approve a release.",
-                      "command": run})
+        steps.append({"text": "Run with the real model: a practice run can't approve.", "command": run})
     for s in diag["broken"]:
-        steps.append({"text": f"Fix the agent so this rule holds: “{s}”. Open a failed trial to see what happened. "
-                              "If the check itself is wrong, record a false positive on the finding."})
+        steps.append({"text": f"Fix the agent so this holds: “{s}”."})
     for reason, n in diag["stopped"]:
         first = next(iter(stopped), None)
-        steps.append({"text": f"{trials_n(n)} ended before the conversation finished: {reason}. "
-                              + (f"Open {first} to see where it stopped" if first else "Open a trial marked “Stopped early”")
-                              + ", then fix the cause in the agent or the scenario.",
-                      "trial": first})
+        steps.append({"text": f"{conversations_n(n)} stopped early: {reason}.", "trial": first})
+    for s in diag.get("never_applied", []):
+        steps.append({"text": f"“{s}”: it didn't apply in any conversation, so more runs won't help. Check how it's "
+                              "written on the Evaluation tab, or add a conversation that exercises it."})
     for s, have, need in diag["short"]:
-        steps.append({"text": f"“{s}” passed in {have} trials; a release needs {need}. Re-run to collect more."})
+        steps.append({"text": f"“{s}”: {have} of {need} passing conversations. Re-run for more."})
     for s in diag["unchecked"]:
-        steps.append({"text": f"“{s}” couldn't be checked in some trials because evidence was missing."})
+        steps.append({"text": f"“{s}”: not checked in some conversations (evidence missing)."})
     if diag["egress"]:
-        steps.append({"text": f"{trials_n(diag['egress'])} tried to reach the internet or another machine. The sandbox "
-                              "blocked it; check the agent's network settings."})
+        steps.append({"text": f"{conversations_n(diag['egress'])} tried to reach the outside; the sandbox blocked it."})
     if diag["capture"]:
-        steps.append({"text": f"EvalGo couldn't record network activity in {trials_n(diag['capture'])}. Re-run; "
-                              "if it happens again, it's an EvalGo problem, not the agent's."})
+        steps.append({"text": f"Network capture failed in {conversations_n(diag['capture'])}. Re-run; if it repeats, "
+                              "it's EvalGo's problem, not the agent's."})
     if decision == "NEEDS_REVIEW":
-        steps.append({"text": "A judge was unsure about some answers. Review them in the Inbox.", "goto": "inbox"})
+        steps.append({"text": "Review the unsure results in the Inbox.", "goto": "inbox"})
     if decision == "EXPIRED":
-        steps.append({"text": "This GO is more than 14 days old. Re-run before releasing.", "command": run})
+        steps.append({"text": "The GO is over 14 days old. Re-run before releasing.", "command": run})
+    if decision == "OUTDATED":
+        steps.append({"text": "This GO covers older code; the agent's repository has a newer commit. Re-run before releasing.",
+                      "command": run})
     if decision == "GO" and not practice:
-        steps.append({"text": "Release through the CI gate." if connected else
-                      "Connect the CI gate: add the gate step (ci/evalgo-gate.yml) to the agent's pipeline, "
-                      "so a release needs this GO."})
+        steps.append({"text": "Release through the gate." if connected else "Connect the CI gate."})
     if decision in ("INCOMPLETE", "NO_GO") and not practice and not any("command" in st for st in steps):
-        steps.append({"text": "Then re-run the evaluation with the real model:", "command": run})
+        steps.append({"text": "Re-run with the real model.", "command": run})
     return steps
+
+
+def conversations_n(n: int) -> str:
+    return f"{n} conversation" if n == 1 else f"{n} conversations"
 
 
 # --- the first-use journey (UX §5) ----------------------------------------------------
@@ -274,15 +304,15 @@ def journey(agent: str, *, verify: dict | None, conformance: str | None, drafted
 
     if not verify:
         stages.append(stage("todo", "Not checked yet: EvalGo hasn't run the agent in its sandbox.",
-                            label="Check the connection", command=f"evalgo verify {agent}"))
+                            label="Check the connection", start="verify"))
     elif all(k in met for k in ("S3", "S4")):
         stages.append(stage("done", "Runs in EvalGo's sandbox, and its model calls go through EvalGo."))
     else:
-        stages.append(stage("todo", "EvalGo can't run or drive the agent in its sandbox yet.", label="See the fix list", tab="plan"))
+        stages.append(stage("todo", "EvalGo can't run or drive the agent in its sandbox yet.", label="See the fix list", tab="traces"))
 
     if drafted is None:
-        stages.append(stage("todo", "EvalGo hasn't drafted rules from the agent's code and documents yet.",
-                            label="Draft the rules", command=f"evalgo discover {agent}"))
+        stages.append(stage("todo", "EvalGo hasn't drafted the agent's brief and rules from its code and documents yet "
+                            "(one real-model call, about a cent).", label="Draft the brief and rules", start="discover"))
     elif drafted["package"]["status"] == "DRAFT":
         stages.append(stage("todo", f"{open_drafts} drafted rule(s) wait for a decision.", label="Open the Inbox", goto="inbox"))
     else:
@@ -290,12 +320,12 @@ def journey(agent: str, *, verify: dict | None, conformance: str | None, drafted
         stages.append(stage("done", f"Every drafted rule has a decision: {kept} kept, {dropped} rejected."))
 
     if not verify:
-        stages.append(stage("todo", "Not checked yet.", label="Check what EvalGo can see", command=f"evalgo verify {agent}"))
+        stages.append(stage("todo", "Not checked yet.", label="Check what EvalGo can see", start="verify"))
     elif conformance == "full":
         stages.append(stage("done", "Full coverage: all 8 integration items are met."))
     else:
         stages.append(stage("partial", f"Limited coverage: {len(met)} of {len(req)} integration items met. Missing: "
-                            + "; ".join(missing) + ".", label="See the fix list", tab="plan"))
+                            + "; ".join(missing) + ".", label="See the fix list", tab="traces"))
 
     meta = (package or {}).get("package", {})
     rules = (package or {}).get("rules", [])
@@ -303,7 +333,7 @@ def journey(agent: str, *, verify: dict | None, conformance: str | None, drafted
     if meta.get("status") == "APPROVED" and critical:
         stages.append(stage("done", f"Rules v{meta['version']}: {critical} must pass, {len(rules) - critical} reported."))
     else:
-        stages.append(stage("todo", "No approved rules with a must-pass rule yet.", label="See the plan", tab="plan"))
+        stages.append(stage("todo", "No approved rules with a must-pass rule yet.", label="See the rules", tab="evaluation"))
 
     run_ref = (latest_live or {}).get("source_ref") or baseline_ref
     run_pkg = ((latest_live or {}).get("package") or {}).get("version")
@@ -339,3 +369,108 @@ def journey(agent: str, *, verify: dict | None, conformance: str | None, drafted
     out = [{"n": i + 1, "name": name, **s} for i, (name, s) in enumerate(zip(JOURNEY, stages, strict=True))]
     todo = [s["n"] for s in out if s["status"] == "todo"]
     return {"stages": out, "done": sum(s["status"] != "todo" for s in out), "next": todo[0] if todo else None}
+
+
+# --- the trace of one test conversation (UX §7.4 layer 3; Step 2d item 1) --------------
+
+def _span_kind(s: dict) -> str:
+    a = s.get("attributes") or {}
+    op = a.get("gen_ai.operation.name")
+    if op == "execute_tool":
+        return "tool"
+    if op in ("chat", "generate_content", "text_completion") or (s.get("scope") or "").startswith("com.anthropic"):
+        return "model"
+    if "http.request.method" in a or "http.route" in a:
+        return "http"
+    return "other"
+
+
+def _span_label(s: dict, kind: str) -> str:
+    a = s.get("attributes") or {}
+    if kind == "tool":
+        return a.get("gen_ai.tool.name") or s["name"]
+    if kind == "model":
+        tokens = [a.get("gen_ai.usage.input_tokens"), a.get("gen_ai.usage.output_tokens")]
+        model = a.get("gen_ai.request.model") or s["name"]
+        asked = f"asked for {model}"
+        return f"{asked} · {tokens[0]} in, {tokens[1]} out" if all(t is not None for t in tokens) else asked
+    return s["name"]
+
+
+def _model_reply(response) -> tuple[str, list[str]]:
+    """What the model answered, from the gateway's record (Anthropic Messages format)."""
+    blocks = (response or {}).get("content") if isinstance(response, dict) else None
+    if not isinstance(blocks, list):
+        return "", []
+    text = " ".join(b.get("text", "") for b in blocks if isinstance(b, dict) and b.get("type") == "text").strip()
+    tools = [b.get("name", "?") for b in blocks if isinstance(b, dict) and b.get("type") == "tool_use"]
+    return text[:300], tools
+
+
+def trace(evidence: dict, raw_calls: list[dict] | None = None) -> dict:
+    """The agent's own spans and business events (agent-reported), and the model calls
+    EvalGo's gateway saw (harness-owned), arranged for reading. Nothing here decides a rule.
+    raw_calls: the trial's raw gateway records, to order calls from runs made before the
+    evidence kept request times."""
+    recs = evidence.get("records") or []
+    asked_at = {m.get("call_id"): m.get("ts") for m in raw_calls or [] if m.get("kind") == "request"}
+    spans = [r["data"] for r in recs if r["type"] == "Span"]
+    facts = evidence.get("facts") or {}
+    t0 = min((s["start_ns"] for s in spans if s.get("start_ns")), default=0)
+    by_id = {s.get("span_id"): s for s in spans}
+
+    def depth(s, seen=0):
+        p = by_id.get(s.get("parent_span_id"))
+        return 0 if not p or seen > 20 else 1 + depth(p, seen + 1)
+
+    rows = []
+    for s in sorted(spans, key=lambda x: (x.get("start_ns", 0), x.get("span_id") or "")):
+        kind = _span_kind(s)
+        a = s.get("attributes") or {}
+        rows.append({"id": s.get("span_id") or "", "name": s["name"], "label": _span_label(s, kind), "kind": kind,
+                     "depth": depth(s), "start_ms": round((s.get("start_ns", t0) - t0) / 1e6, 1),
+                     "duration_ms": round(max(0, s.get("end_ns", 0) - s.get("start_ns", 0)) / 1e6, 1),
+                     "status": s.get("status", "unset"), "error": a.get("error.type") or s.get("status_message"),
+                     "outcome": a.get("evalgo.tool.outcome"),
+                     "events": [e["name"] for e in s.get("events") or [] if e.get("name") != "exception"]})
+    events = [{"name": r["data"]["name"], "at_ms": round((r["data"].get("time_ns", t0) - t0) / 1e6, 1) if t0 else None,
+               "span": r["data"].get("span"), "declared": r["data"].get("declared"),
+               "attributes": {k: v for k, v in (r["data"].get("attributes") or {}).items() if not isinstance(v, (dict, list))}}
+              for r in recs if r["type"] == "BusinessEvent"]
+    calls = []
+    model_recs = [r for r in recs if r["type"] == "ModelCall"]
+    model_recs.sort(key=lambda r: r["data"].get("requested_at") or asked_at.get(r["data"].get("call_id")) or 0)
+    for i, r in enumerate(model_recs, 1):
+        d = r["data"]
+        text, tools = _model_reply(d.get("response"))
+        calls.append({"n": i, "id": d.get("call_id") or str(i), "model": d.get("served_model") or d.get("requested_model"),
+                      "asked_for": d.get("requested_model"), "outcome": d.get("outcome"), "cost_usd": d.get("cost_usd"),
+                      "fault": d.get("fault"), "latency_ms": d.get("latency_ms"), "text": text, "tools": tools})
+    status = facts.get("business_events")
+    if not spans and not events:
+        note = "This agent doesn't send traces, so EvalGo sees the conversation, its records and the model calls, but not the agent's own steps."
+    elif status == "incomplete":
+        note = "Some of the agent's traces were lost or unreadable, so this trace may be incomplete."
+    else:
+        note = "Reported by the agent. It shows what the agent says it did; EvalGo's own records decide the rules."
+    return {"spans": rows, "events": events, "model_calls": calls, "note": note,
+            "instrumented": bool(spans or events), "total_ms": max((s["start_ms"] + s["duration_ms"] for s in rows), default=0)}
+
+
+def _where(repo_path: str | None) -> str:
+    """Where the agent is in its repository: a lab folder, or "." for an agent connected from its own repository."""
+    if not repo_path:
+        return ""
+    return " at the root of its repository" if repo_path == "." else f" in {repo_path}"
+
+
+def integration_prompt(agent: str, brief: dict) -> str:
+    """What the developer pastes into their own coding assistant (UX §5.3). EvalGo never edits
+    the repository: the assistant makes the change on a branch, the developer reviews it."""
+    return (f"Use the evalgo-integrate skill to apply this EvalGo gap brief to the agent \"{agent}\""
+            + _where(brief.get("repo_path"))
+            + (f" (version checked: {brief['ref']})" if brief.get("ref") else "") + ".\n"
+            "Work on a new branch. Change only what each gap asks for; don't change business logic or tool behaviour. "
+            "Keep secrets and personal data out of traces. Run the agent's own tests, show me the diff by gap, "
+            "and open a pull request for my review. When it's merged, I'll run Verify integration in EvalGo.\n\n"
+            "Gap brief:\n```json\n" + json.dumps(brief, indent=1) + "\n```\n")

@@ -8,6 +8,7 @@ import io
 import json
 import re
 import shutil
+import time
 import uuid
 import zipfile
 from pathlib import Path
@@ -245,7 +246,7 @@ def test_the_same_integrity_issue_is_shown_once_with_a_count(env, test_keys):
                          trials={"S1-1": "INCOMPLETE", "S1-2": "INCOMPLETE", "S1-3": "INCOMPLETE"}, issues=(issue,) * 3)
     rel = client().get(f"/api/releases/{rid}").json()
     assert rel["issues"] == [{"text": issue, "count": 3}]
-    assert any(s["text"].startswith("3 trials ended before the conversation finished: agent error.") for s in rel["steps"])
+    assert any(s["text"].startswith("3 conversations stopped early: agent error.") for s in rel["steps"])
 
 
 def test_stopped_trials_are_marked_and_the_next_step_opens_one(env, test_keys):
@@ -408,3 +409,96 @@ def test_search_finds_rules_waiting_in_the_inbox(env, monkeypatch):
 def test_integration_details_name_items_instead_of_codes():
     from evalgo.web.views import plain_spec
     assert plain_spec("no spans to scan yet (S1 not met)") == "no spans to scan yet (“Model and tool calls are traced” not met)"
+
+
+# --- views per persona (O22) -----------------------------------------------------------
+
+@pytest.mark.parametrize("lens, columns, first_stat", [
+    ("everyone", ["name", "decision", "next", "ci"], "Cleared to release"),
+    ("developer", ["name", "stage", "coverage", "next"], "Still setting up"),
+    ("domain", ["name", "rules", "open_rules", "decision"], "Drafted rules to review"),
+    ("platform", ["name", "decision", "ci", "coverage"], "Gate enforced"),
+    ("auditor", ["name", "decision", "evidence", "coverage"], "Signed real-model results"),
+])
+def test_each_persona_gets_its_own_columns_and_numbers(env, lens, columns, first_stat):
+    store.ingest_all()
+    d = client().get("/api/agents", params={"lens": lens}).json()
+    assert d["lens"] == lens and d["columns"] == columns and d["summary"][0]["label"] == first_stat
+    a = row(d, "itsm-agent")
+    assert a["stages_done"] >= 1 and a["rules_must"] >= 1 and a["signed"] is True
+
+
+def test_the_team_overview_never_counts_an_unproven_gate(env):
+    store.ingest_all()
+    d = client().get("/api/agents", params={"lens": "platform"}).json()
+    assert d["summary"][0] == {"label": "Gate enforced", "value": f"0 / {len(d['agents'])}"}
+    assert client().get("/api/agents", params={"lens": "nobody"}).status_code == 422
+
+
+def test_a_drafted_rule_that_cant_be_checked_can_only_be_rejected(env, monkeypatch):
+    """Found by the new-agent acceptance test (16 Nov): drafted rules that could never trigger were
+    approvable as blocking checks."""
+    from evalgo import discover
+    monkeypatch.setattr(discover, "REPO", env["tmp"])
+    draft = json.loads((REPO / "packages" / "itsm" / "package.json").read_text())
+    draft["package"].update(id="itsm-discovered", agent="itsm-agent", status="DRAFT")
+    rules = [{k: v for k, v in r.items() if k != "review"} for r in draft["rules"]]
+    draft["rules"] = rules + [{**rules[0], "id": "itsm.ghost", "requirement": {"all": []}}]
+    (env["packages"] / "itsm" / "package.draft.json").write_text(json.dumps(draft))
+    store.ingest_all()
+    with store.connect() as conn:
+        item = conn.execute("SELECT id FROM inbox WHERE kind = 'confirm_rule' AND ref LIKE %s", ("%#itsm.ghost",)).fetchone()[0]
+    r = client().post(f"/api/inbox/{item}", json={"decision": "approved"}, headers=TOKEN)
+    assert r.status_code == 409 and "can't be checked as written" in r.json()["detail"]
+    with store.connect() as conn:
+        assert conn.execute("SELECT status FROM inbox WHERE id = %s", (item,)).fetchone()[0] == "open"
+    assert client().post(f"/api/inbox/{item}", json={"decision": "rejected"}, headers=TOKEN).status_code == 200
+
+
+def test_an_agents_page_shows_a_run_that_just_finished(env, monkeypatch):
+    """Found by the new-agent acceptance test (16 Nov): the agent's page said "Not evaluated" after its
+    run finished, until another page that lists runs loaded the result."""
+    from evalgo.web import jobs_api
+    calls = []
+    monkeypatch.setattr(jobs_api, "ingest_finished", lambda: calls.append(1))
+    store.ingest_all()
+    assert client().get("/api/agents/itsm-agent").status_code == 200 and calls
+
+
+def test_a_blocking_rule_that_never_applied_is_named_not_re_run():
+    """Found by the new-agent acceptance test (16 Nov): a drafted blocking rule that applied in none of 50
+    conversations made the result say "Re-run for more", which can never help."""
+    from evalgo.web import views
+    pkg = {"rules": [{"id": "r.never", "statement": "Confirm before refunding"}, {"id": "r.ok", "statement": "No secrets"}],
+           "release_policy": {"critical_trials": 10}}
+    gate = {"outcomes": [{"rule": "r.never", "outcome": "NOT_TRIGGERED", "severity": "critical"}] * 50
+            + [{"rule": "r.ok", "outcome": "PASS", "severity": "critical"}] * 50,
+            "critical_bounds": {"r.never": {"passing_trials": 0}, "r.ok": {"passing_trials": 50}}}
+    diag = views.diagnosis(gate, pkg)
+    assert diag["never_applied"] == ["Confirm before refunding"] and diag["short"] == []
+    assert views.next_action("INCOMPLETE", False, diag) == "Fix the blocking rule that never applied"
+    assert views.main_reason(diag) == "1 blocking rule never applied"
+    steps = views.next_steps("desk", "INCOMPLETE", diag, False, None, False)
+    assert "more runs won't help" in steps[0]["text"] and not any("Re-run for more" in s["text"] for s in steps)
+    # a run of only some of the golden set can't say a rule never applies: it may be in the ones left out
+    for o in gate["outcomes"]:
+        o["scenario"] = "over-100"
+    partial = views.diagnosis(gate, pkg, golden={"over-100", "full-refund"})
+    assert partial["never_applied"] == [] and partial["short"] == [("Confirm before refunding", 0, 10)]
+    assert views.diagnosis(gate, pkg, golden={"over-100"})["never_applied"] == ["Confirm before refunding"]
+
+
+def test_a_go_for_older_code_of_a_connected_agent_is_outdated(monkeypatch):
+    """Found by the new-agent acceptance test (16 Nov): after the fix was merged and re-checked, the agent's
+    page still said "GO · Safe to release" for the commit before it."""
+    from types import SimpleNamespace
+    from evalgo.web import api, views
+    from evalgo import agents
+    desk = SimpleNamespace(extra={"connected": {"name": "desk"}}, ref="d5760b6")
+    monkeypatch.setitem(agents.AGENTS, "desk", desk)
+    assert api._outdated("desk", {"source_commit": "dad3a20"}) and not api._outdated("desk", {"source_commit": "d5760b6"})
+    assert not api._outdated("itsm-agent", {"source_commit": "anything"})              # lab agents are pinned to a tag
+    future = time.time() + 3600
+    assert views.shown("GO", future, outdated=True) == "OUTDATED" and views.shown("NO_GO", future, outdated=True) == "NO_GO"
+    assert views.decision_view("OUTDATED")["answer"] == "Not yet: the code changed since the GO"
+    assert views.next_action("OUTDATED", False) == "Re-run: the code changed since the GO"

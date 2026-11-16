@@ -34,3 +34,14 @@ describe("CiStatus", () => {
     expect(screen.getByText("Connected, not enforced").className).not.toContain("text-go");
   });
 });
+
+describe("Ago", () => {
+  it("says a time ahead is ahead, so an expiry never reads as already past", async () => {
+    const { Ago } = await import("@/components/decision");
+    const now = Date.now() / 1000;
+    const { rerender } = render(<Ago at={now + 13 * 86400 + 60} />);
+    expect(screen.getByText("in 13 d")).toBeInTheDocument();
+    rerender(<Ago at={now - 2 * 3600 - 5} />);
+    expect(screen.getByText("2 h ago")).toBeInTheDocument();
+  });
+});

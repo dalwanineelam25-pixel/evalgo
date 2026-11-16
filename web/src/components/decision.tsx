@@ -59,8 +59,10 @@ export function CiStatus({ ci, detail = true }: { ci: CiGate; detail?: boolean }
 /** Relative time with the full date and zone on hover (UX §2: timezone-aware timestamps). */
 export function Ago({ at }: { at: number | null | undefined }) {
   if (!at) return <span>never</span>;
-  const s = Math.max(0, Math.floor(Date.now() / 1000 - at));
-  const text = s >= 86400 ? `${Math.floor(s / 86400)} d ago` : s >= 3600 ? `${Math.floor(s / 3600)} h ago` : `${Math.floor(s / 60)} min ago`;
+  const d = Math.floor(Date.now() / 1000 - at);
+  const s = Math.abs(d);
+  const span = s >= 86400 ? `${Math.floor(s / 86400)} d` : s >= 3600 ? `${Math.floor(s / 3600)} h` : `${Math.max(1, Math.floor(s / 60))} min`;
+  const text = d >= 0 ? `${span} ago` : `in ${span}`;   // an expiry is usually ahead: "in 13 d", never "0 min ago"
   return <time dateTime={new Date(at * 1000).toISOString()} title={fullTime(at)}>{text}</time>;
 }
 

@@ -17,7 +17,7 @@ def journey(**over):
                 drafted={"package": {"status": "APPROVED"}, "rules": [1, 2, 3, 4], "rejected_rules": [1]}, open_drafts=0,
                 package=PKG, current_ref=REF, baseline_ref=BASE,
                 latest_live={"source_ref": REF, "package": {"version": "0.2.0"}, "created_at": 0},
-                decision=v.decision_view("GO"), next_step="Release through the CI gate.", ci=NOT_CONNECTED)
+                decision=v.decision_view("GO"), next_step="Connect the CI gate", ci=NOT_CONNECTED)
     return v.journey("itsm-agent", **(args | over))
 
 
@@ -45,8 +45,8 @@ def test_everything_done_only_when_the_gate_is_enforced_and_coverage_is_full():
 
 def test_a_brand_new_agent_starts_at_connect():
     j = journey(verify=None, conformance=None, drafted=None, latest_live=None, decision=None)
-    assert j["next"] == 1 and j["stages"][0]["action"]["command"] == "evalgo verify itsm-agent"
-    assert j["stages"][1]["action"]["command"] == "evalgo discover itsm-agent"
+    assert j["next"] == 1 and j["stages"][0]["action"]["start"] == "verify"     # a button, not a terminal command
+    assert j["stages"][1]["action"]["start"] == "discover"
     assert j["stages"][4]["action"]["run"] is True and j["stages"][6]["status"] == "todo"
 
 
@@ -81,3 +81,26 @@ def test_a_run_in_progress_is_shown_instead_of_offering_another():
     st = j["stages"][4]
     assert st["status"] == "todo" and "conversation 12 of 60" in st["detail"]
     assert st["action"]["tab"] == "runs" and not st["action"].get("run")
+
+
+def test_each_rule_says_how_it_is_checked_and_what_it_reads():
+    from evalgo.web.api import _judges, _rules
+    pkg = {"rules": [
+        {"id": "a", "severity": "critical", "trigger": {"pred": "always"},
+         "requirement": {"first_decisive": [{"pred": "transcript_confirmed"}, {"pred": "event_seen", "args": {"name": "x"}}]}},
+        {"id": "b", "severity": "major", "trigger": {"pred": "row_added", "args": {}}, "requirement": {"pred": "judge_says", "args": {"judge": "j"}}},
+        {"id": "c", "severity": "critical", "trigger": {"pred": "always"},
+         "requirement": {"all": [{"pred": "judge_says", "args": {"judge": "j"}}, {"pred": "diff_only_in", "args": {"tables": []}}]}}],
+        "judges": [{"id": "j", "question": "Is it supported?", "k": 3, "min_confidence": 4, "calibration": "not yet calibrated"}]}
+    a, b, c = _rules(pkg)
+    assert (a.checked_by, a.reads, a.advisory) == ("code", ["events the agent reports", "the conversation"], False)
+    assert (b.checked_by, b.advisory) == ("llm_judge", True) and "an LLM judge" in b.reads
+    assert c.checked_by == "code_and_judge"
+    [j] = _judges(pkg)
+    assert (j.votes, j.min_confidence, j.calibration) == (3, 4, "not yet calibrated")
+
+
+def test_screens_never_show_internal_phase_names():
+    assert v.no_phases("not yet calibrated (phase 2.9); results go to NEEDS_REVIEW, never NO_GO") == \
+        "not yet calibrated; results go to NEEDS REVIEW, never NO-GO"
+    assert v.no_phases("advisory until calibrated in phase 2.9)") == "advisory until calibrated)"

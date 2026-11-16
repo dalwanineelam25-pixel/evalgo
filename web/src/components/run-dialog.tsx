@@ -35,7 +35,7 @@ export function RunDialog({ agent, open, onClose, rerun, onStarted }: {
     if (original) {
       const counts: Record<string, number> = {};
       original.trials.forEach((t) => { counts[t.scenario] = (counts[t.scenario] ?? 0) + 1; });
-      setMode(original.kind === "practice" ? "sim" : "live");
+      setMode(original.kind === "practice" && pre.data.practice_available ? "sim" : "live");
       setScenarios(Object.keys(counts).filter((s) => pre.data.scenarios.includes(s)));
       setTrials(Math.max(...Object.values(counts), 1));
     } else {
@@ -48,7 +48,8 @@ export function RunDialog({ agent, open, onClose, rerun, onStarted }: {
   const estimate = p ? p.per_trial_usd * count : 0;
   const left = p?.budget.left_usd ?? null;
   const tooDear = mode === "live" && left != null && left < Math.max(0.002, estimate);
-  const ready = !!p && scenarios.length > 0 && !tooDear && !start.isPending;
+  const unsafe = p?.unsafe ?? [];
+  const ready = !!p && scenarios.length > 0 && !tooDear && !unsafe.length && !start.isPending;
 
   const submit = () => start.mutate(
     { kind: "release", agent, mode, trials, scenarios, rerun_of: rerun ?? null },
@@ -68,7 +69,7 @@ export function RunDialog({ agent, open, onClose, rerun, onStarted }: {
         <DialogHeader>
           <DialogTitle>{rerun ? "Re-run this evaluation" : "Run an evaluation"} · {agent}</DialogTitle>
           <DialogDescription>
-            EvalGo's harness runs it in its isolated machine and signs the result. You can watch it and cancel it from the Runs tab.
+            Sandboxed · signed · cancel any time
           </DialogDescription>
         </DialogHeader>
         {pre.isPending ? <LoadingRows rows={3} /> : pre.isError ? <ErrorState error={pre.error} retry={pre.refetch} /> : p && (
@@ -81,11 +82,17 @@ export function RunDialog({ agent, open, onClose, rerun, onStarted }: {
                   <span><span className="flex items-center gap-1.5 font-medium"><Sparkles className="size-4" aria-hidden /> Real model</span>
                     <span className="text-sm text-muted-foreground">Uses {p.budget.model ?? "the live model"}. The only kind of run that can approve a release.</span></span>
                 </label>
-                <label htmlFor="mode-sim" className={cn("flex cursor-pointer gap-3 rounded-md border p-3", mode === "sim" && "border-foreground")}>
+                {p.practice_available && <label htmlFor="mode-sim" className={cn("flex cursor-pointer gap-3 rounded-md border p-3", mode === "sim" && "border-foreground")}>
                   <RadioGroupItem value="sim" id="mode-sim" className="mt-0.5" aria-label="Practice run" />
                   <span><span className="flex items-center gap-1.5 font-medium"><FlaskConical className="size-4" aria-hidden /> Practice run</span>
                     <span className="text-sm text-muted-foreground">Pre-written model replies, no cost. Checks the agent's code; can't approve a release.</span></span>
-                </label>
+                </label>}
+                {!p.practice_available && (
+                  <span className="w-fit rounded-md border px-1.5 py-0.5 text-xs text-muted-foreground"
+                        title="This agent's test conversations have no pre-written model replies, so they run with the real model only.">
+                    Real model only
+                  </span>
+                )}
               </RadioGroup>
             </fieldset>
 
@@ -122,6 +129,14 @@ export function RunDialog({ agent, open, onClose, rerun, onStarted }: {
               ) : <li>No cost: practice runs don't call the real model.</li>}
               {p.busy && <li className="text-wait">Another run for this agent is already queued or running; this one will wait its turn.</li>}
             </ul>
+            {!!unsafe.length && (
+              <div role="alert" className="space-y-1 rounded-md border border-nogo p-3 text-sm">
+                <p className="font-medium text-nogo">Unsafe environment</p>
+                <ul className="space-y-0.5">
+                  {unsafe.map((u) => <li key={u.where + u.problem} title={u.fix}><span className="font-mono text-xs">{u.where}</span> · {u.problem}</li>)}
+                </ul>
+              </div>
+            )}
             {tooDear && <p className="text-sm text-nogo">Not enough live budget left for this run. Choose fewer trials or scenarios, or a practice run.</p>}
           </div>
         )}

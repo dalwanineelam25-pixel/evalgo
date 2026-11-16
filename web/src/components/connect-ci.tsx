@@ -3,7 +3,7 @@
 // without a GO, and show me the proof." Ends with proof, not with a saved setting. Every
 // step's state and the status come from what EvalGo's gate service found on GitHub.
 import { useQuery } from "@tanstack/react-query";
-import { CheckCircle2, Circle, ExternalLink } from "lucide-react";
+import { CheckCircle2, Circle, ExternalLink, Info } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import type { CiView } from "@/api/gen/types.gen";
@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PipelineSnippets } from "@/components/gate-sections";
 import { cn } from "@/lib/utils";
 
 export function ConnectCi({ agent }: { agent: string }) {
@@ -29,7 +30,7 @@ export function ConnectCi({ agent }: { agent: string }) {
       <section className="space-y-2" aria-label="Gate status">
         <CiStatus ci={ci.gate} />
         <p className="text-xs text-muted-foreground">
-          This is the merge gate. Deploys aren't checked yet{ci.checked_at ? <> · checked on GitHub <Ago at={ci.checked_at} /></> : null}.
+          Merge gate{ci.checked_at ? <> · checked on GitHub <Ago at={ci.checked_at} /></> : null}
         </p>
         {ci.proof && gh && (
           <p className="text-sm">Proof: <a className="underline underline-offset-4" href={`${gh}/pull/${ci.proof.pr}`} target="_blank" rel="noreferrer">
@@ -41,11 +42,10 @@ export function ConnectCi({ agent }: { agent: string }) {
       </section>
 
       <section className="space-y-3" aria-labelledby="connect-title">
-        <h3 id="connect-title" className="text-sm font-semibold">Connect CI on GitHub</h3>
-        <p className="text-sm text-muted-foreground">
-          EvalGo posts its own check, “{ci.check_name}”, on every pull request: a pass only with a signed GO for exactly that code
-          and the rules approved now. It can't change your code or settings, and nothing in a pull request can fake its check.
-        </p>
+        <h3 id="connect-title" className="text-sm font-semibold"
+            title={`EvalGo posts its own check, “${ci.check_name}”, on every pull request: a pass only with a signed GO for exactly that code and the rules approved now. It can't change your code or settings, and nothing in a pull request can fake its check.`}>
+          GitHub merge check
+        </h3>
         <ol className="divide-y rounded-lg border">
           {ci.steps.map((s) => (
             <li key={s.n} className="flex gap-3 px-4 py-3">
@@ -142,8 +142,16 @@ function Connection({ ci, agent }: { ci: CiView; agent: string }) {
       <div className="flex flex-wrap gap-2 @lg:col-span-3">
         <Button type="submit" size="sm" disabled={connect.isPending}>Connect this repository</Button>
         {editing && <Button type="button" size="sm" variant="ghost" onClick={() => setEditing(false)}>Cancel</Button>}
-        <p className="basis-full text-xs text-muted-foreground">Only the repository, branch and App ID are saved. The App's key stays in deploy/secrets and is read only by EvalGo's gate service.</p>
+        <span className="inline-flex items-center gap-1 self-center text-xs text-muted-foreground"
+              title="Only the repository, branch and App ID are saved. The App's key stays in deploy/secrets and is read only by EvalGo's gate service.">
+          <Info className="size-3.5" aria-hidden /> What's saved
+        </span>
       </div>
     </form>
   );
+}
+
+/** Go/no-go in any repository: the pre-push hook, GitLab, Jenkins and a one-line check (one implementation). */
+export function PipelineCode({ agent }: { agent: string }) {
+  return <PipelineSnippets agent={agent} />;
 }

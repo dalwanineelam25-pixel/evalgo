@@ -3,14 +3,18 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { client } from "./gen/client.gen";
 import * as sdk from "./gen/sdk.gen";
-import type { FeedbackIn, GithubConnectionIn, InboxDecision, JobIn } from "./gen/types.gen";
+import type { ConnectIn, FeedbackIn, GithubConnectionIn, InboxDecision, JobIn } from "./gen/types.gen";
 
 client.setConfig({ baseUrl: "" });
+// Keep the HTTP status on errors, so a screen can show "denied" as its own state (UX §15).
+client.interceptors.error.use((error, response) =>
+  error && typeof error === "object" ? { ...error, status: response?.status } : error);
 
 /** Lists refresh on their own, so a decision that lands while you watch shows up. */
 const LIVE = 30_000;
 
-export type AgentsSearch = { view: "all" | "attention"; q: string; sort: "name" | "decision" | "evaluated" };
+export type Lens = "everyone" | "developer" | "domain" | "release" | "platform" | "auditor";
+export type AgentsSearch = { view: "all" | "attention"; q: string; sort: "name" | "decision" | "evaluated"; lens: Lens };
 export type ReleaseKind = "all" | "real" | "practice" | "selftest";
 
 export const sessionQuery = queryOptions({
@@ -91,6 +95,7 @@ export function useDecide() {
       qc.invalidateQueries({ queryKey: ["inbox"] });
       qc.invalidateQueries({ queryKey: ["inbox-count"] });
       qc.invalidateQueries({ queryKey: ["library"] });
+      ["home", "setup", "agent"].forEach((k) => qc.invalidateQueries({ queryKey: [k] }));   // counts and setup steps move
     },
   });
 }
@@ -106,6 +111,11 @@ export function useFeedback(releaseId: string) {
       })).data,
     onSuccess: () => qc.invalidateQueries({ queryKey: ["release", releaseId] }),
   });
+}
+
+/** The HTTP status an API error came with, if any. */
+export function errorStatus(error: unknown): number | undefined {
+  return error && typeof error === "object" && "status" in error && typeof error.status === "number" ? error.status : undefined;
 }
 
 /** FastAPI errors carry a plain-language `detail`; anything else falls back to its text. */
@@ -174,4 +184,45 @@ export function useConnectGithub(name: string) {
 export function useDisconnectCi(name: string) {
   return useCiMutation<void>(async (token) =>
     (await sdk.disconnectApiAgentsNameCiDelete({ path: { name }, headers: { "X-EvalGo-Token": token }, throwOnError: true })).data);
+}
+
+// --- connecting an agent (UX §5.1; O24) ---------------------------------------------------
+
+export const sourcesQuery = queryOptions({
+  queryKey: ["connect-sources"],
+  queryFn: async () => (await sdk.sourcesApiConnectSourcesGet({ throwOnError: true })).data,
+});
+
+export function useConnectAgent() {
+  const qc = useQueryClient();
+  const token = useToken();
+  return useMutation({
+    mutationFn: async (body: ConnectIn) =>
+      (await sdk.connectApiConnectPost({ body, headers: { "X-EvalGo-Token": token }, throwOnError: true })).data,
+    onSuccess: () => ["jobs", "agents", "connect-sources"].forEach((k) => qc.invalidateQueries({ queryKey: [k] })),
+  });
+}
+
+export const snippetsQuery = (name: string) => queryOptions({
+  queryKey: ["gate-snippets", name],
+  queryFn: async () => (await sdk.snippetsApiAgentsNameGateSnippetsGet({ path: { name }, throwOnError: true })).data,
+  staleTime: Infinity,
+});
+
+export const pathCheckQuery = (path: string) => queryOptions({
+  queryKey: ["connect-path", path],
+  queryFn: async () => (await sdk.checkPathApiConnectPathGet({ query: { path }, throwOnError: true })).data,
+  staleTime: 5_000,
+});
+
+export function useEditScenario(agent: string) {
+  const qc = useQueryClient();
+  const token = useToken();
+  return useMutation({
+    mutationFn: async ({ id, turns }: { id: string; turns: string[] }) =>
+      (await sdk.editScenarioApiAgentsNameScenariosScenarioIdPut({
+        path: { name: agent, scenario_id: id }, body: { turns }, headers: { "X-EvalGo-Token": token }, throwOnError: true,
+      })).data,
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["agent", agent] }),
+  });
 }

@@ -1,63 +1,95 @@
-// Inbox: a review queue, not a page of cards (UX §12; evalgo-app-ui: review queue).
-// Persona: domain owner. Job: decide the rules and results waiting for a person.
-// One item at a time beside the list; J/K move, A approves, R rejects; each decision
-// asks first because it can't be undone in the app, then the next item opens.
+// Inbox: the shared work queue for decisions people owe (UX §12, §16.5; evalgo-app-ui: review queue).
+// Persona: whoever owes a decision. Job: decide it with the evidence, or hand it to the right person,
+// by its due date, and never on an outdated version. The server decides who may decide what.
 import { useQuery } from "@tanstack/react-query";
 import { getRouteApi, Link } from "@tanstack/react-router";
-import { CircleCheck, Inbox as InboxIcon, Info, TriangleAlert } from "lucide-react";
+import { CircleCheck, Clock, ExternalLink, Inbox as InboxIcon, Library as LibraryIcon, Lock, MessageSquare, TriangleAlert, Users } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
-import type { InboxItem } from "@/api/gen/types.gen";
-import { errorText, inboxQuery, sessionQuery, useDecide } from "@/api/queries";
-import { Ago, DecisionBadge } from "@/components/decision";
+import type { CollabItem } from "@/api/gen/types.gen";
+import { errorText } from "@/api/queries";
+import {
+  collabInboxQuery, meQuery, threadQuery, useAssign, useComment, useDelegateItem, useDue, useInboxDecision,
+} from "@/api/org";
+import { Ago, DecisionBadge, fullTime } from "@/components/decision";
 import { PageHeader } from "@/components/layout";
 import { SidePanel, useKeys, useWide } from "@/components/side-panel";
-import { EmptyState, ErrorState, LoadingRows, TechnicalView } from "@/components/states";
+import { EmptyState, LoadingRows, TechnicalView } from "@/components/states";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
 import { Kbd } from "@/components/ui/kbd";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Textarea } from "@/components/ui/textarea";
+import { LoadError } from "@/pages/org/bits";
 import { cn } from "@/lib/utils";
 
 const route = getRouteApi("/inbox");
 type Verdict = "approved" | "rejected";
+type Person = { name: string; display: string };
+
+const KIND: Record<string, string> = {
+  confirm_rule: "rule", confirm_scenario: "test conversation", review_release: "review", library_exception: "exception",
+  library_publish: "publish", judge_label: "judge label", finding: "finding", regression_case: "regression case",
+  fix_verify: "fix to verify", containment: "containment",
+};
+const ACTION_LABEL: Record<string, [string, string]> = {
+  confirm_rule: ["Approve rule", "Reject rule"], confirm_scenario: ["Add to golden set", "Leave it out"],
+  library_exception: ["Allow exception", "Refuse exception"], library_publish: ["Publish", "Send back"],
+};
+
+function due(item: CollabItem) {
+  if (!item.due_at) return null;
+  const days = Math.round((item.due_at - Date.now() / 1000) / 86400);
+  const text = item.overdue ? `overdue ${Math.max(1, -days)} d` : days <= 0 ? "due today" : `due in ${days} d`;
+  return <span title={fullTime(item.due_at)} className={cn("whitespace-nowrap", item.overdue && "font-medium text-nogo")}>{text}</span>;
+}
+
+function initials(name: string | null | undefined, people: Person[]) {
+  const d = people.find((p) => p.name === name)?.display ?? name ?? "?";
+  return d.split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
+}
 
 export function InboxPage() {
   const search = route.useSearch();
   const navigate = route.useNavigate();
-  const inbox = useQuery(inboxQuery);
-  const decide = useDecide();
+  const inbox = useQuery(collabInboxQuery);
+  const me = useQuery(meQuery).data;
+  const decide = useInboxDecision();
   const wide = useWide();
-  const operator = useQuery(sessionQuery).data?.operator;
-  // The question stays set while the dialog fades out, so its text never goes blank.
-  const [asking, setAskingState] = useState<{ item: InboxItem; decision: Verdict } | null>(null);
+  const [asking, setAskingState] = useState<{ item: CollabItem; decision: Verdict } | null>(null);
   const [askOpen, setAskOpen] = useState(false);
-  const setAsking = (a: { item: InboxItem; decision: Verdict } | null) => { if (a) setAskingState(a); setAskOpen(!!a); };
+  const [note, setNote] = useState("");
+  const setAsking = (a: { item: CollabItem; decision: Verdict } | null) => { if (a) { setAskingState(a); setNote(""); } setAskOpen(!!a); };
   const set = (patch: Partial<typeof search>) => navigate({ search: (s) => ({ ...s, ...patch }), replace: true });
 
-  const all = search.show === "open" ? inbox.data?.open ?? [] : inbox.data?.decided ?? [];
-  const agents = [...new Set((inbox.data?.open ?? []).map((i) => i.agent))].sort();
+  const open = inbox.data?.open ?? [];
+  const all = search.show === "decided" ? inbox.data?.decided ?? [] : search.show === "mine" ? open.filter((i) => i.mine) : open;
+  const agents = [...new Set(open.map((i) => i.agent))].sort();
   const items = search.agent ? all.filter((i) => i.agent === search.agent) : all;
   const index = Math.max(0, items.findIndex((i) => i.id === search.item));
   const current = items[index];
   const go = (i: number) => items[i] && set({ item: items[i].id });
+  const deciding = search.show !== "decided";
 
   useKeys({
     j: () => go(index + 1), k: () => go(index - 1),
-    a: () => current && search.show === "open" && setAsking({ item: current, decision: "approved" }),
-    r: () => current && search.show === "open" && setAsking({ item: current, decision: "rejected" }),
+    a: () => current?.can_decide && deciding && setAsking({ item: current, decision: "approved" }),
+    r: () => current?.can_decide && deciding && setAsking({ item: current, decision: "rejected" }),
   }, !askOpen);
 
   const confirm = () => {
     if (!asking) return;
     const { item, decision } = asking;
     const next = items[index + 1] ?? items[index - 1];
-    decide.mutate({ id: item.id, decision }, {
+    decide.mutate({ id: item.id, decision, note }, {
       onSuccess: (res) => {
-        toast.success(`${decision === "approved" ? "Approved" : "Rejected"}. ${res.open_count} left in the Inbox.`);
+        toast.success(`${decision === "approved" ? "Approved" : "Rejected"} · ${res.open_count} left`);
         set({ item: next?.id });
       },
       onError: (e) => toast.error(`Not saved: ${errorText(e)}`),
@@ -65,59 +97,57 @@ export function InboxPage() {
     setAsking(null);
   };
 
+  const people = (inbox.data?.people ?? []) as Person[];
   const detail = current && (
-    <ItemDetail item={current} usedPackage={inbox.data?.packages_in_use[current.agent]} position={`${index + 1} of ${items.length}`}
-                onDecide={search.show === "open" ? (decision) => setAsking({ item: current, decision }) : undefined} />
+    <ItemDetail key={current.id} item={current} people={people} usedPackage={inbox.data?.packages_in_use[current.agent]}
+                position={`${index + 1} of ${items.length}`}
+                onDecide={deciding ? (decision) => setAsking({ item: current, decision }) : undefined} />
   );
+  const mine = open.filter((i) => i.mine).length;
 
   return (
     <>
       <PageHeader crumbs={[{ label: "Inbox" }]} />
       <div className="space-y-4 p-4 md:p-6">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Inbox</h1>
-          <p className="text-muted-foreground">Things only a person can decide: rules the AI drafted from an agent's documents, and answers a judge was unsure about.</p>
-        </div>
-        <details className="group rounded-lg border px-4 py-3 text-sm">
-          <summary className="flex cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden"><Info className="size-4" aria-hidden /> Who decides, and what a decision does</summary>
-          <div className="mt-2 space-y-2 text-muted-foreground">
-            <p><b className="text-foreground">Who decides:</b> the person who owns the agent's business rules, for example the support or IT process owner.</p>
-            <p><b className="text-foreground">Approving a rule</b> keeps it in that agent's draft package. Once every drafted rule is decided, the package becomes approved if at least one critical rule was approved. Releases keep using the agent's current package until the agent is switched to the new one.</p>
-            <p><b className="text-foreground">Decisions can't be undone in the app yet,</b> so each one asks you to confirm.</p>
-          </div>
-        </details>
-
+        <h1 className="sr-only">Inbox</h1>
         <div className="flex flex-wrap items-center gap-2">
           <Tabs value={search.show} onValueChange={(v) => set({ show: v as typeof search.show, item: undefined })}>
             <TabsList>
-              <TabsTrigger value="open">Waiting{inbox.data ? ` (${inbox.data.open.length})` : ""}</TabsTrigger>
-              <TabsTrigger value="decided">Recently decided</TabsTrigger>
+              <TabsTrigger value="open">Waiting{inbox.data ? ` (${open.length})` : ""}</TabsTrigger>
+              {me?.mode === "accounts" && <TabsTrigger value="mine">Mine{inbox.data ? ` (${mine})` : ""}</TabsTrigger>}
+              <TabsTrigger value="decided">Decided</TabsTrigger>
             </TabsList>
           </Tabs>
           <div className="flex flex-wrap gap-1">
             <Button size="sm" variant={!search.agent ? "secondary" : "ghost"} onClick={() => set({ agent: undefined, item: undefined })}>All agents</Button>
-            {agents.map((a) => <Button key={a} size="sm" variant={search.agent === a ? "secondary" : "ghost"} onClick={() => set({ agent: a, item: undefined })}>{a}</Button>)}
+            {agents.map((a) => <Button key={a} size="sm" variant={search.agent === a ? "secondary" : "ghost"} onClick={() => set({ agent: a, item: undefined })}>
+              {a === "library" ? <><LibraryIcon /> Library</> : a}</Button>)}
           </div>
-          {search.show === "open" && wide && <p className="ml-auto text-xs text-muted-foreground"><Kbd>J</Kbd> <Kbd>K</Kbd> move · <Kbd>A</Kbd> approve · <Kbd>R</Kbd> reject</p>}
+          {deciding && wide && <p className="ml-auto text-xs text-muted-foreground"><Kbd>J</Kbd> <Kbd>K</Kbd> move · <Kbd>A</Kbd> approve · <Kbd>R</Kbd> reject</p>}
         </div>
 
-        {inbox.isPending ? <LoadingRows /> : inbox.isError ? <ErrorState error={inbox.error} retry={inbox.refetch} /> : items.length === 0 ? (
-          <EmptyState icon={search.show === "open" ? <CircleCheck /> : <InboxIcon />} title={search.show === "open" ? "Nothing waiting for you" : "Nothing decided yet"}>
-            New drafted rules and uncertain results show up here.
+        {inbox.isPending ? <LoadingRows /> : inbox.isError ? <LoadError error={inbox.error} retry={inbox.refetch} denied="Not for your role." /> : items.length === 0 ? (
+          <EmptyState icon={search.show === "decided" ? <InboxIcon /> : <CircleCheck />}
+                      title={search.show === "decided" ? "Nothing decided yet" : search.show === "mine" ? "Nothing assigned to you" : "Nothing waiting"}>
+            Drafted rules, test conversations, uncertain results and requests land here.
           </EmptyState>
         ) : (
-          <div className="grid gap-4 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
-            <ul className="max-h-[70dvh] divide-y overflow-y-auto rounded-lg border" aria-label="Queue">
+          <div className="grid gap-4 lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)]">
+            <ul className="max-h-[75dvh] divide-y overflow-y-auto rounded-lg border" aria-label="Queue">
               {items.map((it, i) => (
                 <li key={it.id}>
                   <button className={cn("w-full space-y-1 px-4 py-3 text-left hover:bg-muted/50", i === index && "bg-muted")}
                           aria-current={i === index} onClick={() => set({ item: it.id })}>
-                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                      {it.kind === "review" ? <Badge variant="outline" className="border-review text-review">review</Badge>
-                        : <Badge variant={it.severity === "critical" ? "default" : "outline"}>{it.severity}</Badge>}
-                      <span>{it.agent}</span>
-                      {it.outdated && <Badge variant="outline">outdated</Badge>}
-                      {it.status !== "open" && <span className="ml-auto">{it.status}</span>}
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+                      <Badge variant={it.severity === "critical" ? "default" : "outline"}>{KIND[it.item_kind ?? ""] ?? it.kind}</Badge>
+                      {it.severity && it.item_kind === "confirm_rule" && <span>{it.severity}</span>}
+                      <span>{it.agent === "library" ? "Library" : it.agent}</span>
+                      {it.outdated && <Badge variant="outline" className="border-wait text-wait">outdated</Badge>}
+                      <span className="ml-auto flex items-center gap-2">
+                        {it.comments > 0 && <span className="flex items-center gap-0.5" aria-label={`${it.comments} comments`}><MessageSquare className="size-3" aria-hidden />{it.comments}</span>}
+                        {it.status === "open" ? due(it) : <span>{it.status}</span>}
+                        {it.owner && <span title={it.owner} className="flex size-5 items-center justify-center rounded-full bg-secondary text-[10px] font-medium text-secondary-foreground">{initials(it.owner, people)}</span>}
+                      </span>
                     </div>
                     <p className="line-clamp-2 text-sm">{it.question}</p>
                   </button>
@@ -137,19 +167,20 @@ export function InboxPage() {
       <Dialog open={askOpen} onOpenChange={(o) => !o && setAsking(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{asking?.item.kind === "review"
-              ? (asking.decision === "approved" ? "Record that the answers look right?" : "Record that the answers are wrong?")
-              : `${asking?.decision === "approved" ? "Approve" : "Reject"} this rule for ${asking?.item.agent}?`}</DialogTitle>
+            <DialogTitle>{(ACTION_LABEL[asking?.item.item_kind ?? ""] ?? ["Approve", "Reject"])[asking?.decision === "approved" ? 0 : 1]}?</DialogTitle>
             <DialogDescription>
-              {asking?.item.question.replace(/[.\s]+$/, "")}. This can't be undone in the app.
-              {operator && <span className="mt-2 block">Recorded as: {operator}.</span>}
+              {asking?.item.question.replace(/[.\s]+$/, "")} · {asking?.item.agent}. Can't be undone.
+              {me?.display && <span className="mt-1 block">Recorded as {me.display}.</span>}
             </DialogDescription>
           </DialogHeader>
+          <div className="space-y-1.5">
+            <Label htmlFor="decision-note">Why (optional)</Label>
+            <Textarea id="decision-note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={2000} rows={2} />
+          </div>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setAsking(null)}>Cancel</Button>
             <Button onClick={confirm} disabled={decide.isPending}>
-              {asking?.item.kind === "review" ? (asking.decision === "approved" ? "The answers look right" : "The answers are wrong")
-                : asking?.decision === "approved" ? "Approve rule" : "Reject rule"}
+              {(ACTION_LABEL[asking?.item.item_kind ?? ""] ?? ["Approve", "Reject"])[asking?.decision === "approved" ? 0 : 1]}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -158,71 +189,192 @@ export function InboxPage() {
   );
 }
 
-function ItemDetail({ item, usedPackage, position, onDecide }: {
-  item: InboxItem; usedPackage?: string; position: string; onDecide?: (d: Verdict) => void;
+function ItemDetail({ item, people, usedPackage, position, onDecide }: {
+  item: CollabItem; people: Person[]; usedPackage?: string; position: string; onDecide?: (d: Verdict) => void;
 }) {
+  const open = item.status === "open";
+  const labels = ACTION_LABEL[item.item_kind ?? ""] ?? ["Approve", "Reject"];
+  const scenario = item.scenario as { goal?: string; user_turns?: string[]; expected?: string } | null;
+  const answers = item.answers as { statement: string; why: string; count: number; trials: string[] }[];
+  const newer = item.newer_decision as Parameters<typeof DecisionBadge>[0]["decision"] | null;
   return (
     <article className="space-y-4">
       <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-        <span>{position}</span><span>·</span><span>{item.agent}</span><span>·</span><Ago at={item.at} />
+        <span>{position}</span><span>·</span>{item.agent === "library"
+          ? <Link to="/library" className="hover:underline">Library</Link>
+          : <Link to="/agents/$name" params={{ name: item.agent }} className="hover:underline">{item.agent}</Link>}
+        <span>·</span><Ago at={item.at} />
+        {item.asked_by !== "EvalGo" && <><span>·</span><span>asked by {item.asked_by}</span></>}
       </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <Badge variant={item.severity === "critical" ? "default" : "outline"}>{KIND[item.item_kind ?? ""] ?? item.kind}</Badge>
+        {item.severity && <Badge variant="outline">{item.severity}</Badge>}
+        {item.independent && <Badge variant="outline" className="gap-1"><Users className="size-3" aria-hidden /> second person</Badge>}
+      </div>
+      <h2 className="text-xl font-semibold">{item.question}</h2>
+
+      {item.outdated && (
+        <p className="flex flex-wrap items-center gap-2 rounded-md border border-wait px-3 py-2 text-sm">
+          <TriangleAlert className="size-4 text-wait" aria-hidden /><b>Outdated</b>
+          <span className="text-muted-foreground">{item.outdated_why}</span>
+          {newer && <DecisionBadge decision={newer} />}
+        </p>
+      )}
+
       {item.kind === "review" ? (
+        <ul className="space-y-2">
+          {answers.map((a, n) => (
+            <li key={n} className="space-y-1.5 rounded-md border p-3">
+              <p className="font-medium">{a.statement}</p>
+              <p className="text-sm text-muted-foreground">Judge unsure in {a.count}{a.why ? ` · ${a.why}` : ""}</p>
+              <div className="flex flex-wrap gap-1.5">
+                {a.trials.slice(0, 8).map((t) => item.release_id && (
+                  <Button key={t} size="sm" variant="outline" asChild>
+                    <Link to="/releases/$releaseId" params={{ releaseId: item.release_id }} search={{ trial: t }}>{t}</Link>
+                  </Button>
+                ))}
+              </div>
+            </li>
+          ))}
+        </ul>
+      ) : scenario ? (
         <>
-          <h2 className="text-xl font-semibold">Review the answers a judge was unsure about</h2>
-          {item.outdated && item.newer_decision && (
-            <p className="flex flex-wrap items-center gap-2 rounded-md border border-wait px-3 py-2 text-sm">
-              <TriangleAlert className="size-4 text-wait" aria-hidden />
-              <span><b>Outdated:</b> a newer real-model run has been decided since</span> <DecisionBadge decision={item.newer_decision} />
-              <span className="text-muted-foreground">You can still record your view on this older run.</span>
-            </p>
-          )}
-          <p>An AI judge couldn't decide whether these answers were supported by the sources the agent used. Open a conversation to read the answer and its sources.</p>
-          <ul className="space-y-2">
-            {item.answers.map((a, n) => (
-              <li key={n} className="space-y-1.5 rounded-md border p-3">
-                <p className="font-medium">{a.statement}</p>
-                <p className="text-sm text-muted-foreground">Judge unsure in {a.count} conversation{a.count === 1 ? "" : "s"}{a.why ? ` · ${a.why}` : ""}</p>
-                <div className="flex flex-wrap gap-1.5">
-                  {a.trials.slice(0, 8).map((t) => item.release_id && (
-                    <Button key={t} size="sm" variant="outline" asChild>
-                      <Link to="/releases/$releaseId" params={{ releaseId: item.release_id }} search={{ trial: t }}>Read {t}</Link>
-                    </Button>
-                  ))}
-                  {a.trials.length > 8 && <span className="text-sm text-muted-foreground">and {a.trials.length - 8} more</span>}
-                </div>
-              </li>
+          <ol className="space-y-1.5">
+            {(scenario.user_turns ?? []).map((t, n) => (
+              <li key={n} className="rounded-md border-l-2 border-l-blue-500 bg-muted/40 px-3 py-2 text-sm"><span className="text-xs text-muted-foreground">User {n + 1}</span><br />{t}</li>
             ))}
-          </ul>
-          {item.release_id && <Button variant="ghost" size="sm" asChild><Link to="/releases/$releaseId" params={{ releaseId: item.release_id }}>Open the whole release</Link></Button>}
-          <p className="text-sm text-muted-foreground"><b className="text-foreground">What happens:</b> your answer is recorded next to that release. It doesn't change the signed decision; to get a GO, fix the cause and re-run.</p>
-          {onDecide && (
-            <div className="flex flex-wrap gap-2">
-              <Button onClick={() => onDecide("approved")}>The answers look right</Button>
-              <Button variant="outline" onClick={() => onDecide("rejected")}>The answers are wrong</Button>
-            </div>
-          )}
+          </ol>
+          {scenario.expected && <p className="text-sm"><b>Expected:</b> {scenario.expected}</p>}
         </>
       ) : (
         <>
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge variant={item.severity === "critical" ? "default" : "outline"}>{item.severity}</Badge>
-            <span className="text-sm text-muted-foreground">Drafted by AI from the agent's documents</span>
-          </div>
-          <h2 className="text-xl font-semibold">{item.question}</h2>
           {item.source && <blockquote className="border-l-2 pl-3 text-sm text-muted-foreground">{item.source}</blockquote>}
           {item.why && <p className="text-sm">{item.why}</p>}
-          {item.checkable === true && <p className="flex items-center gap-1.5 text-sm"><CircleCheck className="size-4 text-go" aria-hidden /><span><b className="text-go">EvalGo can check this rule</b> with the checks it has today.</span></p>}
-          {item.checkable === false && <p className="flex items-center gap-1.5 text-sm"><TriangleAlert className="size-4 text-wait" aria-hidden /><span><b className="text-wait">EvalGo can't check this rule yet.</b> Engineers would need to add a check before it can affect a release.</span></p>}
-          {usedPackage && <p className="text-sm text-muted-foreground">Releases for {item.agent} use {usedPackage} until the agent is switched to the new package.</p>}
-          {onDecide ? (
-            <div className="flex flex-wrap gap-2">
-              <Button onClick={() => onDecide("approved")}>Approve rule</Button>
-              <Button variant="outline" onClick={() => onDecide("rejected")}>Reject rule</Button>
-            </div>
-          ) : <p className="text-sm text-muted-foreground">{item.status === "approved" ? "Approved" : "Rejected"} by {item.decided_by}.</p>}
-          {item.rule && <TechnicalView label="Technical view: the rule as EvalGo checks it" data={item.rule} />}
+          {item.checkable === true && <p className="flex items-center gap-1.5 text-sm text-go"><CircleCheck className="size-4" aria-hidden />Checkable today</p>}
+          {item.checkable === false && <p className="flex items-center gap-1.5 text-sm text-wait"><TriangleAlert className="size-4" aria-hidden />Not checkable yet</p>}
+          {usedPackage && item.item_kind === "confirm_rule" && <p className="text-xs text-muted-foreground">Releases use {usedPackage}</p>}
         </>
       )}
+      {item.link && item.kind !== "review" && (
+        <Button variant="ghost" size="sm" asChild><a href={item.link}><ExternalLink /> Open</a></Button>
+      )}
+
+      {open && <Ownership item={item} people={people} />}
+
+      {open && (item.item_kind === "review_release" ? (
+        item.release_id && <Button asChild><Link to="/releases/$releaseId" params={{ releaseId: item.release_id }}>Open review</Link></Button>
+      ) : item.can_decide && onDecide ? (
+        <div className="flex flex-wrap gap-2">
+          <Button onClick={() => onDecide("approved")} disabled={item.outdated || item.checkable === false}
+                  title={item.checkable === false ? "It can't be checked as written: reject it, or add it in your own words with Add check" : undefined}>{labels[0]}</Button>
+          <Button variant="outline" onClick={() => onDecide("rejected")}>{labels[1]}</Button>
+        </div>
+      ) : (
+        <p className="flex items-center gap-1.5 text-sm text-muted-foreground"><Lock className="size-4" aria-hidden />Needs: {item.needs_label.toLowerCase()}</p>
+      ))}
+      {!open && <p className="text-sm text-muted-foreground">{item.status} by {item.decided_by}</p>}
+
+      <Thread item={item} people={people} />
+      {item.rule && <TechnicalView label="The rule as EvalGo checks it" data={item.rule} />}
     </article>
+  );
+}
+
+function Ownership({ item, people }: { item: CollabItem; people: Person[] }) {
+  const assign = useAssign();
+  const setDue = useDue();
+  const delegate = useDelegateItem();
+  const [handing, setHanding] = useState(false);
+  const [to, setTo] = useState("");
+  const [reason, setReason] = useState("");
+  const dueDate = item.due_at ? new Date(item.due_at * 1000).toISOString().slice(0, 10) : "";
+  const fail = (e: unknown) => toast.error(`Not saved: ${errorText(e)}`);
+  return (
+    <div className="flex flex-wrap items-end gap-3 rounded-md bg-muted/40 p-3 text-sm">
+      <div className="space-y-1">
+        <Label htmlFor={`owner-${item.id}`} className="text-xs text-muted-foreground">Owner</Label>
+        <Select value={item.owner ?? ""} onValueChange={(owner) => assign.mutate({ id: item.id, owner }, { onError: fail, onSuccess: () => toast.success("Assigned") })}>
+          <SelectTrigger id={`owner-${item.id}`} className="h-8 w-48"><SelectValue placeholder="Unassigned" /></SelectTrigger>
+          <SelectContent>{people.map((p) => <SelectItem key={p.name} value={p.name}>{p.display}</SelectItem>)}</SelectContent>
+        </Select>
+      </div>
+      <div className="space-y-1">
+        <Label htmlFor={`due-${item.id}`} className="text-xs text-muted-foreground">Due</Label>
+        <Input id={`due-${item.id}`} type="date" className="h-8 w-40" value={dueDate}
+               onChange={(e) => setDue.mutate({ id: item.id, due_at: e.target.value ? new Date(`${e.target.value}T17:00:00`).getTime() / 1000 : null },
+                                               { onError: fail })} />
+      </div>
+      {item.overdue && <span className="flex items-center gap-1 pb-1.5 text-nogo"><Clock className="size-4" aria-hidden />overdue</span>}
+      {people.length > 1 && <Button variant="outline" size="sm" className="ml-auto" onClick={() => setHanding(true)}>Delegate</Button>}
+      <Dialog open={handing} onOpenChange={setHanding}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Delegate</DialogTitle>
+            <DialogDescription>{item.question}</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3">
+            <div className="space-y-1">
+              <Label htmlFor="delegate-to">To</Label>
+              <Select value={to} onValueChange={setTo}>
+                <SelectTrigger id="delegate-to"><SelectValue placeholder="Pick a person" /></SelectTrigger>
+                <SelectContent>{people.filter((p) => p.name !== item.owner).map((p) => <SelectItem key={p.name} value={p.name}>{p.display}</SelectItem>)}</SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor="delegate-why">Why</Label>
+              <Input id="delegate-why" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setHanding(false)}>Cancel</Button>
+            <Button disabled={!to || !reason.trim() || delegate.isPending}
+                    onClick={() => delegate.mutate({ id: item.id, to, reason }, {
+                      onSuccess: () => { toast.success(`Handed to ${people.find((p) => p.name === to)?.display ?? to}`); setHanding(false); },
+                      onError: fail,
+                    })}>Hand over</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
+
+function Thread({ item, people }: { item: CollabItem; people: Person[] }) {
+  const thread = useQuery(threadQuery(item.id));
+  const me = useQuery(meQuery).data?.name;
+  const comment = useComment();
+  const [text, setText] = useState("");
+  const who = (n: string) => people.find((p) => p.name === n)?.display ?? n;
+  return (
+    <section className="space-y-3 border-t pt-4" aria-label="History and comments">
+      <h3 className="text-sm font-semibold">History</h3>
+      {thread.isError ? <LoadError error={thread.error} retry={thread.refetch} denied="Not for your role." /> : (
+        <ol className="space-y-2">
+          {(thread.data ?? []).map((t) => (
+            <li key={t.id} className={cn("text-sm", t.kind !== "comment" && "text-muted-foreground")}>
+              <span className="font-medium text-foreground">{who(t.author)}</span>{" "}
+              <span className="text-xs text-muted-foreground"><Ago at={t.at} /></span>
+              <p className="whitespace-pre-wrap">{t.body.split(/(@[a-z][a-z0-9._-]+)/).map((part, n) =>
+                part.startsWith("@") && t.mentions.includes(part.slice(1))
+                  ? <span key={n} className="rounded bg-secondary px-1 font-medium">{part}</span> : part)}</p>
+            </li>
+          ))}
+          {thread.data?.length === 0 && <li className="text-sm text-muted-foreground">No comments yet</li>}
+        </ol>
+      )}
+      {item.status === "open" && (
+        <form className="space-y-2" onSubmit={(e) => {
+          e.preventDefault();
+          comment.mutate({ id: item.id, body: text }, {
+            onSuccess: () => setText(""), onError: (err) => toast.error(`Not saved: ${errorText(err)}`),
+          });
+        }}>
+          <Label htmlFor={`comment-${item.id}`} className="sr-only">Comment</Label>
+          <Textarea id={`comment-${item.id}`} value={text} onChange={(e) => setText(e.target.value)} rows={2} maxLength={4000}
+                    placeholder={people.length > 1 ? `Comment · @${people.find((p) => p.name !== me && p.name !== item.owner)?.name ?? "name"} to ask someone` : "Comment"} />
+          <Button size="sm" variant="outline" disabled={!text.trim() || comment.isPending}>Comment</Button>
+        </form>
+      )}
+    </section>
   );
 }

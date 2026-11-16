@@ -20,6 +20,10 @@ import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
+import { ReleaseCompare } from "@/components/release-compare";
+import { ReleaseDecisions } from "@/components/release-decisions";
+import { ReleaseExports } from "@/components/release-exports";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export function ReleaseView({ id, onOpenTrial }: { id: string; onOpenTrial: (trialId: string) => void }) {
   const q = useQuery(releaseQuery(id));
@@ -27,8 +31,18 @@ export function ReleaseView({ id, onOpenTrial }: { id: string; onOpenTrial: (tri
   if (q.isError) return <ErrorState error={q.error} retry={q.refetch} />;
   const r = q.data;
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <Summary r={r} onOpenTrial={onOpenTrial} />
+      <ReleaseDecisions releaseId={id} />
+      <Tabs defaultValue="findings">
+        <TabsList>
+          <TabsTrigger value="findings">Findings</TabsTrigger>
+          <TabsTrigger value="changes">What changed</TabsTrigger>
+          <TabsTrigger value="export">Export</TabsTrigger>
+        </TabsList>
+        <TabsContent value="changes" className="pt-3"><ReleaseCompare releaseId={id} /></TabsContent>
+        <TabsContent value="export" className="pt-3"><ReleaseExports releaseId={id} /></TabsContent>
+        <TabsContent value="findings" className="space-y-8 pt-3">
       {(r.problems.length > 0 || r.issues.length > 0) && <Findings r={r} onOpenTrial={onOpenTrial} />}
       <CriticalRules r={r} />
       <Trials r={r} onOpenTrial={onOpenTrial} />
@@ -47,6 +61,8 @@ export function ReleaseView({ id, onOpenTrial }: { id: string; onOpenTrial: (tri
         </section>
       )}
       <TechnicalView label="Technical view: the signed decision (in-toto Statement)" data={r.statement} />
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }
@@ -56,15 +72,26 @@ function Summary({ r, onOpenTrial }: { r: ReleaseDetail; onOpenTrial: (t: string
     <section className="space-y-4 rounded-xl border p-5">
       <div className="flex flex-wrap items-center gap-2">
         <DecisionBadge decision={r.decision} size="lg" />
+        {r.gate_refuses && <span className="rounded-md bg-nogo-bg px-1.5 py-0.5 text-xs font-semibold text-nogo">Gate refuses</span>}
         {r.kind === "practice" && <PracticeBadge />}
         {r.kind === "selftest" && <Badge variant="outline">Self-test of EvalGo</Badge>}
       </div>
       <div className="space-y-1">
         <h1 className="text-2xl font-semibold tracking-tight">
-          {r.kind === "practice" ? `Practice result: ${r.decision.label}` : r.kind === "selftest" ? "Self-test: a deliberately broken build" : r.decision.sentence}
+          {r.kind === "practice" ? `Practice result: ${r.decision.label}` : r.kind === "selftest" ? "Self-test: a deliberately broken build"
+            : r.superseded_by ? "Replaced by a newer run" : r.decision.sentence}
         </h1>
         {r.explanation && <p className="text-muted-foreground">{r.explanation}</p>}
-        {r.kind === "real" && r.decision.code === "GO" && r.limited_coverage && (
+        {r.gate_refuses && (
+          <p className="text-nogo">
+            {r.gate_refuses}{" "}
+            {r.superseded_by && (
+              <Link to="/agents/$name" params={{ name: r.agent }} search={{ tab: "runs", release: r.superseded_by }}
+                    className="font-medium underline underline-offset-4">Open the newer run</Link>
+            )}
+          </p>
+        )}
+        {r.kind === "real" && r.decision.code === "GO" && !r.superseded_by && r.limited_coverage && (
           <p className="text-muted-foreground">Within what EvalGo can see: this agent has limited coverage.</p>
         )}
       </div>
@@ -92,7 +119,6 @@ function Summary({ r, onOpenTrial }: { r: ReleaseDetail; onOpenTrial: (t: string
               </li>
             ))}
           </ol>
-          {r.steps.some((s) => s.command) && <p className="text-xs text-muted-foreground">Or use <b>Re-run</b> below: EvalGo's harness runs it in its isolated machine.</p>}
         </div>
       )}
       <div className="flex flex-wrap gap-2 border-t pt-4">
@@ -187,24 +213,35 @@ function CriticalRules({ r }: { r: ReleaseDetail }) {
   if (!r.critical.length) return null;
   return (
     <section className="space-y-2">
-      <h2 className="text-lg font-semibold">Critical rules</h2>
-      <p className="text-sm text-muted-foreground">A GO needs {r.needed_trials ?? "enough"} passing trials for every critical rule, and none broken.</p>
+      <h2 className="text-lg font-semibold" title={`A GO needs ${r.needed_trials ?? "enough"} passing conversations for every critical rule, and none broken.`}>
+        Critical rules <span className="text-sm font-normal text-muted-foreground">· {r.needed_trials ?? "—"} passing needed</span>
+      </h2>
       <div className="rounded-lg border">
         <Table>
           <TableHeader><TableRow><TableHead>Rule</TableHead><TableHead className="w-28">Passing trials</TableHead><TableHead>What they show</TableHead></TableRow></TableHeader>
           <TableBody>
-            {r.critical.map((c) => (
-              <TableRow key={c.rule_id} className="align-top">
-                <TableCell className="whitespace-normal">{c.statement}</TableCell>
-                <TableCell className="whitespace-nowrap tabular-nums">
-                  {c.passing} passed{r.needed_trials ? <> · needs {r.needed_trials}{c.passing >= r.needed_trials && <span className="text-go"> ✓</span>}</> : ""}
-                </TableCell>
-                <TableCell className="whitespace-normal text-sm text-muted-foreground">
-                  <b className="text-foreground">{r.needed_trials && c.passing >= r.needed_trials ? "Enough passing trials." : "Not enough evidence yet."}</b>{" "}
-                  {c.bound_pct != null ? `With ${c.passing} passing trials and no failures, we're 95% sure it fails less than ${c.bound_pct}% of the time. More trials narrow this.` : "No passing trials yet."}
-                </TableCell>
-              </TableRow>
-            ))}
+            {r.critical.map((c) => {
+              // Broken conversations for this rule, from the release's own findings (never assume none).
+              const broken = r.problems.filter((p) => p.rule_id === c.rule_id && p.tone === "nogo").reduce((n, p) => n + p.count, 0);
+              const enough = !!r.needed_trials && c.passing >= r.needed_trials && !broken;
+              return (
+                <TableRow key={c.rule_id} className="align-top">
+                  <TableCell className="whitespace-normal">{c.statement}</TableCell>
+                  <TableCell className="whitespace-nowrap tabular-nums">
+                    {c.passing} passed{broken ? <span className="text-nogo"> · {broken} broken</span> : null}
+                    {r.needed_trials ? <> · needs {r.needed_trials}{enough && <span className="text-go"> ✓</span>}</> : ""}
+                  </TableCell>
+                  <TableCell className="whitespace-normal text-sm">
+                    {broken ? <OutcomeText label="Broken" tone="nogo" /> : (
+                      <span title={c.bound_pct != null && c.passing ? `${c.passing} passing, none broken: 95% sure it fails less than ${c.bound_pct}% of the time` : undefined}
+                            className={enough ? "text-go" : "text-muted-foreground"}>
+                        {enough ? `Enough · fails < ${c.bound_pct}%` : c.passing ? "Not enough evidence" : "No passing conversations"}
+                      </span>
+                    )}
+                  </TableCell>
+                </TableRow>
+              );
+            })}
           </TableBody>
         </Table>
       </div>
@@ -215,11 +252,8 @@ function CriticalRules({ r }: { r: ReleaseDetail }) {
 function Trials({ r, onOpenTrial }: { r: ReleaseDetail; onOpenTrial: (t: string) => void }) {
   return (
     <section className="space-y-2">
-      <h2 className="text-lg font-semibold">Trials</h2>
-      <p className="text-sm text-muted-foreground">
-        Each trial is one test conversation; open one to read it. “Didn't apply” means the situation a rule covers didn't come up.
-        {!r.per_trial && " This release was signed before EvalGo recorded which trial each outcome came from, so outcomes are counted per scenario."}
-      </p>
+      <h2 className="text-lg font-semibold" title="“Didn't apply”: the situation a rule covers didn't come up in that conversation.">Conversations</h2>
+      {!r.per_trial && <Badge variant="outline" title="Signed before EvalGo recorded which conversation each outcome came from">Counted per scenario</Badge>}
       {r.per_trial ? (
         <ul className="divide-y rounded-lg border">
           {r.trials.map((t) => (

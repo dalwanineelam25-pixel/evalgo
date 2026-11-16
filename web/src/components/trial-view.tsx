@@ -1,12 +1,17 @@
-// One test conversation: the rules it touched, what happened step by step, and what
-// changed in the agent's records (UX §7.4 layers 2–3). Opens in the side panel.
+// One test conversation, in three layers (UX §7.4; R12): what failed (business), the
+// conversation and what changed in the agent's records (evidence), and the trace
+// (engineering). Opens in a drawer from Runs, Traces and the result.
 import { useQuery } from "@tanstack/react-query";
-import { Info, TriangleAlert } from "lucide-react";
+import { Lock, TriangleAlert } from "lucide-react";
+import { useState } from "react";
+import type { TranscriptStep, TrialDetail } from "@/api/gen/types.gen";
 import { trialQuery } from "@/api/queries";
 import { OutcomeText, PracticeBadge } from "@/components/decision";
-import { ErrorState, LoadingRows, TechnicalView } from "@/components/states";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { EmptyState, ErrorState, LoadingRows, TechnicalView } from "@/components/states";
+import { TraceView } from "@/components/trace-view";
 import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
 const WHO_STYLE: Record<string, string> = {
@@ -17,82 +22,114 @@ const WHO_STYLE: Record<string, string> = {
   error: "border-l-nogo",
 };
 
-export function TrialView({ releaseId, trialId }: { releaseId: string; trialId: string }) {
+export function Transcript({ steps }: { steps: TranscriptStep[] }) {
+  return (
+    <ol className="space-y-2">
+      {steps.map((s, i) => (
+        <li key={i} className={cn("space-y-1 border-l-4 py-1 pl-3", WHO_STYLE[s.who])}>
+          <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+            <span>{s.label}{s.latency_ms != null ? ` · ${s.latency_ms} ms` : ""}</span>
+            {s.stopped_here && <Badge variant="outline" className="border-nogo text-nogo">Stopped here</Badge>}
+          </div>
+          {s.tools.length > 0 && <div className="flex flex-wrap gap-1">{s.tools.map((x, n) => <Badge key={n} variant="secondary" className="font-mono">{x}</Badge>)}</div>}
+          {s.text && <p className={cn("whitespace-pre-wrap text-sm", s.who === "error" && "text-nogo")}>{s.text}</p>}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+export type Layer = "checks" | "evidence" | "trace";
+
+export function TrialView({ releaseId, trialId, layer }: { releaseId: string; trialId: string; layer?: Layer }) {
   const q = useQuery(trialQuery(releaseId, trialId));
   if (q.isPending) return <LoadingRows rows={5} />;
   if (q.isError) return <ErrorState error={q.error} retry={q.refetch} />;
-  const t = q.data;
+  return <Layers t={q.data} layer={layer} />;
+}
+
+function Layers({ t, layer }: { t: TrialDetail; layer?: Layer }) {
+  const bad = t.outcomes.filter((o) => ["FAIL", "NEEDS_REVIEW", "INCOMPLETE"].includes(o.outcome));
+  // Per-field access (W6, A2): some roles get the conversation without raw tool data.
+  const restricted = ((t as { restricted?: string[] }).restricted ?? []).length > 0;
+  const [tab, setTab] = useState<Layer>(layer ?? (bad.length || t.stopped ? "checks" : "trace"));
   return (
-    <div className="space-y-6">
-      <div className="space-y-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <h2 className="text-xl font-semibold">Trial {t.id}</h2>
-          {t.practice && <PracticeBadge />}
-        </div>
-        <p className="text-sm text-muted-foreground">One test conversation from scenario {t.scenario}. EvalGo played the user, then checked what the agent changed.</p>
-      </div>
-
-      {t.stopped && (
-        <Alert className="border-wait text-wait">
-          <TriangleAlert />
-          <AlertTitle>This trial stopped early</AlertTitle>
-          <AlertDescription className="text-foreground">{t.stopped.charAt(0).toUpperCase() + t.stopped.slice(1)}. The conversation ended at the step marked below, so rules it didn't reach can't count as passed.</AlertDescription>
-        </Alert>
-      )}
-      <Alert>
-        <Info />
-        <AlertTitle>Test data</AlertTitle>
-        <AlertDescription>Every person, email address and card number here is made up for testing.</AlertDescription>
-      </Alert>
-
-      <section className="space-y-2">
-        <h3 className="font-semibold">Rules in this trial</h3>
-        {t.per_trial ? (
-          t.outcomes.length ? (
-            <ul className="space-y-2">
-              {t.outcomes.map((o, i) => (
-                <li key={i} className="rounded-md border p-3 text-sm">
-                  <OutcomeText label={o.label} tone={o.tone} /> · {o.statement}
-                  <p className="text-xs text-muted-foreground">When it applies: {o.trigger}{o.requirement ? ` · What was required: ${o.requirement}` : ""}</p>
-                </li>
-              ))}
-            </ul>
-          ) : <p className="text-sm text-muted-foreground">No rule outcomes were recorded for this trial.</p>
-        ) : (
-          <>
-            <p className="text-sm text-muted-foreground">This release was signed before EvalGo recorded which trial each outcome came from. Totals for scenario {t.scenario}:</p>
-            <ul className="space-y-0.5 text-sm">{t.scenario_totals.map(([o, n], i) => <li key={i}><OutcomeText label={o.label} tone={o.tone} /> × {n} · {o.statement}</li>)}</ul>
-          </>
+    <div className="@container space-y-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="font-mono text-sm">{t.scenario} · {t.id}</span>
+        {t.practice && <PracticeBadge />}
+        {t.stopped && <Badge variant="outline" className="border-wait text-wait"><TriangleAlert /> Stopped early</Badge>}
+        {restricted && (
+          <Tooltip>
+            <TooltipTrigger asChild><Badge variant="outline" tabIndex={0}><Lock /> Raw details hidden</Badge></TooltipTrigger>
+            <TooltipContent>Hidden for your role: raw evidence, record values and model text</TooltipContent>
+          </Tooltip>
         )}
-      </section>
-
-      <section className="space-y-2">
-        <h3 className="font-semibold">What happened</h3>
-        <ol className="space-y-2">
-          {t.transcript.map((s, i) => (
-            <li key={i} className={cn("space-y-1 border-l-4 py-1 pl-3", WHO_STYLE[s.who])}>
-              <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                <span>{s.label}{s.latency_ms != null ? ` · ${s.latency_ms} ms` : ""}</span>
-                {s.stopped_here && <Badge variant="outline" className="border-nogo text-nogo">Stopped here</Badge>}
+        {t.hidden && (
+          <Tooltip>
+            <TooltipTrigger asChild><Badge variant="outline" tabIndex={0}><Lock /> Holdout</Badge></TooltipTrigger>
+            <TooltipContent>A holdout conversation: its content is only for people with holdout access</TooltipContent>
+          </Tooltip>
+        )}
+        <Tooltip>
+          <TooltipTrigger asChild><Badge variant="outline" tabIndex={0}>Test data</Badge></TooltipTrigger>
+          <TooltipContent>Every person, email and card number here is made up</TooltipContent>
+        </Tooltip>
+      </div>
+      <Tabs value={tab} onValueChange={(v) => setTab(v as Layer)}>
+        <TabsList>
+          <TabsTrigger value="checks">Checks{bad.length > 0 && <span className="ml-1 text-nogo tabular-nums">{bad.length}</span>}</TabsTrigger>
+          <TabsTrigger value="evidence">Conversation</TabsTrigger>
+          <TabsTrigger value="trace">Trace</TabsTrigger>
+        </TabsList>
+        <TabsContent value="checks" className="space-y-3 pt-3">
+          {t.stopped && <p className="rounded-md border border-wait/50 bg-wait-bg p-3 text-sm"><span className="font-medium text-wait">Stopped early:</span> {t.stopped}</p>}
+          {t.per_trial ? (
+            t.outcomes.length ? (
+              <ul className="divide-y rounded-md border">
+                {[...bad, ...t.outcomes.filter((o) => !bad.includes(o))].map((o, i) => (
+                  <li key={i} className="space-y-1 p-3 text-sm">
+                    <div className="flex items-start gap-2"><OutcomeText label={o.label} tone={o.tone} className="shrink-0" /><span>{o.statement}</span></div>
+                    <dl className="grid grid-cols-[auto_1fr] gap-x-3 text-xs text-muted-foreground">
+                      <dt>When</dt><dd>{o.trigger}</dd>
+                      {o.requirement && <><dt>Needed</dt><dd>{o.requirement}</dd></>}
+                    </dl>
+                  </li>
+                ))}
+              </ul>
+            ) : <p className="text-sm text-muted-foreground">No rule outcomes recorded</p>
+          ) : (
+            <>
+              <Badge variant="outline">Scenario totals only</Badge>
+              <ul className="space-y-0.5 text-sm">{t.scenario_totals.map(([o, n], i) => <li key={i}><OutcomeText label={o.label} tone={o.tone} /> × {n} · {o.statement}</li>)}</ul>
+            </>
+          )}
+        </TabsContent>
+        <TabsContent value="evidence" className="space-y-5 pt-3">
+          {t.hidden ? <HiddenHoldout /> : <>
+          <Transcript steps={t.transcript} />
+          <section className="space-y-2">
+            <h4 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Records changed</h4>
+            {t.changes.length ? t.changes.map((c) => (
+              <div key={c.table} className="rounded-md border p-3 text-sm">
+                <p><b>{c.table}</b> <span className="text-muted-foreground tabular-nums">{c.added} added · {c.changed.length} changed · {c.removed} removed</span></p>
+                {c.changed.map((x, i) => <p key={i} className="text-xs"><span className="font-mono">{x.key}.{x.field}</span>: {x.before} → <b>{x.after}</b></p>)}
               </div>
-              {s.tools.length > 0 && <div className="flex flex-wrap gap-1">{s.tools.map((x, n) => <Badge key={n} variant="secondary" className="font-mono">{x}</Badge>)}</div>}
-              {s.text && <p className={cn("whitespace-pre-wrap text-sm", s.who === "error" && "text-nogo")}>{s.text}</p>}
-            </li>
-          ))}
-        </ol>
-      </section>
-
-      <section className="space-y-2">
-        <h3 className="font-semibold">What changed in the agent's records</h3>
-        {t.changes.length ? t.changes.map((c) => (
-          <div key={c.table} className="rounded-md border p-3 text-sm">
-            <p><b>{c.table}</b> <span className="text-muted-foreground">{c.added} added · {c.changed.length} changed · {c.removed} removed</span></p>
-            {c.changed.map((x, i) => <p key={i} className="text-xs"><span className="font-mono">{x.key}.{x.field}</span>: {x.before} → <b>{x.after}</b></p>)}
-          </div>
-        )) : <p className="text-sm text-muted-foreground">No records changed.</p>}
-      </section>
-
-      <TechnicalView label="Technical view: evidence records" data={t.evidence} />
+            )) : <p className="text-sm text-muted-foreground">None</p>}
+          </section>
+          </>}
+        </TabsContent>
+        <TabsContent value="trace" className="space-y-4 pt-3">
+          {t.hidden ? <HiddenHoldout /> : <>
+            <TraceView trace={t.trace} />
+            {!restricted && <TechnicalView label="Raw evidence" data={t.evidence} />}
+          </>}
+        </TabsContent>
+      </Tabs>
     </div>
   );
+}
+
+function HiddenHoldout() {
+  return <EmptyState icon={<Lock />} title="Holdout">Only people with holdout access see its content</EmptyState>;
 }
