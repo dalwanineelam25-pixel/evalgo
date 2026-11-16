@@ -1,11 +1,12 @@
 // Overview: the decision and its one next action, where the agent is on the journey,
 // four facts that open their tab, the brief, and the latest runs. Persona: everyone.
 import { useQuery } from "@tanstack/react-query";
+import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, ChevronRight, FlaskConical, ListChecks } from "lucide-react";
 import type { AgentDetail } from "@/api/gen/types.gen";
 import { agentQuery, agentReleasesQuery } from "@/api/queries";
-import { Ago, DecisionBadge } from "@/components/decision";
+import { Ago, DecisionBadge, nextAction, type NextAction } from "@/components/decision";
 import { JobsList } from "@/components/jobs-list";
 import { SetupStrip } from "@/components/setup-strip";
 import { changesQuery } from "@/api/release";
@@ -46,25 +47,25 @@ export function OverviewTab({ agent }: { agent: string }) {
 function DecisionPanel({ a }: { a: AgentDetail }) {
   const r = a.row;
   const set = useAgentNav();
-  const code = r.decision.code;
-  const action =
-    r.superseded_by ? <Button onClick={() => set({ tab: "runs", release: r.superseded_by! })}>Open result <ArrowRight /></Button>
-    : r.gate_refuses ? <Button onClick={() => set({ tab: "evaluation" })}>Adopt standards <ArrowRight /></Button>
-    : code === "NEEDS_REVIEW" ? <Button asChild><Link to="/inbox" search={{ agent: r.name }}>Review in Inbox <ArrowRight /></Link></Button>
-    : (code === "NO_GO" || code === "INCOMPLETE") && r.release_id ? (
+  const next = nextAction(r);
+  const actions: Record<NonNullable<NextAction>, ReactNode> = {
+    open_newer: <Button onClick={() => set({ tab: "runs", release: r.superseded_by! })}>Open result <ArrowRight /></Button>,
+    adopt: <Button onClick={() => set({ tab: "evaluation" })}>Adopt standards <ArrowRight /></Button>,
+    gate: <Button onClick={() => set({ tab: "gate" })}>Open gate <ArrowRight /></Button>,
+    inbox: <Button asChild><Link to="/inbox" search={{ agent: r.name }}>Review in Inbox <ArrowRight /></Link></Button>,
+    open_failing: (
       <Button onClick={() => set({ tab: "runs", release: r.release_id!, trial: r.next_trial ?? undefined })}>
-        {r.next_trial ? `Open ${r.next_trial}` : "Open result"} <ArrowRight />
-      </Button>)
-    : !r.runnable ? null
-    : code === null || code === "EXPIRED" || code === "OUTDATED" ? <Button onClick={() => set({ run: true, rerun: undefined })}>Run evaluation</Button>
-    : !r.ci.enforced ? <Button variant="outline" onClick={() => set({ tab: "gate" })}>Wire the gate <ArrowRight /></Button>
-    : null;
+        {r.next_trial ? "Open failing conversation" : "Open result"} <ArrowRight />
+      </Button>),
+    run: <Button onClick={() => set({ run: true, rerun: undefined })}>Run evaluation</Button>,
+    wire: <Button variant="outline" onClick={() => set({ tab: "gate" })}>Wire the gate <ArrowRight /></Button>,
+  };
+  const action = next ? actions[next] : null;
   return (
     <section className="flex flex-wrap items-center gap-4 rounded-lg border p-4" aria-label="Release decision">
       <div className="min-w-0 grow basis-64 space-y-1">
         <div className="flex flex-wrap items-center gap-2">
           <DecisionBadge decision={r.decision} size="lg" />
-          {r.gate_refuses && <GateRefuses reason={r.gate_refuses} />}
           <span className="text-xs text-muted-foreground">
             {r.evaluated_at ? <>Real model · <Ago at={r.evaluated_at} /></> : "No real-model run"}
           </span>
@@ -76,18 +77,6 @@ function DecisionPanel({ a }: { a: AgentDetail }) {
       </div>
       {action}
     </section>
-  );
-}
-
-/** Decision 012: the signed decision is GO, but the gate refuses it (a required standard isn't covered). */
-export function GateRefuses({ reason }: { reason: string }) {
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <span tabIndex={0} className="inline-flex items-center gap-1 rounded-md bg-nogo-bg px-1.5 py-0.5 text-xs font-semibold text-nogo">Gate refuses</span>
-      </TooltipTrigger>
-      <TooltipContent className="max-w-80">{reason}</TooltipContent>
-    </Tooltip>
   );
 }
 

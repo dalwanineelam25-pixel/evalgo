@@ -1318,6 +1318,64 @@
     }
    }
   },
+  "/api/gateway/models": {
+   "get": {
+    "summary": "Get Gateway Models",
+    "operationId": "get_gateway_models_api_gateway_models_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/GatewayModels"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/agents/{name}/contract": {
+   "get": {
+    "summary": "Contract",
+    "description": "How EvalGo calls an agent connected from its own repository, and the test conversation's outcome.\nFor a connection that failed, the settings it was tried with, so \"Try again\" keeps them.",
+    "operationId": "contract_api_agents__name__contract_get",
+    "parameters": [
+     {
+      "name": "name",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Name"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Contract"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/agents/{name}/live": {
    "get": {
     "summary": "Live",
@@ -4792,6 +4850,92 @@
     }
    }
   },
+  "/api/library/objects/{kind}/{oid}/{version}/checks": {
+   "post": {
+    "summary": "Add Standard Check",
+    "operationId": "add_standard_check_api_library_objects__kind___oid___version__checks_post",
+    "parameters": [
+     {
+      "name": "kind",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Kind"
+      }
+     },
+     {
+      "name": "oid",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Oid"
+      }
+     },
+     {
+      "name": "version",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Version"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/LibStandardCheckIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LibStandardCheckOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/library/approvers": {
+   "get": {
+    "summary": "Approvers",
+    "description": "Who approves an exception to an org standard and who publishes one, as enforced today:\nthe roles come from evalgo/auth.py; a second person is always needed (library._apply_exception\nand library._publish refuse the requester). Shown read-only; roles change in People and access.",
+    "operationId": "approvers_api_library_approvers_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LibApprovers"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/judges": {
    "get": {
     "summary": "List Judges",
@@ -5341,6 +5485,155 @@
     }
    }
   },
+  "/api/agents/{name}/checks/{rule_id}/judge": {
+   "get": {
+    "summary": "Check Judge",
+    "operationId": "check_judge_api_agents__name__checks__rule_id__judge_get",
+    "parameters": [
+     {
+      "name": "name",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Name"
+      }
+     },
+     {
+      "name": "rule_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Rule Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CheckJudge"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/agents/{name}/checks/{rule_id}/judge/answers": {
+   "get": {
+    "summary": "Judge Answers",
+    "operationId": "judge_answers_api_agents__name__checks__rule_id__judge_answers_get",
+    "parameters": [
+     {
+      "name": "name",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Name"
+      }
+     },
+     {
+      "name": "rule_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Rule Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/JudgeQueueItem"
+         },
+         "title": "Response Judge Answers Api Agents  Name  Checks  Rule Id  Judge Answers Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/agents/{name}/checks/{rule_id}/judge/test-set": {
+   "post": {
+    "summary": "Judge Test Set",
+    "description": "The agent's judge as a Library draft (same id, same definition), with the people's labels as cases.",
+    "operationId": "judge_test_set_api_agents__name__checks__rule_id__judge_test_set_post",
+    "parameters": [
+     {
+      "name": "name",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Name"
+      }
+     },
+     {
+      "name": "rule_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Rule Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TestSetOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/agents/{name}/golden": {
    "get": {
     "summary": "Golden Set",
@@ -5745,6 +6038,155 @@
          "type": "object",
          "additionalProperties": true,
          "title": "Response Adopt Pack Api Agents  Name  Golden Packs Post"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/agents/{name}/checks/results": {
+   "get": {
+    "summary": "Check Results",
+    "description": "How each check did in the agent's newest real-model run (practice runs and deliberately broken\nbuilds never count): the plan's \"Last run\" column. Display only; the decision stays the gate's.",
+    "operationId": "check_results_api_agents__name__checks_results_get",
+    "parameters": [
+     {
+      "name": "name",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Name"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CheckResults"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/agents/{name}/golden/{sid}/fields": {
+   "put": {
+    "summary": "Set Fields",
+    "description": "Give a conversation the values the rules need (who is signed in, which booking): a person's edit.",
+    "operationId": "set_fields_api_agents__name__golden__sid__fields_put",
+    "parameters": [
+     {
+      "name": "name",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Name"
+      }
+     },
+     {
+      "name": "sid",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Sid"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/FieldsIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/GoldenCaseOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/agents/{name}/golden/new": {
+   "post": {
+    "summary": "Write Conversation",
+    "description": "A conversation a person writes, straight into the golden set as core (they wrote it, so it's reviewed).",
+    "operationId": "write_conversation_api_agents__name__golden_new_post",
+    "parameters": [
+     {
+      "name": "name",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Name"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/NewConversationIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/GoldenCaseOut"
         }
        }
       }
@@ -6838,6 +7280,46 @@
        "application/json": {
         "schema": {
          "$ref": "#/components/schemas/DecisionOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/inbox/items/{item_id}/plain-words-check": {
+   "post": {
+    "summary": "Plain Words Check",
+    "description": "B3 (new-user test, 16 Nov): a drafted rule EvalGo can't check as written isn't a dead end. It\nbecomes a draft check in plain words (the \"Add check\" path: a code check where a pattern fits,\nelse an LLM judge that only reports until it's tested), and the drafted rule is rejected with\nthat reason. The draft still needs a person's approval before it can affect the gate.",
+    "operationId": "plain_words_check_api_inbox_items__item_id__plain_words_check_post",
+    "parameters": [
+     {
+      "name": "item_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Item Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PlainCheckOut"
         }
        }
       }
@@ -10453,11 +10935,6 @@
      },
      "decision": {
       "$ref": "#/components/schemas/Decision"
-     },
-     "gate_refuses": {
-      "type": "boolean",
-      "title": "Gate Refuses",
-      "default": false
      }
     },
     "type": "object",
@@ -10821,6 +11298,17 @@
       ],
       "title": "Gate Refuses"
      },
+     "readiness": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Readiness"
+     },
      "superseded_by": {
       "anyOf": [
        {
@@ -10988,6 +11476,28 @@
      "enabled"
     ],
     "title": "AgentScheduleIn"
+   },
+   "Answer": {
+    "properties": {
+     "decision": {
+      "type": "string",
+      "enum": [
+       "approved",
+       "rejected"
+      ],
+      "title": "Decision"
+     },
+     "label": {
+      "type": "string",
+      "title": "Label"
+     }
+    },
+    "type": "object",
+    "required": [
+     "decision",
+     "label"
+    ],
+    "title": "Answer"
    },
    "ApproveIn": {
     "properties": {
@@ -11171,6 +11681,59 @@
      "url"
     ],
     "title": "BlackBoxEndpointIn"
+   },
+   "Blocker": {
+    "properties": {
+     "problem": {
+      "type": "string",
+      "title": "Problem"
+     },
+     "fix": {
+      "type": "string",
+      "title": "Fix"
+     },
+     "step": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "rules",
+         "conversations"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Step"
+     },
+     "scenario": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Scenario"
+     },
+     "rules": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Rules",
+      "default": []
+     }
+    },
+    "type": "object",
+    "required": [
+     "problem",
+     "fix"
+    ],
+    "title": "Blocker",
+    "description": "Something that would stop a run after it started (new-user test B2, 16 Nov: two runs crashed\nwith raw Python errors). Found before Start, in plain words, with the step that fixes it."
    },
    "Brief": {
     "properties": {
@@ -12202,6 +12765,17 @@
        }
       ],
       "title": "Expected"
+     },
+     "check": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Check"
      }
     },
     "type": "object",
@@ -12346,6 +12920,141 @@
      "plain"
     ],
     "title": "CheckEnforced"
+   },
+   "CheckJudge": {
+    "properties": {
+     "judge": {
+      "type": "string",
+      "title": "Judge"
+     },
+     "trusted": {
+      "type": "boolean",
+      "title": "Trusted"
+     },
+     "why": {
+      "type": "string",
+      "title": "Why"
+     },
+     "to_label": {
+      "type": "integer",
+      "title": "To Label"
+     },
+     "labelled": {
+      "type": "integer",
+      "title": "Labelled"
+     },
+     "library_status": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Library Status"
+     },
+     "library_version": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Library Version"
+     },
+     "adoptable": {
+      "type": "boolean",
+      "title": "Adoptable"
+     }
+    },
+    "type": "object",
+    "required": [
+     "judge",
+     "trusted",
+     "why",
+     "to_label",
+     "labelled",
+     "library_status",
+     "library_version",
+     "adoptable"
+    ],
+    "title": "CheckJudge"
+   },
+   "CheckResult": {
+    "properties": {
+     "counts": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "type": "object",
+      "title": "Counts"
+     }
+    },
+    "type": "object",
+    "required": [
+     "counts"
+    ],
+    "title": "CheckResult"
+   },
+   "CheckResults": {
+    "properties": {
+     "release_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Release Id"
+     },
+     "decision": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Decision"
+     },
+     "at": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "At"
+     },
+     "conversations": {
+      "type": "integer",
+      "title": "Conversations"
+     },
+     "rules": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/CheckResult"
+      },
+      "type": "object",
+      "title": "Rules"
+     }
+    },
+    "type": "object",
+    "required": [
+     "release_id",
+     "decision",
+     "at",
+     "conversations",
+     "rules"
+    ],
+    "title": "CheckResults"
    },
    "CheckRow": {
     "properties": {
@@ -13015,6 +13724,9 @@
      "mine": {
       "type": "boolean",
       "title": "Mine"
+     },
+     "card": {
+      "$ref": "#/components/schemas/ReviewCard"
      }
     },
     "type": "object",
@@ -13049,7 +13761,8 @@
      "can_decide",
      "independent",
      "asked_by",
-     "mine"
+     "mine",
+     "card"
     ],
     "title": "CollabItem"
    },
@@ -13692,6 +14405,160 @@
     ],
     "title": "ContainmentIn"
    },
+   "Contract": {
+    "properties": {
+     "agent": {
+      "type": "string",
+      "title": "Agent"
+     },
+     "source_kind": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source Kind"
+     },
+     "origin": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Origin"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "port": {
+      "type": "integer",
+      "title": "Port"
+     },
+     "health": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Health"
+     },
+     "path": {
+      "type": "string",
+      "title": "Path"
+     },
+     "message_field": {
+      "type": "string",
+      "title": "Message Field"
+     },
+     "reply_field": {
+      "type": "string",
+      "title": "Reply Field"
+     },
+     "session_field": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Session Field"
+     },
+     "user_header": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "User Header"
+     },
+     "state_db": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/StateDb"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "models": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Models"
+     },
+     "test": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ContractTest"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "agent",
+     "source_kind",
+     "origin",
+     "title",
+     "port",
+     "health",
+     "path",
+     "message_field",
+     "reply_field",
+     "session_field",
+     "user_header",
+     "state_db",
+     "models",
+     "test"
+    ],
+    "title": "Contract"
+   },
+   "ContractTest": {
+    "properties": {
+     "ok": {
+      "type": "boolean",
+      "title": "Ok"
+     },
+     "sent": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Sent"
+     },
+     "detail": {
+      "type": "string",
+      "title": "Detail"
+     }
+    },
+    "type": "object",
+    "required": [
+     "ok",
+     "sent",
+     "detail"
+    ],
+    "title": "ContractTest"
+   },
    "ConversationRow": {
     "properties": {
      "id": {
@@ -14273,6 +15140,41 @@
     ],
     "title": "DueIn"
    },
+   "Evidence": {
+    "properties": {
+     "label": {
+      "type": "string",
+      "title": "Label"
+     },
+     "text": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Text"
+     },
+     "href": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Href"
+     }
+    },
+    "type": "object",
+    "required": [
+     "label"
+    ],
+    "title": "Evidence"
+   },
    "FanoutConfig": {
     "properties": {
      "destination": {
@@ -14406,6 +15308,23 @@
      "at"
     ],
     "title": "FeedbackOut"
+   },
+   "FieldsIn": {
+    "properties": {
+     "values": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "type": "object",
+      "maxProperties": 20,
+      "title": "Values"
+     }
+    },
+    "type": "object",
+    "required": [
+     "values"
+    ],
+    "title": "FieldsIn"
    },
    "Finding": {
     "properties": {
@@ -14925,6 +15844,22 @@
     ],
     "title": "GatePost"
    },
+   "GatewayModels": {
+    "properties": {
+     "names": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Names"
+     }
+    },
+    "type": "object",
+    "required": [
+     "names"
+    ],
+    "title": "GatewayModels"
+   },
    "GithubConnectionIn": {
     "properties": {
      "repo": {
@@ -15081,6 +16016,22 @@
       "type": "array",
       "title": "Tests",
       "default": []
+     },
+     "needs": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Needs",
+      "default": []
+     },
+     "fields": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "type": "object",
+      "title": "Fields",
+      "default": {}
      }
     },
     "type": "object",
@@ -15734,7 +16685,8 @@
         "brief",
         "judges",
         "evidence",
-        "evaluated"
+        "evaluated",
+        "standards"
        ]
       },
       "type": "array",
@@ -15982,6 +16934,17 @@
        }
       ],
       "title": "Gate Refuses"
+     },
+     "readiness": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Readiness"
      },
      "superseded_by": {
       "anyOf": [
@@ -16814,6 +17777,17 @@
        }
       ],
       "title": "Error"
+     },
+     "error_plain": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Error Plain"
      },
      "canceling": {
       "type": "boolean",
@@ -18078,6 +19052,58 @@
     ],
     "title": "LibAiDraftOut"
    },
+   "LibApprover": {
+    "properties": {
+     "action": {
+      "type": "string",
+      "title": "Action"
+     },
+     "what": {
+      "type": "string",
+      "title": "What"
+     },
+     "roles": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Roles"
+     },
+     "second_person": {
+      "type": "boolean",
+      "title": "Second Person"
+     }
+    },
+    "type": "object",
+    "required": [
+     "action",
+     "what",
+     "roles",
+     "second_person"
+    ],
+    "title": "LibApprover"
+   },
+   "LibApprovers": {
+    "properties": {
+     "sign_in": {
+      "type": "boolean",
+      "title": "Sign In"
+     },
+     "approvers": {
+      "items": {
+       "$ref": "#/components/schemas/LibApprover"
+      },
+      "type": "array",
+      "title": "Approvers"
+     }
+    },
+    "type": "object",
+    "required": [
+     "sign_in",
+     "approvers"
+    ],
+    "title": "LibApprovers"
+   },
    "LibCatalogItem": {
     "properties": {
      "kind": {
@@ -18947,6 +19973,67 @@
     ],
     "title": "LibSaveDraftIn"
    },
+   "LibStandardCheckIn": {
+    "properties": {
+     "text": {
+      "type": "string",
+      "maxLength": 400,
+      "minLength": 8,
+      "title": "Text"
+     },
+     "severity": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "critical",
+         "major",
+         "minor"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Severity"
+     },
+     "non_waivable": {
+      "type": "boolean",
+      "title": "Non Waivable",
+      "default": false
+     }
+    },
+    "type": "object",
+    "required": [
+     "text"
+    ],
+    "title": "LibStandardCheckIn"
+   },
+   "LibStandardCheckOut": {
+    "properties": {
+     "object": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Object"
+     },
+     "check": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Check"
+     },
+     "interpretation": {
+      "type": "string",
+      "title": "Interpretation"
+     }
+    },
+    "type": "object",
+    "required": [
+     "object",
+     "check",
+     "interpretation"
+    ],
+    "title": "LibStandardCheckOut"
+   },
    "LibVersionRow": {
     "properties": {
      "version": {
@@ -19590,6 +20677,46 @@
     ],
     "title": "MonitoringPolicy"
    },
+   "NewConversationIn": {
+    "properties": {
+     "goal": {
+      "type": "string",
+      "maxLength": 300,
+      "minLength": 3,
+      "title": "Goal"
+     },
+     "turns": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "maxItems": 20,
+      "minItems": 1,
+      "title": "Turns"
+     },
+     "expected": {
+      "type": "string",
+      "maxLength": 300,
+      "minLength": 3,
+      "title": "Expected"
+     },
+     "values": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "type": "object",
+      "maxProperties": 20,
+      "title": "Values"
+     }
+    },
+    "type": "object",
+    "required": [
+     "goal",
+     "turns",
+     "expected"
+    ],
+    "title": "NewConversationIn"
+   },
    "NewKey": {
     "properties": {
      "id": {
@@ -20207,6 +21334,24 @@
     ],
     "title": "Person"
    },
+   "PlainCheckOut": {
+    "properties": {
+     "drafts": {
+      "type": "integer",
+      "title": "Drafts"
+     },
+     "open_count": {
+      "type": "integer",
+      "title": "Open Count"
+     }
+    },
+    "type": "object",
+    "required": [
+     "drafts",
+     "open_count"
+    ],
+    "title": "PlainCheckOut"
+   },
    "PlatformIn": {
     "properties": {
      "name": {
@@ -20484,6 +21629,14 @@
       },
       "type": "array",
       "title": "Unsafe",
+      "default": []
+     },
+     "blockers": {
+      "items": {
+       "$ref": "#/components/schemas/Blocker"
+      },
+      "type": "array",
+      "title": "Blockers",
       "default": []
      }
     },
@@ -22217,6 +23370,100 @@
     ],
     "title": "Result"
    },
+   "ReviewCard": {
+    "properties": {
+     "ask": {
+      "type": "string",
+      "title": "Ask"
+     },
+     "subject": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Subject"
+     },
+     "matters": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Matters"
+     },
+     "evidence": {
+      "items": {
+       "$ref": "#/components/schemas/Evidence"
+      },
+      "type": "array",
+      "title": "Evidence"
+     },
+     "recommend": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "approved",
+         "rejected"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Recommend"
+     },
+     "recommend_why": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Recommend Why"
+     },
+     "answers": {
+      "items": {
+       "$ref": "#/components/schemas/Answer"
+      },
+      "type": "array",
+      "title": "Answers"
+     },
+     "alternative": {
+      "anyOf": [
+       {
+        "type": "string",
+        "const": "plain_words"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Alternative"
+     }
+    },
+    "type": "object",
+    "required": [
+     "ask",
+     "subject",
+     "matters",
+     "evidence",
+     "recommend",
+     "recommend_why",
+     "answers"
+    ],
+    "title": "ReviewCard",
+    "description": "One Inbox item as a person decides it (UX \u00a712; evalgo-app-ui \"review queue\"): the question,\nwhat it's about, why it matters (its effect on the gate), the cited evidence, EvalGo's\nrecommended answer and the two answers as buttons. Built from what the item already holds;\nthe server still decides what each answer does (collab.decide)."
+   },
    "ReviewDue": {
     "properties": {
      "needed": {
@@ -22926,6 +24173,17 @@
         "type": "null"
        }
       ]
+     },
+     "technical": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Technical"
      }
     },
     "type": "object",
@@ -23432,6 +24690,29 @@
      "name"
     ],
     "title": "TeamIn"
+   },
+   "TestSetOut": {
+    "properties": {
+     "judge": {
+      "type": "string",
+      "title": "Judge"
+     },
+     "version": {
+      "type": "string",
+      "title": "Version"
+     },
+     "cases": {
+      "type": "integer",
+      "title": "Cases"
+     }
+    },
+    "type": "object",
+    "required": [
+     "judge",
+     "version",
+     "cases"
+    ],
+    "title": "TestSetOut"
    },
    "ThreadEntry": {
     "properties": {
@@ -24887,6 +26168,17 @@
        }
       ],
       "title": "Finding"
+     },
+     "check": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Check"
      }
     },
     "type": "object",

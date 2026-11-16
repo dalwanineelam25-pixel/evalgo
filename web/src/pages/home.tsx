@@ -4,8 +4,8 @@
 // issues); a row opens its peek beside the list (Langfuse). Everything comes from /api/home.
 import { useQuery } from "@tanstack/react-query";
 import { getRouteApi, Link, useNavigate } from "@tanstack/react-router";
-import { ArrowRight, Bot, CircleCheck, Plus, Search, X } from "lucide-react";
-import { useEffect, type ReactNode } from "react";
+import { ArrowRight, CircleCheck, Plus, Search, ShieldCheck, X } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
 import type { Card as CardT, HomeAgent, WorkItem } from "@/api/gen/types.gen";
 import { homeQuery } from "@/api/ux";
 import { AgentPeek } from "@/components/agent-peek";
@@ -19,7 +19,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { setPersona, usePersona, type Persona } from "@/lib/persona";
-import { GateRefuses } from "@/pages/agent/overview";
 import { OrgProduction } from "@/pages/production/org-production";
 import { cn } from "@/lib/utils";
 
@@ -44,20 +43,23 @@ export function HomePage() {
   const set = (patch: Partial<typeof search>) => navigate({ search: (s) => ({ ...s, ...patch }), replace: true });
   const rows = home.data?.agents ?? [];
   const i = rows.findIndex((a) => a.name === search.peek);
+  const empty = home.data?.total === 0;   // first open: the empty state holds the one action
 
   return (
     <>
       <PageHeader
         crumbs={[{ label: "Agents" }]}
-        actions={<Button size="sm" variant={who === "engineer" ? "default" : "outline"} asChild><Link to="/agents/new"><Plus /> Add agent</Link></Button>}
+        actions={<>
+          {/* risk and org (Step 2f R1): an org-wide requirement starts here */}
+          {(who === "ciso" || who === "head_eng") && <Button size="sm" asChild><Link to="/library" search={{ new: true }}><Plus /> New standard</Link></Button>}
+          {!empty && <Button size="sm" variant={who === "engineer" ? "default" : "outline"} asChild><Link to="/agents/new"><Plus /> Add agent</Link></Button>}
+        </>}
       />
       <div className="flex min-h-0 flex-1">
         <div className="min-w-0 flex-1 space-y-6 p-4 md:p-6">
           <h1 className="text-2xl font-semibold tracking-tight">{TITLE[who]}</h1>
-          {home.isPending ? <HomeSkeleton /> : home.isError ? <ErrorState error={home.error} retry={home.refetch} /> : home.data.total === 0 ? (
-            <EmptyState icon={<Bot />} title="No agents yet">
-              <Button asChild className="mt-2"><Link to="/agents/new"><Plus /> Add agent</Link></Button>
-            </EmptyState>
+          {home.isPending ? <HomeSkeleton /> : home.isError ? <ErrorState error={home.error} retry={home.refetch} /> : empty ? (
+            <FirstOpen />
           ) : (
             <>
               <Cards cards={home.data.cards} active={search.filter} onPick={(f) => set({ filter: f === search.filter ? undefined : f, peek: undefined })} />
@@ -67,6 +69,10 @@ export function HomePage() {
                 <div className="flex flex-wrap items-center gap-2">
                   <h2 id="agents-title" className="font-semibold">Agents <span className="font-normal text-muted-foreground">{rows.length}{home.data.filter ? ` of ${home.data.total}` : ""}</span></h2>
                   {org && <Button size="sm" variant="ghost" className="h-7" asChild><Link to={"/team" as string}>By team <ArrowRight /></Link></Button>}
+                  {/* risk and org (Step 2f R5): who may do what, and what happened, one click from the home */}
+                  {org && <Button size="sm" variant="ghost" className="h-7" asChild>
+                    <Link to="/settings" search={{ section: who === "ciso" ? "activity" : "people" }}>{who === "ciso" ? "Activity log" : "Access"} <ArrowRight /></Link>
+                  </Button>}
                   {home.data.filter && (
                     <Button size="sm" variant="secondary" className="h-7" onClick={() => set({ filter: undefined })}>
                       {home.data.cards.find((c) => c.key === home.data.filter)?.label} <X aria-label="Clear filter" />
@@ -98,6 +104,16 @@ export function HomePage() {
         )}
       </div>
     </>
+  );
+}
+
+/** No agents yet (first open): what EvalGo is for, in one line, and the one action that fills it. */
+export function FirstOpen() {
+  return (
+    <EmptyState icon={<ShieldCheck />} title="No agents yet">
+      <p>Connect an AI agent. EvalGo tests it in a sandbox and decides whether it can ship.</p>
+      <Button asChild className="mt-4"><Link to="/agents/new"><Plus /> Add agent</Link></Button>
+    </EmptyState>
   );
 }
 
@@ -138,23 +154,30 @@ function Cards({ cards, active, onPick }: { cards: CardT[]; active?: string; onP
 }
 
 /** What this person owes, worst first. */
+const WORK_SHOWN = 8;
+
 function Work({ items }: { items: WorkItem[] }) {
+  const [all, setAll] = useState(false);
   if (!items.length) return null;
+  const shown = all ? items : items.slice(0, WORK_SHOWN);
   return (
     <section className="space-y-2" aria-labelledby="work-title">
       <h2 id="work-title" className="font-semibold">Needs you <span className="font-normal text-muted-foreground">{items.length}</span></h2>
       <ul className="divide-y rounded-lg border">
-        {items.slice(0, 8).map((w, i) => (
+        {shown.map((w, i) => (
           <li key={i} className="flex items-center gap-3 px-3 py-2">
             <span className={cn("size-2 shrink-0 rounded-full", TONE_DOT[w.tone])} aria-hidden />
             <div className="min-w-0 flex-1">
-              <p className="line-clamp-2 text-sm"><span className="font-medium">{w.agent}</span> <span className="text-muted-foreground">·</span> {w.title}</p>
+              <p className="line-clamp-2 text-sm">{w.agent && <><span className="font-medium">{w.agent}</span> <span className="text-muted-foreground">·</span> </>}{w.title}</p>
               {w.detail && <p className="line-clamp-1 text-xs text-muted-foreground">{w.detail}</p>}
             </div>
             <WorkLink item={w} />
           </li>
         ))}
       </ul>
+      {items.length > shown.length && (   // the count is the whole list; never more than the rows without saying so
+        <Button variant="ghost" size="sm" className="h-7" onClick={() => setAll(true)}>Show {items.length - shown.length} more</Button>
+      )}
     </section>
   );
 }
@@ -164,7 +187,7 @@ function WorkLink({ item }: { item: WorkItem }) {
   const label = <>{a.label} <ArrowRight /></>;
   const cls = "h-8 shrink-0";
   if (a.to === "inbox") return <Button size="sm" variant="outline" className={cls} asChild><Link to="/inbox" search={{ agent: item.agent }}>{label}</Link></Button>;
-  if (a.to === "library") return <Button size="sm" variant="outline" className={cls} asChild><Link to="/library" search={{ agent: item.agent }}>{label}</Link></Button>;
+  if (a.to === "library") return <Button size="sm" variant="outline" className={cls} asChild><Link to="/library" search={{ agent: item.agent || undefined, ...(a.tab ? { tab: a.tab as never } : {}) }}>{label}</Link></Button>;
   if (a.to === "setup") {
     return <Button size="sm" variant="outline" className={cls} asChild>
       <Link to="/agents/$name/setup" params={{ name: item.agent }} search={{ step: (a.step ?? undefined) as never }}>{label}</Link>
@@ -172,19 +195,20 @@ function WorkLink({ item }: { item: WorkItem }) {
   }
   return <Button size="sm" variant="outline" className={cls} asChild>
     <Link to="/agents/$name" params={{ name: item.agent }}
-          search={{ tab: (a.tab ?? "overview") as never, release: a.release ?? undefined, ...(a.finding ? { lview: "findings", finding: a.finding } : {}) }}>{label}</Link>
+          search={{ tab: (a.tab ?? "overview") as never, release: a.release ?? undefined, ...(a.finding ? { lview: "findings", finding: a.finding } : {}), ...(a.check ? { check: a.check } : {}) }}>{label}</Link>
   </Button>;
 }
 
 const HEAD: Record<string, string> = {
   name: "Agent", decision: "Decision", next: "Next step", setup: "Setup", coverage: "Coverage", ci: "Gate",
   rules: "Rules", golden: "Golden set", brief: "Brief", judges: "Judges", evidence: "Evidence", evaluated: "Last run",
+  standards: "Required standards",
 };
 
-function Cell({ a, col, setupNext = false }: { a: HomeAgent; col: string; setupNext?: boolean }): ReactNode {
+function Cell({ a, col, setupNext = false, card = false }: { a: HomeAgent; col: string; setupNext?: boolean; card?: boolean }): ReactNode {
   switch (col) {
     case "name": return <><div className="font-medium">{a.name}</div><div className="max-w-56 truncate text-xs text-muted-foreground">{a.title}</div></>;
-    case "decision": return <span className="inline-flex shrink-0 flex-wrap items-center gap-1"><DecisionBadge decision={a.decision} />{a.gate_refuses && <GateRefuses reason={a.gate_refuses} />}{!a.release_id && a.practice && <PracticeBadge />}</span>;
+    case "decision": return <span className="inline-flex shrink-0 flex-wrap items-center gap-1"><DecisionBadge decision={a.decision} />{!a.release_id && a.practice && <PracticeBadge />}</span>;
     case "next": return <span className="line-clamp-2 text-sm">{setupNext && a.engineer_label ? `Setup: ${a.engineer_label}` : a.next_step}</span>;
     case "setup": return a.setup_current === "done" ? <span className="text-sm text-go">Done</span> : (
       <div className="flex items-center gap-2" title={a.setup_label ?? undefined}>
@@ -199,12 +223,17 @@ function Cell({ a, col, setupNext = false }: { a: HomeAgent; col: string; setupN
     case "golden": return <span className="text-sm tabular-nums">{a.golden}{a.open_scenarios > 0 && <span className="ml-1.5 rounded bg-review-bg px-1 text-xs text-review">{a.open_scenarios} to review</span>}</span>;
     case "brief": return <span className={cn("text-sm", { confirmed: "text-go", to_confirm: "text-wait", outdated: "text-wait", none: "text-muted-foreground" }[a.brief])}>
       {{ confirmed: "Confirmed", to_confirm: "To confirm", outdated: "Changed", none: "—" }[a.brief]}</span>;
-    case "judges": return <span className="text-sm tabular-nums">{a.judges ? <>{a.judges} <span className="text-muted-foreground">· {a.judges_calibrated} calibrated</span></> : "—"}</span>;
+    case "judges": return <span className="text-sm tabular-nums">{a.judges ? <>{a.judges} <span className="text-muted-foreground">· {a.judges_calibrated} tested</span></> : "—"}</span>;
     case "evidence": return a.signed == null ? <span className="text-sm text-muted-foreground">No real-model run</span> : (
       <span className={cn("text-sm", a.signed ? "" : "text-nogo")}>{a.signed ? "Signed" : "Signature not verified"}
-        {a.expires_at && a.decision.code === "GO" && <span className="text-xs text-muted-foreground"> · expires <Ago at={a.expires_at} /></span>}</span>
+        {a.expires_at && a.decision.code === "GO" && <span className="text-xs text-muted-foreground"> · expires <Ago at={a.expires_at} /></span>}
+        {a.release_id && !card && <a href={`/releases/${encodeURIComponent(a.release_id)}/evidence.zip`} download onClick={(e) => e.stopPropagation()}
+                            className="ml-2 text-xs underline underline-offset-4">Evidence pack</a>}</span>
     );
     case "evaluated": return <span className="text-sm text-muted-foreground">{a.evaluated_at ? <Ago at={a.evaluated_at} /> : "Never"}</span>;
+    case "standards": return a.required_missing == null   // risk and org R2: unknown is never "all adopted"
+      ? <span className="text-sm text-muted-foreground" title="EvalGo couldn't read this agent's plan">Not checked</span>
+      : a.required_missing ? <span className="text-sm text-wait">{a.required_missing} to adopt</span> : <span className="text-sm text-go">All adopted</span>;
     default: return null;
   }
 }
@@ -237,7 +266,7 @@ function AgentsTable({ rows, columns, selected, onOpen }: { rows: HomeAgent[]; c
             <button type="button" onClick={() => onOpen(a.name)} className={cn("w-full space-y-2 rounded-lg border p-3 text-left", a.name === selected && "bg-muted/60")}>
               <div className="flex items-start justify-between gap-2"><div className="min-w-0">{Cell({ a, col: "name" })}</div>{Cell({ a, col: "decision" })}</div>
               {columns.filter((c) => c !== "name" && c !== "decision").map((c) => (
-                <div key={c} className="flex items-baseline justify-between gap-3 text-sm"><span className="shrink-0 text-xs text-muted-foreground">{HEAD[c]}</span><span className="min-w-0 text-right">{Cell({ a, col: c, setupNext })}</span></div>
+                <div key={c} className="flex items-baseline justify-between gap-3 text-sm"><span className="shrink-0 text-xs text-muted-foreground">{HEAD[c]}</span><span className="min-w-0 text-right">{Cell({ a, col: c, setupNext, card: true })}</span></div>
               ))}
             </button>
           </li>

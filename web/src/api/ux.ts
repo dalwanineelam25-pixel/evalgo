@@ -35,6 +35,20 @@ export const tracesQuery = (name: string, kind: "all" | "real" | "practice" | "s
     refetchInterval: LIVE,
   });
 
+/** How EvalGo calls an agent connected from its repository, and whether the test conversation worked. */
+export const contractQuery = (name: string) => queryOptions({
+  queryKey: ["contract", name],
+  queryFn: async () => (await sdk.contractApiAgentsNameContractGet({ path: { name }, throwOnError: true })).data,
+  retry: false,
+});
+
+/** The model names EvalGo's gateway serves; any other name is refused. */
+export const gatewayModelsQuery = queryOptions({
+  queryKey: ["gateway-models"],
+  queryFn: async () => (await sdk.getGatewayModelsApiGatewayModelsGet({ throwOnError: true })).data.names,
+  staleTime: Infinity,
+});
+
 function useToken() {
   return useQuery(sessionQuery).data?.token ?? "";
 }

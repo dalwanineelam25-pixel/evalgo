@@ -54,6 +54,9 @@ def signed_in(name: str) -> TestClient:
 def draft_rules(env, monkeypatch) -> list[dict]:  # noqa: F811
     from evalgo import discover
     monkeypatch.setattr(discover, "REPO", env["tmp"])
+    # itsm's rules need ${incident_id}, which its scenario-pack conversations don't give, so approving them is
+    # refused since 17 Nov (B3); that refusal is tested in test_pm_flows. Here: the confirm-every-rule flow.
+    monkeypatch.setattr(discover, "missing_fields", lambda rule, agent: [])
     draft = json.loads((REPO / "packages" / "itsm" / "package.json").read_text())
     draft["package"].update(id="itsm-discovered", agent="itsm-agent", status="DRAFT")
     draft["rules"] = [{k: v for k, v in r.items() if k != "review"} for r in draft["rules"]]

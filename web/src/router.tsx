@@ -46,7 +46,8 @@ const agentsRoute = createRoute({
 
 // Add agent: a full page, resumable (UX pick 2A).
 const STEP = z.enum(["source", "read", "brief", "tracing", "conversations", "rules", "first_run", "result", "gate", "done"]);
-const setupSearch = z.object({ step: STEP.optional().catch(undefined), job: z.string().optional().catch(undefined) });
+const setupSearch = z.object({ step: STEP.optional().catch(undefined), job: z.string().optional().catch(undefined),
+  from: z.string().optional().catch(undefined) });   // Add agent: start from an earlier attempt's settings (W1)
 const newAgentRoute = createRoute({
   getParentRoute: () => rootRoute, path: "/agents/new", component: SetupPage,
   validateSearch: (s: z.input<typeof setupSearch> & SearchSchemaInput) => setupSearch.parse(s),
@@ -114,6 +115,7 @@ const librarySearch = z.object({
   id: z.string().optional().catch(undefined),
   version: z.string().optional().catch(undefined),
   view: z.enum(["overview", "queue"]).catch("overview").default("overview"),
+  new: z.coerce.boolean().optional().catch(undefined),   // risk and org: a home's "New standard" opens the dialog
 });
 const libraryRoute = createRoute({
   getParentRoute: () => rootRoute, path: "/library", component: LibraryPage,

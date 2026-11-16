@@ -298,6 +298,9 @@ def test_the_evidence_pack_holds_what_an_auditor_needs(env):
 def test_draft_package_needs_every_rule_confirmed_before_it_can_gate(env, monkeypatch):
     from evalgo import discover
     monkeypatch.setattr(discover, "REPO", env["tmp"])
+    # itsm's rules need ${incident_id}, which its scenario-pack conversations don't give, so approving them is
+    # refused since 17 Nov (B3); that refusal is tested in test_pm_flows. Here: the confirm-every-rule flow.
+    monkeypatch.setattr(discover, "missing_fields", lambda rule, agent: [])
     draft = json.loads((REPO / "packages" / "itsm" / "package.json").read_text())
     draft["package"].update(id="itsm-discovered", agent="itsm-agent", status="DRAFT")
     draft["rules"] = [{k: v for k, v in r.items() if k != "review"} for r in draft["rules"]]  # a draft has no reviews yet
@@ -488,17 +491,13 @@ def test_a_blocking_rule_that_never_applied_is_named_not_re_run():
     assert views.diagnosis(gate, pkg, golden={"over-100"})["never_applied"] == ["Confirm before refunding"]
 
 
-def test_a_go_for_older_code_of_a_connected_agent_is_outdated(monkeypatch):
+def test_a_go_that_no_longer_clears_a_release_is_never_shown_green():
     """Found by the new-agent acceptance test (16 Nov): after the fix was merged and re-checked, the agent's
-    page still said "GO · Safe to release" for the commit before it."""
-    from types import SimpleNamespace
-    from evalgo.web import api, views
-    from evalgo import agents
-    desk = SimpleNamespace(extra={"connected": {"name": "desk"}}, ref="d5760b6")
-    monkeypatch.setitem(agents.AGENTS, "desk", desk)
-    assert api._outdated("desk", {"source_commit": "dad3a20"}) and not api._outdated("desk", {"source_commit": "d5760b6"})
-    assert not api._outdated("itsm-agent", {"source_commit": "anything"})              # lab agents are pinned to a tag
-    future = time.time() + 3600
-    assert views.shown("GO", future, outdated=True) == "OUTDATED" and views.shown("NO_GO", future, outdated=True) == "NO_GO"
-    assert views.decision_view("OUTDATED")["answer"] == "Not yet: the code changed since the GO"
-    assert views.next_action("OUTDATED", False) == "Re-run: the code changed since the GO"
+    page still said "GO · Safe to release" for the commit before it. Which GOs still clear a release is
+    evalgo.readiness (tests/test_readiness.py); these are the words and colours the screens use."""
+    from evalgo.web import views
+    for code, label, tone in (("REEVALUATE", "RE-EVALUATION REQUIRED", "expired"), ("NOT_CLEARED", "NOT CLEARED", "nogo")):
+        d = views.decision_view(code)
+        assert (d["code"], d["label"], d["tone"]) == (code, label, tone) and not d["answer"].startswith("Yes")
+    assert views.next_action("REEVALUATE", False) == "Run the evaluation again"
+    assert views.shown("GO", time.time() - 1) == "EXPIRED" and views.shown("GO", time.time() + 3600) == "GO"

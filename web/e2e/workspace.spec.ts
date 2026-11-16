@@ -27,7 +27,7 @@ test("release owner: a practice-run GO never shows as the agent's decision", asy
 
 test("release owner: an INCOMPLETE result opens straight at the conversation that stopped", async ({ page }) => {
   await page.goto("/agents/csm-agent");
-  await page.getByRole("region", { name: "Release decision" }).getByRole("button", { name: /^Open C2-/ }).click();
+  await page.getByRole("region", { name: "Release decision" }).getByRole("button", { name: "Open failing conversation" }).click();   // Step 2f D6: plain label, not the trial ID
   await expect(page).toHaveURL(/tab=runs.*release=.*trial=C2-/);
   await expect(page.getByText("Stopped early").first()).toBeVisible();
 });
@@ -76,9 +76,14 @@ test("anyone: ⌘K finds an agent and goes there", async ({ page }, info) => {
 });
 
 test("release owner: the gate tab never claims to be enforced without proof", async ({ page }) => {
+  const ci = await (await page.request.get("/api/agents/itsm-agent/ci")).json();
   await page.goto("/agents/itsm-agent?tab=gate");
-  await expect(page.getByText("Not connected").first()).toBeVisible();
-  await expect(page.getByText(/^Enforced/)).toHaveCount(0);
+  if (ci.proof) {             // GitHub was seen blocking a pull request without a GO
+    await expect(page.getByText("Enforced at merge").first()).toBeVisible();
+    await expect(page.getByText(/Proof: pull request #\d+/)).toBeVisible();
+  } else {
+    await expect(page.getByText(/^Enforced/)).toHaveCount(0);
+  }
 });
 
 test("auditor: the evidence pack is one click from a run", async ({ page }) => {
@@ -136,23 +141,21 @@ test("developer: start a free practice run from the app and see its result, with
   await expect(run).toContainText("Completed", { timeout: 220_000 });
 });
 
-test("release owner: a GO the gate refuses says so, and points at adopting the standards", async ({ page }) => {
-  await page.goto("/agents/itsm-agent");
+test("release owner: a GO that isn't cleared never shows green, says why, and points at adopting the standards", async ({ page }) => {
+  await page.goto("/agents/knowledge-agent");
   const decision = page.getByRole("region", { name: "Release decision" });
-  await expect(decision.getByText("Gate refuses")).toBeVisible();
+  await expect(decision.getByText("NOT CLEARED")).toBeVisible();
+  await expect(decision.getByText(/doesn't cover required standard/)).toBeVisible();
   await expect(decision.getByText("Adopt the required standards, then re-run")).toBeVisible();
   await decision.getByRole("button", { name: /Adopt standards/ }).click();
   await expect(page).toHaveURL(/tab=evaluation/);
   await page.goto("/agents?as=release");
-  await expect(page.getByText("GO refused at the gate").first()).toBeVisible();
+  await expect(page.getByText("Not cleared for release").first()).toBeVisible();
 });
 
-test("release owner: an older GO replaced by a newer NO-GO of the same code says so and links to it (decision 011)", async ({ page }) => {
+test("release owner: an older GO that no longer clears a release says so, with no misleading next step", async ({ page }) => {
   await page.goto("/agents/tiny-support?tab=runs&release=20261115-193457-e6c3a2");
-  await expect(page.getByRole("heading", { name: "Replaced by a newer run" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "No longer clears a release" })).toBeVisible();
   await expect(page.getByText("Gate refuses").first()).toBeVisible();
-  await expect(page.getByText(/came out NO-GO \(release 20261116-005545-468b0b\)/)).toBeVisible();
   await expect(page.getByText("What to do next")).toHaveCount(0);
-  await page.getByRole("link", { name: "Open the newer run" }).click();
-  await expect(page).toHaveURL(/release=20261116-005545-468b0b/);
 });

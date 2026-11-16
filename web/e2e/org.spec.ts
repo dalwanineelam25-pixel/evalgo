@@ -10,7 +10,7 @@ test("the team overview shows how many gates are really enforced, never one scor
   await page.goto("/team");
   await expect(page.getByRole("heading", { name: "Team overview", level: 1 })).toBeVisible();
   await expect(page.getByText("Gate enforced", { exact: true })).toBeVisible({ timeout: 150_000 });
-  await expect(page.getByRole("columnheader", { name: "Latest real-model decision" })).toBeVisible();
+  await expect(page.getByRole("columnheader", { name: "Decision", exact: true })).toBeVisible();   // Step 2f: same word as the homes
   await expect(page.getByText(/score/i)).toHaveCount(0);
   await page.getByRole("tab", { name: "By risk" }).click();
   await expect(page).toHaveURL(/by=risk_tier/);

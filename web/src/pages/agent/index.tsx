@@ -7,7 +7,7 @@ import { Link } from "@tanstack/react-router";
 import { ArrowLeft, ChevronDown, FlaskConical, Play } from "lucide-react";
 import { agentQuery } from "@/api/queries";
 import { setupQuery } from "@/api/ux";
-import { DecisionBadge } from "@/components/decision";
+import { DecisionBadge, nextAction } from "@/components/decision";
 import { PageHeader } from "@/components/layout";
 import { ReleaseView } from "@/components/release-view";
 import { RunDialog } from "@/components/run-dialog";
@@ -30,7 +30,7 @@ import { GateTab } from "./gate";
 import { ImproveTab } from "./improve";
 import { LiveTab } from "./live";
 import { AGENT_TABS, agentRoute, useAgentNav } from "./nav";
-import { GateRefuses, OverviewTab } from "./overview";
+import { OverviewTab } from "./overview";
 import { RunsTab } from "./runs";
 import { TracesTab } from "./traces";
 
@@ -46,6 +46,8 @@ export function AgentPage() {
   const setup = useQuery(setupQuery(name));
   const row = agent.data?.row;
   const setupLeft = setup.data && !setup.data.complete;
+  // One primary button per screen: "Run evaluation" is primary only when running is the next step.
+  const runNext = !!row && nextAction(row) === "run";
 
   return (
     <>
@@ -59,10 +61,10 @@ export function AgentPage() {
               </Button>
             )}
             {row.runnable && <div className="flex">
-              <Button size="sm" className="rounded-r-none" onClick={() => set({ run: true, rerun: undefined })}><Play /> Run evaluation</Button>
+              <Button size="sm" variant={runNext ? "default" : "outline"} className="rounded-r-none" onClick={() => set({ run: true, rerun: undefined })}><Play /> Run evaluation</Button>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button size="sm" className="rounded-l-none border-l border-primary-foreground/20 px-2" aria-label="More actions"><ChevronDown /></Button>
+                  <Button size="sm" variant={runNext ? "default" : "outline"} className={cn("rounded-l-none px-2", runNext ? "border-l border-primary-foreground/20" : "border-l-0")} aria-label="More actions"><ChevronDown /></Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
                   {row.release_id && <DropdownMenuItem onSelect={() => set({ tab: "runs", release: row.release_id!, trial: undefined })}>Open latest result</DropdownMenuItem>}
@@ -90,8 +92,8 @@ export function AgentPage() {
                       <TooltipContent>Practice runs use pre-written model replies and can't approve a release</TooltipContent>
                     </Tooltip>
                   )}
-                  <span className={cn("text-xs font-medium", { go: "text-go", nogo: "text-nogo", wait: "text-wait" }[row.ci.tone])}>{row.ci.status}</span>
-                  {row.gate_refuses && <GateRefuses reason={row.gate_refuses} />}
+                  <span className={cn("text-xs font-medium", { go: "text-go", nogo: "text-nogo", wait: "text-wait" }[row.ci.tone])}>Gate: {row.ci.status}</span>
+                  {row.gate_refuses && <span className="max-w-96 truncate text-xs text-muted-foreground" title={row.gate_refuses}>{row.gate_refuses}</span>}
                   {!row.gate_refuses && (row.required_missing ?? 0) > 0 && (
                     <Tooltip>
                       <TooltipTrigger asChild>

@@ -164,10 +164,12 @@ class AgentRow(BaseModel):
     checks_run: int | None = None
     # Required org standards not in its plan (W3): the gate doesn't check them yet. None: couldn't tell.
     required_missing: int | None = None
-    # Decision 012: the gate's own reason to refuse this GO (it doesn't cover a required standard). The
-    # signed decision stays GO; nothing may present it as cleared while this is set.
+    # Why the latest signed GO doesn't clear a release now (evalgo.readiness): the decision above is then
+    # NOT CLEARED or RE-EVALUATION REQUIRED, this is the reason in words, `readiness` says which check
+    # (standards, code, rules, golden, model, newer_run, gate, unknown), and `superseded_by` names the
+    # newer run that decides (decision 011). The signed GO itself stays in the record.
     gate_refuses: str | None = None
-    # Decision 011: a newer run of the same code that isn't a GO, which is why the gate refuses this GO.
+    readiness: str | None = None
     superseded_by: str | None = None
 
 
@@ -214,15 +216,6 @@ def _golden_ids(name: str) -> set[str] | None:
     return set(profile.scenarios) if profile else None
 
 
-def _outdated(name: str, release: dict | None) -> bool:
-    """A connected agent's result was for another commit than the one EvalGo now has (after a Re-check
-    read a newer one). Lab agents are pinned to their tag, so they're never outdated this way."""
-    from evalgo.agents import AGENTS
-    profile = AGENTS.get(name)
-    was = (release or {}).get("source_commit")
-    return bool(profile and profile.extra.get("connected") and was and was != profile.ref)
-
-
 def _connection(name: str) -> tuple[bool, str]:
     """(EvalGo can run it, what kind of connection it is). Unknown counts as not runnable."""
     from evalgo.agents import AGENTS
@@ -245,16 +238,15 @@ def _agent_row(conn, name: str, title: str) -> AgentRow:
     runnable, kind = _connection(name)
     gate = v.ci_gate(conn, name)
     ver = conn.execute("SELECT conformance, report FROM verifications WHERE agent = %s", (name,)).fetchone()
-    code = v.shown(latest[1], latest[3], _outdated(name, latest[5])) if latest else None
+    code = v.shown(latest[1], latest[3]) if latest else None
+    ready = _ready(conn, name, latest[0]) if code == "GO" else None
+    if ready:
+        code = ready.code          # never a green GO that no longer clears a release
     diag = v.diagnosis(latest[4], v.package(conn, latest[5]), _golden_ids(name)) if latest else None
     next_step = v.next_action(code, gate["enforced"], diag) if runnable or code else BLACK_BOX_NEXT
-    refuses = newer = None
-    if code == "GO" and runnable:
-        if (refuses := _gate_refuses(name)):
-            next_step = "Adopt the required standards, then re-run"
-        elif (found := _superseded(conn, name, latest[0])):
-            newer, refuses = found
-            next_step = "Fix the agent, then re-run"
+    if ready:
+        from evalgo.readiness import NEXT_STEP
+        next_step = NEXT_STEP[ready.why]
     drafted = store.drafted_package(conn, name)
     open_rules = conn.execute("SELECT count(*) FROM inbox WHERE agent = %s AND kind = 'confirm_rule' AND status = 'open'",
                               (name,)).fetchone()[0]
@@ -271,8 +263,8 @@ def _agent_row(conn, name: str, title: str) -> AgentRow:
         practice=PracticeRun(release_id=practice[0], decision=Decision(**v.decision_view(v.shown(practice[1], practice[3]))),
                              at=practice[2]) if practice else None,
         next_step=next_step,
-        reason=refuses or (v.main_reason(diag) if diag and code not in ("GO", None) else None),
-        ci=CiGate(**gate), needs_attention=code != "GO" or bool(refuses) or not gate["enforced"], command=v.run_command(name),
+        reason=ready.reason if ready else (v.main_reason(diag) if diag and code not in ("GO", None) else None),
+        ci=CiGate(**gate), needs_attention=code != "GO" or not gate["enforced"], command=v.run_command(name),
         next_trial=_first_stopped(conn, latest[0]) if latest and diag and diag["stopped"] else None,
         stage_next=j["next"], stage_name=nxt["name"] if nxt else None, stages_done=j["done"], open_rules=open_rules,
         rules_must=must, rules_reported=len(current.get("rules", [])) - must,
@@ -282,40 +274,18 @@ def _agent_row(conn, name: str, title: str) -> AgentRow:
         runnable=runnable, connection=kind,
         checks_passed=sum(o["outcome"] == "PASS" for o in latest[4]["outcomes"]) if latest else None,
         checks_run=sum(o["outcome"] not in ("NOT_TRIGGERED",) for o in latest[4]["outcomes"]) if latest else None,
-        required_missing=_required_missing(name) if runnable else 0, gate_refuses=refuses, superseded_by=newer)
+        required_missing=_required_missing(name) if runnable else 0, gate_refuses=ready.reason if ready else None,
+        readiness=ready.why if ready else None, superseded_by=ready.newer if ready else None)
 
 
-def _gate_refuses(agent: str) -> str | None:
-    """The gate's reason to refuse this agent's GO (decision 012). Fails closed: if it can't be checked, it refuses."""
+def _ready(conn, agent: str, release_id: str):
+    """Why this signed GO doesn't clear a release now (evalgo.readiness), or None. Fails closed."""
+    from evalgo import readiness
     try:
-        from evalgo.agents import standards_problem
-        return standards_problem(agent)
+        return readiness.check(conn, agent, release_id)
     except Exception:  # noqa: BLE001
-        return "EvalGo couldn't check the required standards, so this GO can't be trusted."
-
-
-def _superseded(conn, agent: str, release_id: str) -> tuple[str | None, str] | None:
-    """Decision 011: (the newer run, the gate's reason) if a newer full real-model run of the same code,
-    rules and golden set came out anything but GO, so this GO no longer counts; None if it still decides.
-    The same ordering the gate uses (evalgo.newest). Fails closed: if it can't be told, it refuses."""
-    from evalgo import newest
-    try:
-        st = conn.execute("SELECT statement FROM releases WHERE release_id = %s", (release_id,)).fetchone()[0]
-        code = {k: next((s["digest"][k] for s in st["subject"] if s["digest"].get(k)), None) for k in ("gitTree", "sha256")}
-        rows = conn.execute(
-            "SELECT release_id FROM releases WHERE agent = %s AND (statement->'subject' @> %s::jsonb "
-            "OR statement->'subject' @> %s::jsonb)",
-            (agent, *(json.dumps([{"digest": {k: val}}]) for k, val in code.items()))).fetchall()
-        inputs = st["predicate"].get("inputs") or {}
-        s = newest.standing([store.RELEASES / agent / r for (r,) in rows], tree=code["gitTree"], digest=code["sha256"],
-                            rules=inputs.get("package_sha256"), scenarios=inputs.get("scenarios"))
-    except newest.Unclear as e:
-        return None, f"Nothing passes until this is sorted out: {e}."
-    except Exception:  # noqa: BLE001
-        return None, "EvalGo couldn't check for newer runs of this code, so this GO can't be trusted."
-    if s is None or s.decides.name == release_id or s.decision == "GO":
-        return None
-    return s.decides.name, newest.superseded(s, "")
+        return readiness.Readiness("NOT_CLEARED", "unknown",
+                                   "EvalGo couldn't check whether this GO still holds, so it can't be trusted.")
 
 
 def _required_missing(agent: str) -> int | None:
@@ -393,7 +363,8 @@ def agents(view: Literal["all", "attention"] = "all", q: str = "",
         rows = [r for r in rows if r.needs_attention]
     if q:
         rows = [r for r in rows if q.lower() in f"{r.name} {r.title}".lower()]
-    order = {"NO_GO": 0, "NEEDS_REVIEW": 1, "INCOMPLETE": 2, "EXPIRED": 3, "OUTDATED": 3, None: 4, "GO": 5}
+    order = {"NO_GO": 0, "NOT_CLEARED": 0, "NEEDS_REVIEW": 1, "INCOMPLETE": 2, "EXPIRED": 3, "REEVALUATE": 3,
+             None: 4, "GO": 5}
     key = {"name": lambda r: r.name, "decision": lambda r: (order.get(r.decision.code, 4), r.name),
            "evaluated": lambda r: -(r.evaluated_at or 0)}[sort]
     rows, summary = _lens(lens, sorted(rows, key=key))
@@ -755,7 +726,8 @@ class ReleaseDetail(BaseModel):
     scenario_totals: list[ScenarioTotal]
     feedback: list[FeedbackOut]
     statement: dict
-    # Decision 011: a newer run of the same code that isn't a GO, so this GO no longer counts at the gate.
+    # A signed GO that doesn't clear a release now (evalgo.readiness): why, and the newer run that
+    # decides if that's the reason (decision 011). The signed decision above stays as it was.
     superseded_by: str | None = None
     gate_refuses: str | None = None
 
@@ -784,7 +756,7 @@ def release(release_id: str) -> ReleaseDetail:
                              "WHERE release_id = %s ORDER BY given_at", (release_id,)).fetchall()
         connected = v.ci_gate(conn, agent_name)["enforced"]
         ver = conn.execute("SELECT conformance FROM verifications WHERE agent = %s", (agent_name,)).fetchone()
-        newer = _superseded(conn, agent_name, release_id) if code == "GO" and mode == "live" else None
+        ready = _ready(conn, agent_name, release_id) if code == "GO" and mode == "live" else None
     code = v.shown(code, expires)
     kind = _kind(rel, mode)
     rules = {r["id"]: r for r in pkg.get("rules", [])}
@@ -821,7 +793,7 @@ def release(release_id: str) -> ReleaseDetail:
                    "This run used pre-written model replies. It shows whether the agent's code follows the rules, "
                    "but it can't approve a release: only a run with the real model can." if kind == "practice" else None)
     return ReleaseDetail(
-        superseded_by=newer[0] if newer else None, gate_refuses=newer[1] if newer else None,
+        superseded_by=ready.newer if ready else None, gate_refuses=ready.reason if ready else None,
         id=release_id, agent=agent_name, decision=Decision(**v.decision_view(code)), kind=kind,
         explanation=explanation, created_at=created, expires_at=expires,
         model=rel["served_model"] if kind == "real" else "pre-written model replies",
@@ -829,8 +801,8 @@ def release(release_id: str) -> ReleaseDetail:
         package_id=rel["package"]["id"], package_version=rel["package"]["version"],
         image=rel["image"], digest=rel["digest"], signature_ok=sig_ok, signature_note=sig_note,
         limited_coverage=bool(ver and ver[0] != "full"),
-        # A replaced GO's next step is the newer run, linked from its reason; "connect the gate" would mislead.
-        steps=[] if newer else [Step(**s) for s in v.next_steps(agent_name, code, diag, kind == "practice", rel.get("mutant"),
+        # A GO that no longer clears a release: its reason says what to do; "connect the gate" would mislead.
+        steps=[] if ready else [Step(**s) for s in v.next_steps(agent_name, code, diag, kind == "practice", rel.get("mutant"),
                                                                 connected, list(stopped))],
         problems=problems,
         issues=[Issue(text=t, count=n) for t, n in v.grouped(
@@ -1116,11 +1088,13 @@ def inbox() -> Inbox:
         out.append(InboxItem(
             id=i, kind="rule" if rule else "review", agent=a, status=status, at=at, decided_by=by,
             question=(rule or {}).get("statement") or ("Review the answers a judge was unsure about" if not rule else title),
-            severity=(rule or {}).get("severity"), checkable=(uncheckable(rule) is None) if rule and "machine_check" in rule else None,
+            severity=(rule or {}).get("severity"), checkable=(uncheckable(rule, a) is None) if rule and "machine_check" in rule else None,
             source=(rule or {}).get("source"), why=(rule or {}).get("why_draft"),
             release_id=None if rule else ref,
-            newer_decision=Decision(**v.decision_view(now[2])) if (not rule and now and now[1] != ref) else None,
-            outdated=bool(not rule and now and now[1] != ref),
+            # Only a release review is about one run: a finding, a regression case or a fix carries its own id
+            # as ref, so comparing it with the newest run marked every one of them outdated (PM session, 2f).
+            newer_decision=Decision(**v.decision_view(now[2])) if (k == "review_release" and now and now[1] != ref) else None,
+            outdated=bool(k == "review_release" and now and now[1] != ref),
             answers=[UnsureAnswer(**x) for x in answers.values()],
             rule=rule, scenario=None))
     key = lambda c: (c.outdated, c.kind == "review", SEVERITY_ORDER.get(c.severity or "", 3),  # noqa: E731
@@ -1173,12 +1147,12 @@ class InboxResult(BaseModel):
 def decide(item_id: int, body: InboxDecision, x_evalgo_token: str | None = Header(None)) -> InboxResult:
     check_token(x_evalgo_token)
     with store.connect() as conn:
-        item = conn.execute("SELECT kind, body FROM inbox WHERE id = %s AND status = 'open'", (item_id,)).fetchone()
+        item = conn.execute("SELECT kind, body, agent FROM inbox WHERE id = %s AND status = 'open'", (item_id,)).fetchone()
         if not item:
             raise HTTPException(404, "This item was already decided, or doesn't exist.")
         if item[0] == "confirm_rule" and body.decision == "approved":
             from evalgo.discover import uncheckable
-            if why := uncheckable(item[1]["rule"]):        # fail closed: it stays open, to be rejected
+            if why := uncheckable(item[1]["rule"], item[2]):   # fail closed: it stays open, to be rejected
                 raise HTTPException(409, f"This rule can't be checked as written ({why}). Reject it, or add it in "
                                          "your own words with Add check.")
         conn.execute("UPDATE inbox SET status = %s, decided_by = %s, decided_at = %s WHERE id = %s",

@@ -7,11 +7,11 @@ import { homeAs, isPhone, onlyLocal } from "./helpers";
 const HOMES = [
   ["engineer", "Your agents", ["Setting up", "Blocked", "Not cleared", "Limited coverage"]],
   ["pm", "Rules and conversations", ["Rules to review", "Conversations to review", "Briefs to confirm", "Blocking rules in use"]],
-  ["eval", "Judges and golden sets", ["LLM judges", "Not calibrated", "Releases to review", "Golden conversations"]],
+  ["eval", "Judges and golden sets", ["LLM judges", "Not tested", "Releases to review", "Golden conversations"]],
   ["release", "Release decisions", ["GO", "Blocked", "Needs review", "Not cleared"]],
   ["head_product", "Product bar", ["Meet the bar", "Required standards missing", "Without blocking rules", "Briefs to confirm"]],
   ["head_eng", "All agents", ["GO", "Gate enforced", "Limited coverage", "Real-model spend"]],
-  ["ciso", "Risk and proof", ["Gate enforced", "Signed results", "Critical findings", "GO expiring in 3 days"]],
+  ["ciso", "Risk and proof", ["Gate enforced", "Missing a required standard", "Critical findings", "GO expiring in 3 days"]],
 ] as const;
 
 for (const [persona, title, cards] of HOMES) {
@@ -20,10 +20,16 @@ for (const [persona, title, cards] of HOMES) {
     await homeAs(page, persona);
     await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
     for (const c of cards) await expect(page.getByText(c, { exact: true }).first()).toBeVisible();
-    await expect(page.getByText(/^Enforced/)).toHaveCount(0);                          // nothing claims enforcement
+    if ((await provenGates(page)) === 0) await expect(page.getByText(/^Enforced/)).toHaveCount(0);   // no proof, no claim
     await expect(page.getByText(/Click |Paste this|EvalGo will /)).toHaveCount(0);      // no how-to sentences
     expect(outside).toEqual([]);
   });
+}
+
+/** Agents whose merge gate is proven (the API's own answer); only those may read "Enforced". */
+async function provenGates(page: import("@playwright/test").Page): Promise<number> {
+  const agents = (await (await page.request.get("/api/agents")).json()).agents as { ci: { enforced: boolean } }[];
+  return agents.filter((a) => a.ci.enforced).length;
 }
 
 test("anyone: View as switches homes, and a shared link keeps the view", async ({ page }, info) => {
@@ -82,10 +88,11 @@ test("PM: drafted rules and briefs to confirm are one click from home", async ({
 });
 
 test("head of engineering and CISO: the gate count only counts a proven gate", async ({ page }) => {
+  const proven = await provenGates(page);       // a gate GitHub was seen blocking without a GO (Enforced at merge)
   for (const p of ["head_eng", "ciso"]) {
     await homeAs(page, p);
     const gate = page.getByRole("button", { name: /Gate enforced/ });
-    await expect(gate).toContainText(/0 \/ \d+/);
+    await expect(gate).toContainText(new RegExp(`${proven} / \\d+`));
     await gate.click();
     await expect(page).toHaveURL(/filter=unenforced/);
   }

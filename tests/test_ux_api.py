@@ -50,7 +50,8 @@ def test_every_person_gets_numbers_work_and_their_columns(env, persona):
     assert d["persona"] == persona and len(d["cards"]) == 4 and d["columns"][0] == "name"
     assert d["total"] == len(d["agents"]) >= 1
     itsm = next(a for a in d["agents"] if a["name"] == "itsm-agent")
-    assert itsm["decision"]["code"] == "GO" and itsm["setup_total"] == 9
+    # The shared fixture's GO was signed before GOs named their code, so it needs re-evaluation (evalgo.readiness).
+    assert itsm["decision"]["code"] == "REEVALUATE" and itsm["setup_total"] == 9
 
 
 def test_no_home_counts_an_unproven_gate_as_enforced(env):
@@ -58,8 +59,9 @@ def test_no_home_counts_an_unproven_gate_as_enforced(env):
     for persona in ("head_eng", "ciso"):
         cards = {c["label"]: c for c in client().get("/api/home", params={"as": persona}).json()["cards"]}
         assert cards["Gate enforced"]["value"].startswith("0 / ") and cards["Gate enforced"]["tone"] == "wait"
+    # Step 2f (risk and org): the card counts unconnected gates; "Needs you" holds only gates that broke or went silent
     work = client().get("/api/home", params={"as": "head_eng"}).json()["work"]
-    assert any(w["agent"] == "itsm-agent" and w["title"] == "Not connected" for w in work)
+    assert not any(w["title"] == "Not connected" for w in work)
 
 
 def test_a_card_filters_the_agents_on_the_server(env, test_keys):
@@ -320,7 +322,8 @@ def test_a_quick_check_never_becomes_the_headline(env, test_keys):
                      "WHERE release_id = %s", (rid,))
     c = client()
     assert c.get("/api/agents/itsm-agent").json()["row"]["release_id"] == "20261115-000000-test01"
-    assert {d["name"]: d["decision"]["code"] for d in c.get("/api/agents-summary").json()}["itsm-agent"] == "GO"
+    # The sidebar shows the full run (its GO names no code, so: re-evaluation required), never the quick check's NO-GO.
+    assert {d["name"]: d["decision"]["code"] for d in c.get("/api/agents-summary").json()}["itsm-agent"] == "REEVALUATE"
 
 
 def test_runs_say_which_are_quick_checks_and_which_carry_peoples_decisions(env, test_keys):
@@ -337,17 +340,18 @@ def test_runs_say_which_are_quick_checks_and_which_carry_peoples_decisions(env, 
 
 
 def test_a_go_the_gate_refuses_is_never_presented_as_cleared(env, monkeypatch):
-    """Decision 012: a GO that doesn't cover a required org standard is refused at the gate; screens say so."""
+    """Decision 012: a GO that doesn't cover a required org standard is refused at the gate; screens show
+    NOT CLEARED, never the GO (evalgo.readiness)."""
     from evalgo import agents
     store.ingest_all()
     monkeypatch.setattr(agents, "standards_problem", lambda a: "This GO isn't clean: the plan doesn't cover required standard X v1.")
     r = client().get("/api/agents/itsm-agent").json()["row"]
-    assert r["decision"]["code"] == "GO" and r["gate_refuses"].startswith("This GO isn't clean")
+    assert r["decision"]["code"] == "NOT_CLEARED" and r["gate_refuses"].startswith("This GO isn't clean")
     assert r["next_step"] == "Adopt the required standards, then re-run" and r["needs_attention"] is True
     home = client().get("/api/home", params={"as": "release"}).json()
     assert next(c for c in home["cards"] if c["label"] == "GO")["value"] == "0"
     w = next(x for x in home["work"] if x["agent"] == "itsm-agent")
-    assert w["title"] == "GO refused at the gate" and w["tone"] == "nogo" and w["action"]["tab"] == "evaluation"
+    assert w["title"] == "Not cleared for release" and w["tone"] == "nogo" and w["action"]["tab"] == "evaluation"
     monkeypatch.setattr(agents, "standards_problem", lambda a: 1 / 0)                 # can't check: refuses
     assert client().get("/api/agents/itsm-agent").json()["row"]["gate_refuses"]
 

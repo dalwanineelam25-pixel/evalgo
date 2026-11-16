@@ -11,7 +11,7 @@ test("the production home says how much was scored and labels simulated traffic"
   const outside = onlyLocal(page);
   await page.goto(LIVE);
   await expect(page.getByText("Simulated traffic").first()).toBeVisible({ timeout: 20_000 });
-  for (const label of ["Conversations", "Judged", "Cost", "Latency", "Blocking checks triggered", "Open alerts"]) {
+  for (const label of ["Calls", "Cost", "Latency", "Open alerts", "Blocking checks triggered", "Judged"]) {   // Step 2f D8 order
     await expect(page.getByText(label, { exact: true }).first()).toBeVisible();
   }
   await expect(page.getByRole("heading", { name: /Checks/ })).toBeVisible();
