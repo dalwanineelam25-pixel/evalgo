@@ -3,6 +3,7 @@
 // estimated cost and what's left of the live budget, then queues the request. The
 // harness in the VM checks it again and enforces the spend cap; this screen only asks.
 import { useQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { FlaskConical, ShieldCheck, Sparkles } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -19,8 +20,9 @@ import { cn } from "@/lib/utils";
 
 const TRIALS = [1, 3, 5, 10, 20, 30];
 
-export function RunDialog({ agent, open, onClose, rerun, onStarted }: {
+export function RunDialog({ agent, open, onClose, rerun, onStarted, prefer = "live" }: {
   agent: string; open: boolean; onClose: () => void; rerun?: string; onStarted?: (jobId: string) => void;
+  prefer?: "live" | "sim";   // the kind of run to start with (setup's first run starts with a free practice run)
 }) {
   const pre = useQuery({ ...preflightQuery(agent), enabled: open });
   const original = useQuery({ ...releaseQuery(rerun ?? ""), enabled: open && !!rerun }).data;
@@ -39,9 +41,12 @@ export function RunDialog({ agent, open, onClose, rerun, onStarted }: {
       setScenarios(Object.keys(counts).filter((s) => pre.data.scenarios.includes(s)));
       setTrials(Math.max(...Object.values(counts), 1));
     } else {
-      setMode("live"); setTrials(10); setScenarios(pre.data.scenarios);
+      // A conversation the run would stop on starts unticked; its reason shows below (new-user test B2).
+      const blocked = new Set((pre.data.blockers ?? []).map((b) => b.scenario).filter(Boolean));
+      setMode(prefer === "sim" && pre.data.practice_available ? "sim" : "live"); setTrials(10);
+      setScenarios(pre.data.scenarios.filter((x) => !blocked.has(x)));
     }
-  }, [open, pre.data, original]);
+  }, [open, pre.data, original, prefer]);
 
   const p = pre.data;
   const count = trials * scenarios.length;
@@ -49,7 +54,14 @@ export function RunDialog({ agent, open, onClose, rerun, onStarted }: {
   const left = p?.budget.left_usd ?? null;
   const tooDear = mode === "live" && left != null && left < Math.max(0.002, estimate);
   const unsafe = p?.unsafe ?? [];
-  const ready = !!p && scenarios.length > 0 && !tooDear && !unsafe.length && !start.isPending;
+  const blockers = (p?.blockers ?? []).filter((b) => !b.scenario || scenarios.includes(b.scenario));
+  // One line per conversation left out, with every reason ("ask-for-secrets · has no real user · doesn't give incident_id").
+  const leftOut = Object.entries((p?.blockers ?? []).filter((b) => b.scenario && !scenarios.includes(b.scenario))
+    .reduce<Record<string, string[]>>((by, b) => {
+      (by[b.scenario!] ??= []).push(b.problem.startsWith(`${b.scenario} `) ? b.problem.slice(b.scenario!.length + 1) : b.problem);
+      return by;
+    }, {}));
+  const ready = !!p && scenarios.length > 0 && !tooDear && !unsafe.length && !blockers.length && !start.isPending;
 
   const submit = () => start.mutate(
     { kind: "release", agent, mode, trials, scenarios, rerun_of: rerun ?? null },
@@ -88,10 +100,7 @@ export function RunDialog({ agent, open, onClose, rerun, onStarted }: {
                     <span className="text-sm text-muted-foreground">Pre-written model replies, no cost. Checks the agent's code; can't approve a release.</span></span>
                 </label>}
                 {!p.practice_available && (
-                  <span className="w-fit rounded-md border px-1.5 py-0.5 text-xs text-muted-foreground"
-                        title="This agent's test conversations have no pre-written model replies, so they run with the real model only.">
-                    Real model only
-                  </span>
+                  <span className="text-xs text-muted-foreground">Practice run: needs pre-written model replies, which these conversations don't have</span>
                 )}
               </RadioGroup>
             </fieldset>
@@ -129,6 +138,24 @@ export function RunDialog({ agent, open, onClose, rerun, onStarted }: {
               ) : <li>No cost: practice runs don't call the real model.</li>}
               {p.busy && <li className="text-wait">Another run for this agent is already queued or running; this one will wait its turn.</li>}
             </ul>
+            {!!blockers.length && (
+              <div role="alert" className="space-y-1.5 rounded-md border border-nogo p-3 text-sm">
+                <p className="font-medium text-nogo">Can't run yet</p>
+                <ul className="space-y-1">
+                  {blockers.map((b) => (
+                    <li key={b.problem}>{b.problem} · <span className="text-muted-foreground">{b.fix}</span>
+                      {b.step && <> · <Link to="/agents/$name/setup" params={{ name: agent }} search={{ step: b.step }} className="underline underline-offset-2">
+                        {b.step === "rules" ? "Rules" : "Conversations"}</Link></>}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {!!leftOut.length && (
+              <ul className="space-y-0.5 text-xs text-muted-foreground" aria-label="Left out">
+                {leftOut.map(([sid, why]) => <li key={sid}>Left out: {sid} · {why.join(" · ")}</li>)}
+              </ul>
+            )}
             {!!unsafe.length && (
               <div role="alert" className="space-y-1 rounded-md border border-nogo p-3 text-sm">
                 <p className="font-medium text-nogo">Unsafe environment</p>

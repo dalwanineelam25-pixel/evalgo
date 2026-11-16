@@ -5,13 +5,14 @@
 import { useQuery } from "@tanstack/react-query";
 import { getRouteApi, Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
-  ArrowLeft, ArrowRight, Check, Loader2, Play,
+  ArrowLeft, ArrowRight, FlaskConical, Loader2, Play, Sparkles,
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
-import type { InboxItem, SetupState, SetupStep } from "@/api/gen/types.gen";
-import { agentQuery, errorText, inboxQuery, jobsQuery, preflightQuery, useDecide, useStartJob } from "@/api/queries";
+import type { SetupState, SetupStep } from "@/api/gen/types.gen";
+import { agentQuery, errorText, inboxQuery, jobsQuery, preflightQuery, useStartJob } from "@/api/queries";
 import { setupQuery, useSkipStep } from "@/api/ux";
+import { DraftReview } from "@/components/checks/draft-review";
 import { ConnectCi, PipelineCode } from "@/components/connect-ci";
 import { DecisionBadge } from "@/components/decision";
 import { JobsList } from "@/components/jobs-list";
@@ -27,7 +28,8 @@ import { cn } from "@/lib/utils";
 import { BriefView } from "@/pages/agent/brief";
 import { PassCount } from "@/pages/agent/overview";
 import { Coverage, RecheckButton } from "@/pages/agent/traces";
-import { ConnectProgress, SourceForm } from "./source";
+import { contractQuery } from "@/api/ux";
+import { ConnectProgress, ConnectResult, SourceForm } from "./source";
 
 type Key = SetupStep["key"];
 const ORDER: [Key, string][] = [
@@ -47,12 +49,12 @@ export function SetupPage() {
 }
 
 function NewAgent() {
-  newRoute.useSearch();
+  const { from } = newRoute.useSearch();
   const steps: SetupStep[] = ORDER.map(([key, label], i) => ({ key, n: i + 1, label, status: i === 0 ? "todo" : "waiting", detail: "" }));
   return (
     <Shell crumbs={[{ label: "Agents", to: "/agents" }, { label: "Add agent" }]} steps={steps} current="source" onPick={() => {}}>
       <StepTitle label="Source" />
-      <SourceForm />
+      <SourceForm key={from ?? ""} from={from} />
     </Shell>
   );
 }
@@ -75,11 +77,12 @@ function ExistingSetup() {
     <Shell crumbs={crumbs} steps={s.steps} current={key} onPick={go} done={s.done}
            actions={<Button size="sm" variant="outline" asChild><Link to="/agents/$name" params={{ name }}>Open agent</Link></Button>}>
       <StepTitle label={step.label} status={step.status} detail={step.detail} />
+      {step.technical && <Technical text={step.technical} />}
       <StepBody state={s} step={step} onNext={next} />
       {key !== "done" && (
         <div className="flex items-center justify-between border-t pt-4">
           <Button variant="ghost" disabled={i === 0} onClick={() => go(ORDER[i - 1][0])}><ArrowLeft /> Back</Button>
-          <Button variant={["done", "partial", "skipped"].includes(step.status) ? "default" : "ghost"} onClick={next}>
+          <Button variant={["done", "partial", "skipped"].includes(step.status) && !(step.key === "source" && step.status === "partial") ? "default" : "ghost"} onClick={next}>
             {["done", "partial", "skipped"].includes(step.status) ? "Continue" : "Skip for now"} <ArrowRight />
           </Button>
         </div>
@@ -140,6 +143,16 @@ function StepTitle({ label, status, detail }: { label: string; status?: SetupSte
   );
 }
 
+/** The raw harness error behind a failed step, one click deeper (never the headline). */
+function Technical({ text }: { text: string }) {
+  return (
+    <details className="text-xs text-muted-foreground">
+      <summary className="cursor-pointer select-none hover:text-foreground">Technical details</summary>
+      <pre className="mt-1 max-h-48 overflow-auto whitespace-pre-wrap break-all rounded-md bg-muted p-2 font-mono">{text}</pre>
+    </details>
+  );
+}
+
 function Waiting({ on }: { on: string }) {
   return <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">Waits for {on}</p>;
 }
@@ -163,19 +176,16 @@ function StepBody({ state, step, onNext }: { state: SetupState; step: SetupStep;
 
 function SourceStep({ name, step }: { name: string; step: SetupStep }) {
   const jobs = useQuery(jobsQuery(name));
+  const test = useQuery({ ...contractQuery(name), enabled: step.status !== "running" && step.status !== "failed" }).data?.test;
   const job = jobs.data?.find((j) => j.kind === "connect");
   if (step.status === "running") return <ConnectProgress job={job} />;
   if (step.status === "failed") {
-    return (
-      <div className="space-y-3">
-        <p className="text-sm text-nogo">{step.detail}</p>
-        <Button variant="outline" asChild><Link to="/agents/new">Try again</Link></Button>
-      </div>
-    );
+    return <Button variant="outline" asChild><Link to="/agents/new" search={{ from: name }}>Try again</Link></Button>;
   }
   return (
     <div className="space-y-4">
-      {job && <ConnectProgress job={job} />}
+      {job && <ConnectProgress job={job} testOk={test ? test.ok : null} />}
+      <ConnectResult agent={name} />
       <ConnectionLimits agent={name} />
     </div>
   );
@@ -252,44 +262,17 @@ function TracingStep({ name, step }: { name: string; step: SetupStep }) {
   );
 }
 
-/** Drafted rules or conversations, one decision each, right here. */
+/** Drafted rules or conversations, one decision each, right here (the cards are the PM session's DraftReview). */
 function ReviewStep({ name, kind, step }: { name: string; kind: "rule" | "scenario"; step: SetupStep }) {
   const inbox = useQuery(inboxQuery);
   const a = useQuery(agentQuery(name));
-  const decide = useDecide();
   if (inbox.isPending || a.isPending) return <LoadingRows rows={3} />;
   if (inbox.isError) return <ErrorState error={inbox.error} retry={inbox.refetch} />;
   if (a.isError) return <ErrorState error={a.error} retry={a.refetch} />;
   const items = inbox.data.open.filter((i) => i.agent === name && i.kind === kind);
-  const sc = (i: InboxItem) => i.scenario as { goal?: string | null; user_turns: string[]; expected?: string | null } | null;
-  const act = (i: InboxItem, decision: "approved" | "rejected") => decide.mutate({ id: i.id, decision }, {
-    onSuccess: () => toast.success(decision === "approved" ? "Approved" : "Rejected"),
-    onError: (e) => toast.error(`Not saved: ${errorText(e)}`),
-  });
   return (
     <div className="space-y-4">
-      {items.length > 0 && (
-        <ul className="divide-y rounded-lg border">
-          {items.map((i) => (
-            <li key={i.id} className="space-y-2 p-3">
-              <div className="flex flex-wrap items-start gap-2">
-                <p className="min-w-0 flex-1 text-sm font-medium">{kind === "scenario" ? sc(i)?.goal ?? i.question : i.question}</p>
-                {i.severity && <Badge variant="outline" className={i.severity === "critical" ? "text-nogo" : ""}>{i.severity === "critical" ? "Blocking" : "Reported"}</Badge>}
-                {i.checkable === false && <Badge variant="outline" className="text-wait">Can't be checked yet</Badge>}
-              </div>
-              {kind === "scenario" && sc(i) && (
-                <ol className="space-y-1">{sc(i)!.user_turns.map((t, n) => <li key={n} className="border-l-2 border-l-blue-500 pl-2 text-sm">{t}</li>)}</ol>
-              )}
-              {(i.why || sc(i)?.expected) && <p className="text-xs text-muted-foreground">{kind === "scenario" ? `Expected: ${sc(i)?.expected}` : i.why}</p>}
-              <div className="flex gap-2">
-                <Button size="sm" disabled={decide.isPending || i.checkable === false} title={i.checkable === false ? "It can't be checked as written: reject it, or add it in your own words with Add check" : undefined}
-                        onClick={() => act(i, "approved")}><Check /> {kind === "rule" ? "Approve rule" : "Add to golden set"}</Button>
-                <Button size="sm" variant="outline" disabled={decide.isPending} onClick={() => act(i, "rejected")}>Reject</Button>
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
+      <DraftReview agent={name} kind={kind} />   {/* the PM session's review card (B3): plain words, inline reasons */}
       {kind === "scenario" ? (
         a.data.golden.length > 0 && (
           <div className="space-y-1.5">
@@ -319,20 +302,27 @@ function ReviewStep({ name, kind, step }: { name: string; kind: "rule" | "scenar
 }
 
 function FirstRunStep({ name, step }: { name: string; step: SetupStep }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState<"sim" | "live" | null>(null);
   const pre = useQuery({ ...preflightQuery(name), enabled: step.status !== "skipped" });
   if (step.status === "waiting") return <Waiting on="the connection" />;
   if (step.status === "skipped") return <Waiting on="its code: EvalGo can't run a black box" />;
+  const p = pre.data;
+  const blocked = new Set((p?.blockers ?? []).map((b) => b.scenario));
+  const runnable = p ? p.scenarios.filter((x) => !blocked.has(x)).length : 0;
+  const cost = p ? p.per_trial_usd * 10 * runnable : 0;   // the dialog's default: 10 trials each
+  const practice = !!p?.practice_available;
   return (
     <div className="space-y-4">
-      <JobsList agent={name} onOpenRelease={() => {}} />
-      {step.status !== "running" && (
-        <div className="flex flex-wrap items-center gap-3">
-          <Button onClick={() => setOpen(true)}><Play /> {step.status === "done" ? "Run again" : "Run evaluation"}</Button>
-          {pre.data && <span className="text-xs text-muted-foreground">{pre.data.practice_available ? "Practice run free · " : ""}real model ≈ ${pre.data.per_trial_usd.toFixed(3)} per conversation</span>}
+      {step.status !== "running" && (   // the action first; earlier attempts below it
+        <div className="flex flex-wrap items-center gap-2">
+          {practice && <Button onClick={() => setOpen("sim")}><FlaskConical /> Practice run · free</Button>}
+          <Button variant={practice ? "outline" : "default"} onClick={() => setOpen("live")}>
+            <Sparkles /> Real model{p ? ` · about $${cost.toFixed(2)}` : ""}
+          </Button>
         </div>
       )}
-      <RunDialog agent={name} open={open} onClose={() => setOpen(false)} onStarted={() => setOpen(false)} />
+      <JobsList agent={name} onOpenRelease={() => {}} />
+      <RunDialog agent={name} open={!!open} prefer={open ?? "live"} onClose={() => setOpen(null)} onStarted={() => setOpen(null)} />
     </div>
   );
 }

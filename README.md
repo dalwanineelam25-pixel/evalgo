@@ -1,5 +1,19 @@
 # EvalGo
 
+## Start here
+
+EvalGo decides whether your AI agent can ship. It runs the agent in a sandbox against test conversations and rules, then gives a signed **GO / NO-GO** that a merge or a push can require.
+
+```bash
+docker compose -f deploy/compose.yaml up -d --build
+```
+
+Open **http://127.0.0.1:8080** and press **Add agent**.
+
+Runs happen in an isolated Linux machine, set up once per computer. The whole first hour, step by step: **[docs/getting-started.md](docs/getting-started.md)**.
+
+## What it is
+
 **A release gate for AI agents.** EvalGo runs an agent it didn't build inside a sandbox, checks what the agent actually changed, and returns a release decision: **GO**, **NO-GO**, **INCOMPLETE** or **NEEDS REVIEW**. The decision is signed and bound to the exact agent build, and CI enforces it: only a validly signed, current GO for that build passes.
 
 > Status: **vertical slice done** (15 Nov 2026); the web app was rebuilt as an interactive app the same day (decision 006). Three lab agents go end to end: ITSM in Python/LangGraph, Knowledge in JavaScript (read-only), and CSM in TypeScript. Results: [results/slice](results/slice/README.md). More agents come next ([docs/adding-an-agent.md](docs/adding-an-agent.md)). This repo started as Spike 003 and is now the product codebase; it will be renamed `evalgo`. Plan and decisions: `../evalgo/BUILD_PLAN.md`.

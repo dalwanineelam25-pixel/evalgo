@@ -11,14 +11,19 @@ export const usd = (v: number | null | undefined) =>
 
 export const pct = (v: number | null | undefined) => (v == null ? "—" : `${Math.round(v * 100)}%`);
 
-export function Stat({ label, value, sub, tone, hint }: { label: string; value: ReactNode; sub?: ReactNode; tone?: string; hint?: string }) {
-  const body = (
-    <div className="min-w-0 rounded-lg border px-3 py-2">
+export function Stat({ label, value, sub, tone, hint, onClick }: {
+  label: string; value: ReactNode; sub?: ReactNode; tone?: string; hint?: string; onClick?: () => void;
+}) {
+  const inner = (
+    <>
       <div className="truncate text-xs text-muted-foreground">{label}</div>
       <div className={cn("text-xl font-semibold tabular-nums", tone)}>{value}</div>
       {sub && <div className="truncate text-xs text-muted-foreground tabular-nums">{sub}</div>}
-    </div>
+    </>
   );
+  const body = onClick
+    ? <button type="button" onClick={onClick} className="min-w-0 rounded-lg border px-3 py-2 text-left hover:bg-muted/50">{inner}</button>
+    : <div className="min-w-0 rounded-lg border px-3 py-2">{inner}</div>;
   if (!hint) return body;
   return (
     <Tooltip>

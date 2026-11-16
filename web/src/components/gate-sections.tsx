@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Archive, Boxes, CalendarClock, Download } from "lucide-react";
 import { toast } from "sonner";
 import type { AgentSchedule } from "@/api/gen/types.gen";
-import { snippetsQuery } from "@/api/queries";
+import { agentQuery, snippetsQuery } from "@/api/queries";
 import { auditPacksQuery, deployGateQuery, schedulesQuery, useMakeAuditPack, useSetSchedule } from "@/api/release";
 import { Ago, fullTime } from "@/components/decision";
 import { CopyButton, EmptyState, ErrorState, LoadingRows } from "@/components/states";
@@ -40,8 +40,9 @@ export function PipelineSnippets({ agent }: { agent: string }) {
         <TabsList>{code.map(([k, label]) => <TabsTrigger key={k} value={k}>{label}</TabsTrigger>)}</TabsList>
         {code.map(([k, label, text, file]) => (
           <TabsContent key={k} value={k} className="space-y-2">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="font-mono text-xs text-muted-foreground">{file}</span>
+              {k === "hook" && <HookSeen agent={agent} />}
               <CopyButton text={text} label={`Copy ${label}`} className="ml-auto border" />
             </div>
             <pre className="max-h-64 overflow-auto rounded-md bg-muted p-3 font-mono text-xs">{text}</pre>
@@ -49,6 +50,20 @@ export function PipelineSnippets({ agent }: { agent: string }) {
         ))}
       </Tabs>
     </section>
+  );
+}
+
+export const HOOK_WHERE = "pre-push hook or script";   // how the gate API records a hook's check (ci_api.py)
+
+/** Proof the hook is installed and asking EvalGo: its latest check, as the gate API recorded it. */
+export function HookSeen({ agent }: { agent: string }) {
+  const checks = useQuery(agentQuery(agent)).data?.checks ?? [];
+  const seen = checks.filter((c) => c.where === HOOK_WHERE).sort((a, b) => b.at - a.at)[0];
+  if (!seen) return <Badge variant="outline" className="text-muted-foreground">Not seen from a hook yet</Badge>;
+  return (
+    <Badge variant="outline" title={seen.reason} className={seen.passed ? "text-go" : "text-nogo"}>
+      Seen from your hook: {seen.passed ? "Passed" : "Blocked"} · <Ago at={seen.at} />
+    </Badge>
   );
 }
 

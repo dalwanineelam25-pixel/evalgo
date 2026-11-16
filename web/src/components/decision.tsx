@@ -18,6 +18,27 @@ const TEXT: Record<string, string> = {
 };
 const ICON = { go: CircleCheck, nogo: CircleX, incomplete: CircleDashed, expired: Clock, review: CircleHelp, none: CircleMinus };
 
+/** The one next action for an agent's current decision, the same on the header and the Overview, so a
+ *  screen never offers three primary buttons at once (cold walkthrough, 16 Nov). The backend decides the
+ *  decision and its readiness; this only picks the button for it. */
+export type NextAction = "open_newer" | "adopt" | "gate" | "inbox" | "open_failing" | "run" | "wire" | null;
+
+export function nextAction(r: {
+  decision: { code?: string | null }; superseded_by?: string | null; readiness?: string | null; release_id?: string | null;
+  runnable?: boolean | null; ci: { enforced: boolean };
+}): NextAction {
+  const code = r.decision.code ?? null;
+  if (r.superseded_by) return "open_newer";
+  if (r.readiness === "standards") return "adopt";
+  if (r.readiness === "gate") return "gate";
+  if (code === "NEEDS_REVIEW") return "inbox";
+  if ((code === "NO_GO" || code === "INCOMPLETE") && r.release_id) return "open_failing";
+  if (r.runnable === false) return null;
+  if (code === null || code === "EXPIRED" || code === "REEVALUATE" || code === "NOT_CLEARED") return "run";
+  if (!r.ci.enforced) return "wire";
+  return null;
+}
+
 export function DecisionBadge({ decision, size = "sm" }: { decision: Decision; size?: "sm" | "lg" }) {
   const Icon = ICON[decision.tone as keyof typeof ICON] ?? CircleMinus;
   return (

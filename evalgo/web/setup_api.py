@@ -19,6 +19,7 @@ from pydantic import BaseModel
 from evalgo import auth, jobs, store
 from evalgo.web import views as v
 from evalgo.web.api import check_token
+from evalgo.web.jobs_api import plain_error
 
 router = APIRouter(prefix="/api")
 
@@ -59,6 +60,7 @@ class SetupStep(BaseModel):
     count: int | None = None
     job_id: str | None = None
     recorded: Recorded | None = None
+    technical: str | None = None   # the raw harness error behind a failed step, one click deeper
 
 
 class SetupState(BaseModel):
@@ -108,6 +110,15 @@ def stale_draft(drafted: dict, profile) -> str | None:
     return f"The code changed since the draft ({was[:7]} → {profile.ref[:7]})"
 
 
+def test_failed(conn, name: str, profile) -> bool:
+    """Connected from its own repository, and the test conversation at connect (verify S4) didn't work."""
+    if not profile.extra.get("connected"):
+        return False
+    row = conn.execute("SELECT report FROM verifications WHERE agent = %s", (name,)).fetchone()
+    s4 = ((row[0] or {}).get("requirements") or {}).get("S4") if row else None
+    return bool(s4) and not str(s4.get("status", "")).startswith("met")
+
+
 def setup_state(conn, name: str) -> SetupState:
     from evalgo.agents import refresh
     from evalgo.web.api import _connection, _current_package, _golden, _latest
@@ -122,6 +133,9 @@ def setup_state(conn, name: str) -> SetupState:
     steps: list[SetupStep] = []
 
     def add(key, status, detail, **kw):
+        if status == "failed" and detail:   # never a stack trace on screen (new-user test B2)
+            kw.setdefault("technical", detail)
+            detail = plain_error(detail) or detail
         n = len(steps) + 1
         steps.append(SetupStep(key=key, n=n, label=dict(STEPS)[key], status=status, detail=detail, **kw))
 
@@ -129,6 +143,8 @@ def setup_state(conn, name: str) -> SetupState:
     cj = js.get("connect")
     if _state(cj) == "running":
         add("source", "running", v.no_phases(cj.get("stage") or "connecting"), job_id=cj["id"])
+    elif profile and test_failed(conn, name, profile):
+        add("source", "partial", "Test conversation failed")   # connected, but EvalGo can't drive it yet (B4)
     elif profile:
         add("source", "done", "Committed files, read-only")
     elif _state(cj) == "failed":
@@ -228,8 +244,9 @@ def setup_state(conn, name: str) -> SetupState:
         add("first_run", "failed", rj.get("error") or "The run failed", job_id=rj["id"])
     else:
         add("first_run", "todo" if profile else "waiting", "Not run")
-    if live:
-        add("result", "done", v.decision_view(v.shown(live[1], live[3]))["label"])
+    if live:   # only a GO is a green tick (new-user test P8: a green INCOMPLETE read as success)
+        shown = v.decision_view(v.shown(live[1], live[3]))
+        add("result", "done" if shown["code"] == "GO" else "partial", shown["label"])
     elif practice:
         add("result", "partial", "Practice run: can't approve")
     else:

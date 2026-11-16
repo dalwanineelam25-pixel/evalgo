@@ -69,18 +69,20 @@ export function LiveTab({ agent }: { agent: string }) {
         </EmptyState>
       ) : (
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
-          <Stat label="Conversations" value={d.conversations} sub={`${d.calls} model calls`}
-                hint={d.waiting ? `${d.waiting} still arriving` : undefined} />
-          <Stat label="Judged" value={pct(d.share_judged.rate)}
-                sub={autoOff ? `${d.share_judged.k} of ${d.share_judged.n} · auto-judging off` : `${d.share_judged.k} of ${d.share_judged.n} · ${pct(d.policy.rate)} random + risk`}
-                hint={`LLM judges ran on ${d.share_judged.k} of ${d.share_judged.n} scored conversations${d.share_judged.ci ? ` (95% interval ${pct(d.share_judged.ci[0])}–${pct(d.share_judged.ci[1])})` : ""}. ${pct(d.policy.rate)} are picked at random; risky ones (a blocking check failed, an error, a risky tool) always are. Code checks ran on every one.${d.judging_pending ? ` ${d.judging_pending} waiting for judges.` : ""}`} />
+          {/* What a developer watches first: calls, cost, latency, alerts (Step 2f D8); then how much was judged. */}
+          <Stat label="Calls" value={d.calls} sub={`${d.conversations} conversations`}
+                hint={d.waiting ? `${d.waiting} still arriving` : "Model calls through EvalGo's gateway"} />
           <Stat label="Cost" value={usd(d.cost.total_usd)} sub={`judging ${usd(d.cost.judge_usd)}`} />
           <Stat label="Latency" value={d.latency.p50_ms != null ? ms(d.latency.p50_ms) : "—"}
                 sub={d.latency.p95_ms != null ? `p95 ${ms(d.latency.p95_ms)}` : undefined} hint="Typical (p50) and slowest-5% (p95) reply time" />
+          <Stat label="Open alerts" value={d.findings.open} tone={d.findings.critical ? "text-nogo" : undefined}
+                sub={d.findings.critical ? `${d.findings.critical} critical` : undefined}
+                onClick={d.findings.open ? () => set({ lview: "findings", finding: undefined }, true) : undefined} />
           <Stat label="Blocking checks triggered" value={d.blocking_triggered} tone={d.blocking_triggered ? "text-nogo" : undefined}
                 hint="Times a check that blocks releases failed in production. Production can't block: these are alerts." />
-          <Stat label="Open alerts" value={d.findings.open} tone={d.findings.critical ? "text-nogo" : undefined}
-                sub={d.findings.critical ? `${d.findings.critical} critical` : undefined} />
+          <Stat label="Judged" value={pct(d.share_judged.rate)}
+                sub={autoOff ? `${d.share_judged.k} of ${d.share_judged.n} · auto-judging off` : `${d.share_judged.k} of ${d.share_judged.n} · ${pct(d.policy.rate)} random + risk`}
+                hint={`LLM judges ran on ${d.share_judged.k} of ${d.share_judged.n} scored conversations${d.share_judged.ci ? ` (95% interval ${pct(d.share_judged.ci[0])}–${pct(d.share_judged.ci[1])})` : ""}. ${pct(d.policy.rate)} are picked at random; risky ones (a blocking check failed, an error, a risky tool) always are. Code checks ran on every one.${d.judging_pending ? ` ${d.judging_pending} waiting for judges.` : ""}`} />
         </div>
       )}
 

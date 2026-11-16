@@ -1,13 +1,35 @@
 // Live → Overview: which checks ran and triggered, which judges fired, the trend and drift
 // against the baseline, the versions seen, and the protection state (UX §9.1, §9.3).
-import { CircleAlert, CircleCheck, CircleMinus, Info, ShieldCheck, TrendingUp } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { ArrowRight, CircleAlert, CircleCheck, CircleMinus, Info, ShieldCheck, TrendingUp } from "lucide-react";
 import type { ProductionHome } from "@/api/gen/types.gen";
+import { findingsQuery } from "@/api/production";
+import { Button } from "@/components/ui/button";
 import { Ago } from "@/components/decision";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { useAgentNav } from "@/pages/agent/nav";
 import { BlockingRule, Mono, pct, RateText, Severity, usd } from "./bits";
+import { FindingTable } from "./findings";
+
+/** The worst open alerts first, so acting on one is a click from the Live tab (Step 2f D8). */
+function TopAlerts({ agent, open }: { agent: string; open: number }) {
+  const set = useAgentNav();
+  const q = useQuery(findingsQuery(agent, "open"));
+  if (!q.data?.length) return null;
+  const rank = (sev: string) => ({ critical: 0, major: 1, minor: 2 }[sev] ?? 3);
+  const worst = [...q.data].sort((a, b) => rank(a.severity) - rank(b.severity) || b.count - a.count).slice(0, 3);
+  return (
+    <section className="space-y-2" aria-labelledby="alerts-title">
+      <div className="flex items-center justify-between gap-2">
+        <h2 id="alerts-title" className="font-semibold">Open alerts <span className="font-normal tabular-nums text-muted-foreground">{open}</span></h2>
+        {open > worst.length && <Button variant="ghost" size="sm" className="h-7" onClick={() => set({ lview: "findings", finding: undefined }, true)}>All alerts <ArrowRight /></Button>}
+      </div>
+      <FindingTable rows={worst} onOpen={(id) => set({ lview: "findings", finding: String(id) })} />
+    </section>
+  );
+}
 
 type Drift = {
   enough: boolean; baseline_n: number; current_n: number; min_n: number; baseline_version?: string | null;
@@ -15,13 +37,14 @@ type Drift = {
   explanations: { cause: string; detail: string }[];
 };
 
-export function Overview({ d }: { d: ProductionHome; agent: string }) {
+export function Overview({ d, agent }: { d: ProductionHome; agent: string }) {
   const set = useAgentNav();
   const blocking = d.checks.filter((c) => c.blocking || c.kind === "code");
   const monitors = d.checks.filter((c) => !c.blocking && c.kind === "monitor");
   return (
     <div className="grid gap-4 xl:grid-cols-[1fr_18rem] [&>*]:min-w-0">
       <div className="min-w-0 space-y-4">
+        {d.findings.open > 0 && <TopAlerts agent={agent} open={d.findings.open} />}
         <section className="space-y-2" aria-labelledby="checks-title">
           <h2 id="checks-title" className="font-semibold">Checks <span className="font-normal text-muted-foreground">every conversation</span></h2>
           <CheckTable rows={[...blocking, ...monitors]} onOpen={(id) => set({ lview: "conversations", finding: undefined, item: id })} />

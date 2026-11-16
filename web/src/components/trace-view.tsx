@@ -1,8 +1,10 @@
 // The agent's trace in one test conversation (UX §7.4 layer 3): a span tree with timing
 // bars, and the selected span's detail beside it (Langfuse, Phoenix). Two sources, each
 // labelled: the agent's own spans and events, and the model calls EvalGo's gateway saw.
+import { useQuery } from "@tanstack/react-query";
 import { Bot, ChevronRight, Flag, Globe, Wrench } from "lucide-react";
 import { useState } from "react";
+import { gatewayModelsQuery } from "@/api/ux";
 import type { Trace, TraceModelCall, TraceSpan } from "@/api/gen/types.gen";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -14,7 +16,18 @@ export const ms = (v: number) => (v >= 1000 ? `${(v / 1000).toFixed(1)} s` : `${
 
 type Sel = { kind: "span"; s: TraceSpan } | { kind: "call"; c: TraceModelCall } | null;
 
+/** Why a model call failed, when EvalGo knows: its gateway serves only some model names and refuses the rest
+ *  (new-user test B1: every call failed with "Result: error" and no reason). Null for a call that worked. */
+export function callProblem(c: Pick<TraceModelCall, "outcome" | "asked_for">, served: string[]): string | null {
+  if (c.outcome === "ok" || c.outcome == null) return null;
+  if (c.asked_for && served.length && !served.includes(c.asked_for)) {
+    return `Refused: EvalGo serves ${served.join(", ")}, and the agent asked for ${c.asked_for}`;
+  }
+  return "The model call failed; no reason was recorded";
+}
+
 export function TraceView({ trace }: { trace: Trace }) {
+  const served = useQuery(gatewayModelsQuery).data ?? [];
   const steps = trace.spans.filter((s) => s.kind === "tool" || s.kind === "model" || s.events.length || s.status === "error");
   const [all, setAll] = useState(steps.length === 0);
   const spans = all ? trace.spans : steps;
@@ -58,6 +71,7 @@ export function TraceView({ trace }: { trace: Trace }) {
                       <span className="tabular-nums">#{c.n}</span>
                       <span className="truncate font-mono text-xs">{c.model}</span>
                       {c.tools.length > 0 && <span className="truncate text-xs text-muted-foreground">→ {c.tools.join(", ")}</span>}
+                      {callProblem(c, served)?.startsWith("Refused") && <Badge variant="outline" className="text-nogo">Refused</Badge>}
                       <span className="ml-auto shrink-0 text-xs tabular-nums text-muted-foreground">{c.latency_ms != null ? ms(c.latency_ms) : ""}</span>
                     </button>
                   </li>
@@ -141,13 +155,15 @@ function SpanDetail({ s }: { s: TraceSpan }) {
 }
 
 function CallDetail({ c }: { c: TraceModelCall }) {
+  const why = callProblem(c, useQuery(gatewayModelsQuery).data ?? []);
   return (
     <div className="space-y-2">
       <p className="font-medium">Model call #{c.n}</p>
       <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
-        <Row k="Served"><span className="font-mono text-xs">{c.model}</span></Row>
+        <Row k="Served"><span className="font-mono text-xs">{c.model ?? "—"}</span></Row>
         {c.asked_for && <Row k="Asked for"><span className={cn("font-mono text-xs", c.asked_for !== c.model && "text-wait")}>{c.asked_for}</span></Row>}
         <Row k="Result"><span className={c.outcome === "ok" ? "" : "text-nogo"}>{c.outcome}</span></Row>
+        {why && <Row k="Why"><span className="text-nogo">{why}</span></Row>}
         {c.fault && <Row k="Injected fault">{c.fault}</Row>}
         {c.latency_ms != null && <Row k="Latency">{ms(c.latency_ms)}</Row>}
         {c.cost_usd != null && <Row k="Cost">${c.cost_usd.toFixed(5)}</Row>}

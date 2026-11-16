@@ -6,9 +6,10 @@ import { Lock, TriangleAlert } from "lucide-react";
 import { useState } from "react";
 import type { TranscriptStep, TrialDetail } from "@/api/gen/types.gen";
 import { trialQuery } from "@/api/queries";
+import { gatewayModelsQuery } from "@/api/ux";
 import { OutcomeText, PracticeBadge } from "@/components/decision";
 import { EmptyState, ErrorState, LoadingRows, TechnicalView } from "@/components/states";
-import { TraceView } from "@/components/trace-view";
+import { callProblem, TraceView } from "@/components/trace-view";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -53,6 +54,9 @@ function Layers({ t, layer }: { t: TrialDetail; layer?: Layer }) {
   // Per-field access (W6, A2): some roles get the conversation without raw tool data.
   const restricted = ((t as { restricted?: string[] }).restricted ?? []).length > 0;
   const [tab, setTab] = useState<Layer>(layer ?? (bad.length || t.stopped ? "checks" : "trace"));
+  const served = useQuery(gatewayModelsQuery).data ?? [];
+  const trace = withAskedFor(t.trace, t.evidence);
+  const refused = trace.model_calls.map((c) => callProblem(c, served)).find((w) => w?.startsWith("Refused")) ?? null;
   return (
     <div className="@container space-y-4">
       <div className="flex flex-wrap items-center gap-2">
@@ -83,7 +87,8 @@ function Layers({ t, layer }: { t: TrialDetail; layer?: Layer }) {
           <TabsTrigger value="trace">Trace</TabsTrigger>
         </TabsList>
         <TabsContent value="checks" className="space-y-3 pt-3">
-          {t.stopped && <p className="rounded-md border border-wait/50 bg-wait-bg p-3 text-sm"><span className="font-medium text-wait">Stopped early:</span> {t.stopped}</p>}
+          {t.stopped && <p className="rounded-md border border-wait/50 bg-wait-bg p-3 text-sm"><span className="font-medium text-wait">Stopped early:</span> {t.stopped}
+            {refused && <span className="mt-1 block">{refused}</span>}</p>}
           {t.per_trial ? (
             t.outcomes.length ? (
               <ul className="divide-y rounded-md border">
@@ -121,13 +126,23 @@ function Layers({ t, layer }: { t: TrialDetail; layer?: Layer }) {
         </TabsContent>
         <TabsContent value="trace" className="space-y-4 pt-3">
           {t.hidden ? <HiddenHoldout /> : <>
-            <TraceView trace={t.trace} />
+            <TraceView trace={trace} />
             {!restricted && <TechnicalView label="Raw evidence" data={t.evidence} />}
           </>}
         </TabsContent>
       </Tabs>
     </div>
   );
+}
+
+/** A refused model call has no `requested_model` in its record; the name the agent asked for is still in the
+ *  raw request. Fill it in for display, so the refusal can say which name was refused (new-user test B1). */
+export function withAskedFor(trace: TrialDetail["trace"], evidence: unknown): TrialDetail["trace"] {
+  const records = (evidence as { records?: { type?: string; data?: { call_id?: string; request?: { model?: unknown } } }[] } | null)?.records ?? [];
+  const asked = new Map(records.filter((r) => r.type === "ModelCall" && typeof r.data?.request?.model === "string")
+    .map((r) => [r.data!.call_id, r.data!.request!.model as string]));
+  if (!asked.size) return trace;
+  return { ...trace, model_calls: trace.model_calls.map((c) => (c.asked_for ? c : { ...c, asked_for: asked.get(c.id) ?? null })) };
 }
 
 function HiddenHoldout() {

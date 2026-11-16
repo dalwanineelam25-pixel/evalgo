@@ -44,7 +44,7 @@ export function JobsList({ agent, onOpenRelease }: { agent: string; onOpenReleas
             action: j.release_id ? { label: "Open", onClick: () => onOpenRelease(j.release_id!) } : undefined,
           });
           ["agent", "agents", "agents-summary", "home", "setup", "traces", "agent-releases", "inbox", "inbox-count"].forEach((k) => qc.invalidateQueries({ queryKey: [k] }));
-        } else toast.error(`Run ${LABEL[j.state].toLowerCase()}${j.error ? `: ${plainError(j.error)}` : ""}`);
+        } else toast.error(`Run ${LABEL[j.state].toLowerCase()}${j.error ? `: ${j.error_plain ?? plainError(j.error)}` : ""}`);
       }
       seen.current[j.id] = j.state;
     }
@@ -93,7 +93,7 @@ function JobRow({ j, onOpenRelease }: { j: JobOut; onOpenRelease: (id: string) =
       )}
       {j.error && (
         <Tooltip>
-          <TooltipTrigger asChild><p tabIndex={0} className="line-clamp-2 text-sm text-nogo">{plainError(j.error)}</p></TooltipTrigger>
+          <TooltipTrigger asChild><p tabIndex={0} className="line-clamp-2 text-sm text-nogo">{j.error_plain ?? plainError(j.error)}</p></TooltipTrigger>
           <TooltipContent className="max-w-96 whitespace-pre-wrap break-all font-mono text-xs">{j.error.slice(0, 1200)}</TooltipContent>
         </Tooltip>
       )}

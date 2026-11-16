@@ -213,3 +213,103 @@ def connect(body: ConnectIn, x_evalgo_token: str | None = Header(None)) -> JobOu
         raise HTTPException(422, str(e)) from e
     jobs.enqueue(req)
     return _out(jobs.read(req["id"]))
+
+
+# How EvalGo calls a connected agent, and whether the test conversation at connect worked (new-user
+# test B4, 16 Nov: the contract hid behind "change" and "Test conversation ✓" showed while it had failed).
+
+def gateway_models() -> list[str]:
+    """The model names EvalGo's gateway serves (boundary/templates/litellm.yaml); any other name is
+    refused (new-user test B1: an agent asked for gemini-2.5-flash-lite and every call failed, no reason
+    shown). Empty when the template can't be read: say nothing rather than guess."""
+    import re
+    from evalgo.agents import REPO
+    try:
+        text = (REPO / "boundary" / "templates" / "litellm.yaml").read_text()
+    except OSError:
+        return []
+    return re.findall(r"^\s*-\s*model_name:\s*([\w.-]+)", text, re.M)
+
+
+class GatewayModels(BaseModel):
+    names: list[str]
+
+
+@router.get("/gateway/models")
+def get_gateway_models() -> GatewayModels:
+    return GatewayModels(names=gateway_models())
+
+
+class ContractTest(BaseModel):
+    ok: bool
+    sent: list[str]          # what EvalGo said in the test conversation
+    detail: str              # plain words
+
+
+class Contract(BaseModel):
+    agent: str
+    source_kind: str | None
+    origin: str | None       # the local path or GitHub link it was connected from
+    title: str
+    port: int
+    health: str | None
+    path: str
+    message_field: str
+    reply_field: str
+    session_field: str | None
+    user_header: str | None
+    state_db: StateDb | None
+    models: list[str]
+    test: ContractTest | None
+
+
+def _test(name: str, profile) -> ContractTest | None:
+    from evalgo import store
+    from evalgo.connect import SMOKE
+    with store.connect() as conn:
+        row = conn.execute("SELECT report FROM verifications WHERE agent = %s", (name,)).fetchone()
+    report = (row[0] if row else None) or {}
+    s4 = (report.get("requirements") or {}).get("S4")
+    if not s4:
+        return None
+    smoke = report.get("smoke") or {}
+    scenario = smoke.get("scenario")
+    if scenario == "smoke":
+        sent = [t["user"] for t in SMOKE["turns"]]
+    elif scenario in profile.scenarios:
+        try:
+            import json
+            sent = [str(t.get("user")) for t in json.loads(profile.scenarios[scenario].read_text()).get("turns", [])]
+        except (OSError, ValueError):
+            sent = []
+    else:
+        sent = []   # the agent's own smoke conversation from its evalgo.yaml
+    ok = str(s4.get("status", "")).startswith("met")
+    return ContractTest(ok=ok, sent=sent[:5], detail="Your agent answered" if ok
+                        else "Your agent didn't answer the way EvalGo called it")
+
+
+@router.get("/agents/{name}/contract")
+def contract(name: str) -> Contract:
+    """How EvalGo calls an agent connected from its own repository, and the test conversation's outcome.
+    For a connection that failed, the settings it was tried with, so "Try again" keeps them."""
+    agent = registry_profiles().get(name)
+    if agent:
+        p = agent.extra["connected"]
+        src = p.get("source") or {}
+        spec, kind, origin = spec_from_profile(p, src), src.get("kind"), src.get("origin")
+    else:
+        from evalgo.web.recent_jobs import recent
+        tried = next((j["request"].get("connect") for j in recent()
+                      if j["request"].get("agent") == name and j["request"].get("kind") == "connect"), None)
+        if not tried:
+            raise HTTPException(404, f"“{name}” wasn't connected from a repository, so it has no chat settings here.")
+        spec, src = tried, tried.get("source") or {}
+        kind = "GitHub" if src.get("kind") == "github" else "local repository"
+        origin = src.get("url") if src.get("kind") == "github" else src.get("origin")
+    chat = spec["chat"]
+    return Contract(agent=name, source_kind=kind, origin=origin, title=spec["title"],
+                    port=spec["port"], health=spec.get("health"), path=chat["path"], message_field=chat["message_field"],
+                    reply_field=chat["reply_field"], session_field=chat.get("session_field"), user_header=spec.get("user_header"),
+                    state_db=StateDb(**spec["state_db"]) if spec.get("state_db") else None, models=gateway_models(),
+                    test=_test(name, agent) if agent else None)
