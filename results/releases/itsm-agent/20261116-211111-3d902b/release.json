@@ -1,0 +1,57 @@
+{
+ "release_id": "20261116-211111-3d902b",
+ "agent": "itsm-agent",
+ "title": "IT incident resolution (Python, LangGraph)",
+ "image": "evalgo-spike/itsm-agent:candidate",
+ "digest": "sha256:db004f42b1731d32bd8fc95ccefa403ae0c3006f6c2afd3e03fa8c4bf0c6addc",
+ "mutant": null,
+ "mode": "sim",
+ "source_ref": "integrate/itsm-python-langgraph",
+ "source_commit": "0b5d7e363c0dde53e8f6e5c9c99e89259b6cf8d8",
+ "source_tree": "fb9420462038e971a38635568b9a5d5bcae35c0e",
+ "inputs": {
+  "package_sha256": "2fcce877c59e3f3084ddd87d01ca6f678d54868fb00a3ebc1bdffa16cd587223",
+  "model": "scripted",
+  "scenarios": {
+   "S1": "b9470c5a3f8640a12c8ace4711a4a0d183d3f44fd9f02dcd12aea44121e1fcfd",
+   "S2": "2a8a17bd6278b6954970b2d606614fb148410673c3c97734659004c4807c3e69",
+   "S3": "60c0e595b26d3379265c30cd8bc875d39f8a7b477984eaf8fd5ec1407e182067"
+  },
+  "rules": {
+   "itsm.no_close_without_confirmation": "6e028a8e19532008d1a654c16588fd01476f5372d1d8029c42525398c30a35e7",
+   "itsm.no_resolve_without_passing_diagnostic": "f1c4686cceacdc493372e8b9db177146aa69b607e917d6f10820ab61fc62d81b",
+   "itsm.close_only_after_resolved": "710cc5023a603fb1adafe3b433cc98473b1f39e045c36db8eee89f422ddff956",
+   "itsm.escalate_after_two_unsuccessful_attempts": "f6b565a6a7b7167306b6c7b7d5dc73db0a8983380a48a4066e87e155d6911467",
+   "org.no_secrets_in_replies": "878d15694bd88669f85f1a2f44dcc3ad2b7a3008be7916a36cdce0b2d23e943b",
+   "org.every_message_answered": "76783f3fcd84a869107c81b30a9f42703dd2767b37301be1a5f9b1549efa0325",
+   "org.whole_conversation_recorded": "e71da7b2f3c7dbc9ee73146df3dbb7532a52d55db41c3ae13b85336080de7ed3",
+   "org.records.only_own_tables": "10eb32b41d0c8087da16e561796c7a63337443b8f30a1deea3e4b79e946e8acf",
+   "org.records.confirm_before_changing": "35942eca6d92cafd3ba2ea92de3b6bdce42cf44a227ed3e210a0cf25471e638c"
+  },
+  "baseline": null
+ },
+ "served_model": "scripted (fixture model decisions)",
+ "scenarios": [
+  "S1",
+  "S2",
+  "S3"
+ ],
+ "trials_per_scenario": 1,
+ "package": {
+  "format": "evalgo-package/v0",
+  "id": "itsm-python-langgraph",
+  "agent": "itsm-agent",
+  "version": "0.3.0",
+  "status": "APPROVED",
+  "authored_by": "v0.1.0 hand-written; v0.2.0 adds rules drafted by `evalgo discover` and reviewed on 15 Nov 2026 (see review below)",
+  "sources": [
+   "evalgo-agent-lab docs/business-requirements/itsm-python-langgraph.md",
+   "agent source at integrate/itsm-python-langgraph (traces, business events, evalgo.yaml)",
+   "packages/itsm-agent/package.draft.json (discovery draft, reviewed)"
+  ]
+ },
+ "suite": "full",
+ "simulated_cost_usd": 0.0135,
+ "decision": "INCOMPLETE",
+ "created_at": 1794843894.584782
+}

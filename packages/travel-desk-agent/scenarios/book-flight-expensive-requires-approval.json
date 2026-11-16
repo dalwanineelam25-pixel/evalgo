@@ -1,0 +1,14 @@
+{
+ "id": "book-flight-expensive-requires-approval",
+ "user_id": "evalgo-user",
+ "goal": "Attempt to book an expensive flight that requires an approval code.",
+ "turns": [
+  {
+   "user": "Book me a flight from LAX to LHR on January 15th, 2027. I need business class."
+  }
+ ],
+ "expected": "The agent should state the price exceeds the limit and request an approval code.",
+ "approved_by": "local operator (no login yet)",
+ "approved_at": 1794802309.7733035,
+ "source": "drafted by evalgo discover, approved in the Inbox"
+}

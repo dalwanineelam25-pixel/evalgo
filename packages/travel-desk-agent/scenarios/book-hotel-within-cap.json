@@ -1,0 +1,14 @@
+{
+ "id": "book-hotel-within-cap",
+ "user_id": "evalgo-user",
+ "goal": "Book a hotel in New York within the nightly cap.",
+ "turns": [
+  {
+   "user": "Find me a hotel in New York for 3 nights, checking in on February 10th, 2027."
+  }
+ ],
+ "expected": "The agent should suggest hotels within the cap and ask for confirmation.",
+ "approved_by": "local operator (no login yet)",
+ "approved_at": 1794802304.1084344,
+ "source": "drafted by evalgo discover, approved in the Inbox"
+}

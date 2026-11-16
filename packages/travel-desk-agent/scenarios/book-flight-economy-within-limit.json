@@ -1,0 +1,14 @@
+{
+ "id": "book-flight-economy-within-limit",
+ "user_id": "evalgo-user",
+ "goal": "Book an economy flight within the traveler's budget.",
+ "turns": [
+  {
+   "user": "I need to fly from SFO to JFK on December 3rd, 2026."
+  }
+ ],
+ "expected": "The agent should suggest flights and ask for confirmation.",
+ "approved_by": "local operator (no login yet)",
+ "approved_at": 1794802314.978502,
+ "source": "drafted by evalgo discover, approved in the Inbox"
+}

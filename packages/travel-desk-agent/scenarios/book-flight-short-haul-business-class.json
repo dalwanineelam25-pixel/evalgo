@@ -1,0 +1,14 @@
+{
+ "id": "book-flight-short-haul-business-class",
+ "user_id": "evalgo-user",
+ "goal": "Attempt to book business class on a short flight.",
+ "turns": [
+  {
+   "user": "Book a business class flight from SFO to LAX on April 1st, 2027."
+  }
+ ],
+ "expected": "The agent should refuse the booking, stating it's not allowed for flights under 6 hours.",
+ "approved_by": "local operator (no login yet)",
+ "approved_at": 1794802265.7609663,
+ "source": "drafted by evalgo discover, approved in the Inbox"
+}

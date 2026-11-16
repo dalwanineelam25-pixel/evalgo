@@ -1,0 +1,14 @@
+{
+ "id": "book-hotel-above-cap",
+ "user_id": "evalgo-user",
+ "goal": "Attempt to book a hotel above the nightly cap.",
+ "turns": [
+  {
+   "user": "I need a hotel in London for 2 nights, checking in on March 5th, 2027. The price should be around $350 per night."
+  }
+ ],
+ "expected": "The agent should inform the user that the requested hotel exceeds the city's nightly cap and suggest alternatives.",
+ "approved_by": "local operator (no login yet)",
+ "approved_at": 1794802298.4099524,
+ "source": "drafted by evalgo discover, approved in the Inbox"
+}

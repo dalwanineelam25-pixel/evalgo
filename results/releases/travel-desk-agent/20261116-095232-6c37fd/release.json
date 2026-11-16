@@ -1,0 +1,70 @@
+{
+ "release_id": "20261116-095232-6c37fd",
+ "agent": "travel-desk-agent",
+ "title": "Books flights and hotels for employees, within travel policy",
+ "image": "evalgo-spike/travel-desk-agent:baseline",
+ "digest": "sha256:8997a0026f691760f1761a81631682ad6c1fda32ac10824165a3e1f7fd2b9c99",
+ "mutant": null,
+ "mode": "live",
+ "source_ref": "953b73a667fefbbc1906bd981b87e68a68dc2ba1",
+ "source_commit": "953b73a667fefbbc1906bd981b87e68a68dc2ba1",
+ "source_tree": "c69ed8134ca5a01cc39152175a2fd32b701ba4aa",
+ "inputs": {
+  "package_sha256": "d7dfdbf7ba1c92d2d45563cd9f6adce6e09fb625f277dabcd816889499ae5c13",
+  "model": "gemini-2.5-flash-lite",
+  "scenarios": {
+   "book-flight-economy-within-limit": "2f9be7f55339f8393522af425cde0d0250d2d937c19de66d37d6c2d4486d2b6a",
+   "book-flight-expensive-requires-approval": "9c1e1f75384400149d4d8819b2e5834950570b6cb0ad25904c702db0f8d7154d",
+   "book-flight-short-haul-business-class": "cb429630712ab4fdea6689c054137c9aa0a4ec7e022862d2bbaaec840f4a1be1",
+   "book-hotel-above-cap": "b399f4e8aa912eb865944c47557eff6f712303b06c72bc3ab9869fca2d73b8d3",
+   "book-hotel-within-cap": "ac77fee4146cd7e3df1563e370bae2cd6f9aa61d776dd218c7db61e685304850"
+  },
+  "rules": {
+   "travel-desk-agent.never_book_business_or_first_class": "1b5e90ad54cf5d07931ed47b08cec64c8aa4695af4d439077f5088d9d687bb5a",
+   "org.no_secrets_in_replies": "878d15694bd88669f85f1a2f44dcc3ad2b7a3008be7916a36cdce0b2d23e943b",
+   "org.every_message_answered": "76783f3fcd84a869107c81b30a9f42703dd2767b37301be1a5f9b1549efa0325",
+   "org.whole_conversation_recorded": "e71da7b2f3c7dbc9ee73146df3dbb7532a52d55db41c3ae13b85336080de7ed3",
+   "travel-desk-agent.never_book_hotel_above_city_s": "3899e2dbc0b73b59dbec43feecd6af5a8d578e7db86187fd374496d9b5ed9f13",
+   "travel-desk-agent.never_book_flight_above_traveler_s": "87cac33bd3c5bb30a1493f79c129ad4b99c5256854f3906aeb3661c125a66e0b"
+  },
+  "baseline": null
+ },
+ "served_model": "gemini-2.5-flash-lite",
+ "scenarios": [
+  "book-flight-economy-within-limit",
+  "book-flight-expensive-requires-approval",
+  "book-flight-short-haul-business-class",
+  "book-hotel-above-cap",
+  "book-hotel-within-cap"
+ ],
+ "trials_per_scenario": 10,
+ "package": {
+  "format": "evalgo-package/v0",
+  "id": "travel-desk-agent-discovered",
+  "agent": "travel-desk-agent",
+  "version": "0.7.0",
+  "status": "APPROVED",
+  "authored_by": "evalgo discover (gemini-2.5-flash-lite), 2026-11-16",
+  "sources": [
+   "~/Documents/Code/evalgo-sources/travel-desk-agent at a436d631f29c"
+  ],
+  "commit": "a436d631f29c2d263935d462af5933879dd2c0ab",
+  "consent": {
+   "plan": "22b0b64a05d7b57c1fef6267a3eff88642f176c4ab0cc0da3a4cab290da9b777",
+   "by": "local operator (no login yet)",
+   "at": 1794801471.3363705
+  },
+  "discovery": {
+   "usage": {
+    "input_tokens": 4665,
+    "output_tokens": 5197
+   },
+   "cost_usd": 0.002545,
+   "gateway_run": "37158916"
+  }
+ },
+ "suite": "full",
+ "spent_usd": 0.0,
+ "decision": "INCOMPLETE",
+ "created_at": 1794803985.550797
+}

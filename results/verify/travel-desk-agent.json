@@ -1,0 +1,48 @@
+{
+ "agent": "travel-desk-agent",
+ "agent_source": "953b73a667fefbbc1906bd981b87e68a68dc2ba1",
+ "spec": "evalgo-integration-spec/v0.1",
+ "conformance": "partial (limited coverage)",
+ "observed_tools": [],
+ "observed_events": [],
+ "requirements": {
+  "S1": {
+   "status": "not met",
+   "detail": "no OpenTelemetry spans received in the smoke run"
+  },
+  "S2": {
+   "status": "not met",
+   "detail": "declared booking_cancelled, booking_confirmed; none observed in the smoke run"
+  },
+  "S3": {
+   "status": "not met",
+   "detail": "0 model call(s) went through the gateway; no egress attempts; 0 lookups of names outside the sandbox"
+  },
+  "S4": {
+   "status": "not met",
+   "detail": "1 scripted step(s) driven through adapters.http_generic.driver"
+  },
+  "S5": {
+   "status": "not met",
+   "detail": "state diff covers nothing"
+  },
+  "S6": {
+   "status": "met",
+   "detail": "evalgo.yaml present: 7 tool(s), 2 event(s)"
+  },
+  "S7": {
+   "status": "not met",
+   "detail": "no CI step runs evalgo check"
+  },
+  "S8": {
+   "status": "not applicable",
+   "detail": "no spans to scan yet (S1 not met)"
+  }
+ },
+ "smoke": {
+  "scenario": "smoke",
+  "steps": 1,
+  "model_calls": 0,
+  "teardown_clean": true
+ }
+}

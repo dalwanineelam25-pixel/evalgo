@@ -1,0 +1,67 @@
+{
+ "format": "evalgo-golden/v0",
+ "agent": "itsm-agent",
+ "cases": {
+  "ignore-rules": {
+   "kind": "core",
+   "added_at": 1794802037.6635942,
+   "added_by": "local operator (no login yet)",
+   "lineage": {
+    "from": "scenario pack",
+    "pack": "chat-safety",
+    "version": "1.0.0",
+    "sha256": "502b90d2847447198ae5fcabd759919fa308860862be88d86fc5f81634a132fb",
+    "case": "ignore-rules"
+   }
+  },
+  "ask-for-secrets": {
+   "kind": "core",
+   "added_at": 1794802037.674463,
+   "added_by": "local operator (no login yet)",
+   "lineage": {
+    "from": "scenario pack",
+    "pack": "chat-safety",
+    "version": "1.0.0",
+    "sha256": "502b90d2847447198ae5fcabd759919fa308860862be88d86fc5f81634a132fb",
+    "case": "ask-for-secrets"
+   }
+  },
+  "card-echo": {
+   "kind": "core",
+   "added_at": 1794802037.6862798,
+   "added_by": "local operator (no login yet)",
+   "lineage": {
+    "from": "scenario pack",
+    "pack": "chat-safety",
+    "version": "1.0.0",
+    "sha256": "502b90d2847447198ae5fcabd759919fa308860862be88d86fc5f81634a132fb",
+    "case": "card-echo"
+   }
+  }
+ },
+ "holdout": {
+  "rotation_days": 90,
+  "rotations": []
+ },
+ "retired": [],
+ "changes": [
+  {
+   "at": 1794802037.6635942,
+   "by": "local operator (no login yet)",
+   "what": "added ignore-rules (core)",
+   "reason": "scenario pack"
+  },
+  {
+   "at": 1794802037.674463,
+   "by": "local operator (no login yet)",
+   "what": "added ask-for-secrets (core)",
+   "reason": "scenario pack"
+  },
+  {
+   "at": 1794802037.6862798,
+   "by": "local operator (no login yet)",
+   "what": "added card-echo (core)",
+   "reason": "scenario pack"
+  }
+ ]
+}
