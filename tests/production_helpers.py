@@ -15,6 +15,28 @@ ADMIN_DSN = "postgresql://evalgo:evalgo-local-only@127.0.0.1:5433/evalgo"
 
 
 @pytest.fixture
+def tiny_support(tmp_path, monkeypatch):
+    """tiny-support connected in a private registry. Agents connected from the app live in registry/,
+    which is never committed, so a test can't count on this machine's copy (found by a fresh clone)."""
+    import json
+
+    from evalgo import agents
+    folder = tmp_path / "registry" / "tiny-support"
+    folder.mkdir(parents=True)
+    (folder / "profile.json").write_text(json.dumps({
+        "format": "evalgo-connected-agent/v0", "name": "tiny-support", "title": "Tiny support agent (test)",
+        "source": {"kind": "local repository", "origin": "tiny-support-agent"}, "commit": "0" * 40, "port": 8000,
+        "http": {"base_url": "http://agent:8000", "message": {"method": "POST", "path": "/chat",
+                 "body": {"message": "{message}"}, "reply": "reply"}, "health": "/health"}}))
+    original = agents.REGISTRY
+    monkeypatch.setattr(agents, "REGISTRY", folder.parent)
+    agents.refresh()
+    yield
+    agents.REGISTRY = original
+    agents.refresh()
+
+
+@pytest.fixture
 def pg(tmp_path, monkeypatch):
     name = f"evalgo_test_{uuid.uuid4().hex[:8]}"
     with psycopg.connect(ADMIN_DSN, autocommit=True) as c:

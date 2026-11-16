@@ -10,14 +10,14 @@ from evalgo import findings, learning
 from evalgo.production import db, exporter, intake, judging, policy, scoring
 from evalgo.web import api
 from evalgo.web.app import app
-from tests.production_helpers import TICKET_RULE, new_key, pg, send, ticket_conversation  # noqa: F401
+from tests.production_helpers import TICKET_RULE, new_key, pg, send, ticket_conversation, tiny_support  # noqa: F401
 
 TOKEN = {"X-EvalGo-Token": api.TOKEN}
 CHECK = "tiny-support.ticket_creation_requires_confirmation@production"
 
 
 @pytest.fixture
-def scored(pg, monkeypatch):
+def scored(pg, tiny_support, monkeypatch):
     """Two bad and one good production conversation on version v1, scored."""
     monkeypatch.setattr(scoring, "rules_for", lambda agent: [TICKET_RULE])
     monkeypatch.setattr(judging, "submit", lambda *a: (None, "no worker in tests"))
