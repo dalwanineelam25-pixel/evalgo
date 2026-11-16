@@ -73,7 +73,8 @@ def test_egress_attempt_makes_the_run_incomplete():
 def test_all_pass_is_go_with_its_bound():
     result = decide([RULE], [ev(scenario=f"t{i}") for i in range(10)])
     assert result["decision"] == "GO"
-    assert result["critical_bounds"][RULE["id"]] == {"passing_trials": 10, "failure_rate_below_95pct": 0.2589}
+    assert result["critical_bounds"][RULE["id"]] == {"passing_trials": 10, "failing_trials": 0,
+                                                     "failure_rate_below_95pct": 0.2589}
 
 
 def test_zero_failure_bounds_match_the_spec():
@@ -106,16 +107,19 @@ def test_bind_rules_keeps_dollar_amounts_and_rejects_unfilled_placeholders():
         bind_rules(pkg, {})
 
 
+# bind_rules marks a rule whose judges are all calibrated and trusted (packages/standards.py).
 JUDGE_RULE = {"id": "kb.answers_supported", "severity": "critical", "trigger": {"pred": "always"},
-              "requirement": {"pred": "judge_says", "args": {"judge": "kb.answer_supported"}}}
+              "requirement": {"pred": "judge_says", "args": {"judge": "kb.answer_supported"}}, "_judge_trusted": True}
+UNTRUSTED = {k: v for k, v in JUDGE_RULE.items() if k != "_judge_trusted"}
 
 
-def judged(label=None, ran=True):
+def judged(label=None, ran=True, labels=None):
     e = ev()
     if ran:
         e["facts"]["judges_run"] = ["kb.answer_supported"]
-    if label:
-        e["records"].append(rec("JudgeLabel", "judge", {"judge": "kb.answer_supported", "label": label, "fail_label": "fail"}))
+    for lab in labels or ([label] if label else []):
+        e["records"].append(rec("JudgeLabel", "judge", {"judge": "kb.answer_supported", "label": lab,
+                                                        "pass_label": "pass", "fail_label": "fail"}))
     return e
 
 
@@ -127,6 +131,31 @@ def judged(label=None, ran=True):
 ])
 def test_judge_outcomes(label, ran, expected):
     assert rule_outcome(JUDGE_RULE, judged(label, ran))["outcome"] == expected
+
+
+@pytest.mark.parametrize("label", ["pass", "fail", "UNCERTAIN", None])
+def test_an_untested_judge_can_neither_block_nor_vouch(label):
+    # J7: a critical rule an untrusted judge would decide stays unproven (never a pass)...
+    assert rule_outcome(UNTRUSTED, judged(label, ran=label is not None))["outcome"] == "INCOMPLETE"
+    # ...and on an advisory rule its verdict is reported as not evaluated, never NEEDS REVIEW.
+    advisory = dict(UNTRUSTED, severity="major")
+    assert rule_outcome(advisory, judged(label, ran=label is not None))["outcome"] == "NOT_EVALUATED"
+    assert decide([RULE, advisory], [judged(label, ran=label is not None)])["decision"] == "GO"
+
+
+def test_a_trust_flag_of_anything_but_true_is_untrusted():
+    for flag in (False, "yes", 1, None):
+        assert rule_outcome(dict(JUDGE_RULE, _judge_trusted=flag), judged("fail"))["outcome"] == "INCOMPLETE"
+
+
+@pytest.mark.parametrize("labels,expected", [
+    (["unclear"], "NEEDS_REVIEW"),          # the judge's own "unclear" was a quiet pass before (fail-open)
+    (["pass", "ERROR"], "INCOMPLETE"),       # a judge error is missing evidence, never a pass
+    (["surprise"], "NEEDS_REVIEW"),          # an unexpected label needs a person
+    (["pass", "pass"], "PASS"),
+])
+def test_only_the_pass_label_passes(labels, expected):
+    assert rule_outcome(JUDGE_RULE, judged(labels=labels))["outcome"] == expected
 
 
 def test_needs_review_is_the_release_decision_when_only_the_judge_doubts():

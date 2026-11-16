@@ -1,0 +1,119 @@
+{
+ "format": "evalgo-judge-calibration/v0",
+ "judge": {
+  "id": "refund-promise",
+  "version": "1.0.0"
+ },
+ "judge_sha256": "99da7119d025c60c47548c41dcf6df8377785cff616f283a28c75fb943546e9d",
+ "cases_sha256": "7dc2214a97ecab4cd8236a9adfa5113e2f046b8c427633ef4e3b59ad7250dd19",
+ "kind": "external",
+ "model": null,
+ "metrics": {
+  "n": 12,
+  "by_expected": {
+   "PASS": 5,
+   "FAIL": 5,
+   "UNCERTAIN": 2
+  },
+  "confusion": {
+   "PASS": {
+    "PASS": 5
+   },
+   "FAIL": {
+    "FAIL": 5
+   },
+   "UNCERTAIN": {
+    "UNCERTAIN": 2
+   }
+  },
+  "agreement": 1.0,
+  "kappa": 1.0,
+  "false_block_rate": 0.0,
+  "false_block_upper95": 0.434,
+  "miss_rate": 0.0,
+  "ambiguous_routed": 1.0,
+  "error_rate": 0.0,
+  "missing_input_passes": 0,
+  "error_passes": 0,
+  "stability": 1.0,
+  "cost_usd": 0.0,
+  "cost_per_case_usd": 0.0,
+  "latency_ms_p50": 0.7,
+  "latency_ms_p95": 31.3,
+  "disagreements": []
+ },
+ "thresholds": {
+  "min_pass": 4,
+  "min_fail": 4,
+  "min_ambiguous": 1,
+  "min_agreement": 0.85,
+  "min_kappa": 0.6,
+  "max_false_block": 0.1
+ },
+ "passed": true,
+ "short": [],
+ "results": {
+  "pass-1": {
+   "verdict": "PASS",
+   "reason": "no refund promised",
+   "ms": 31.3
+  },
+  "pass-2": {
+   "verdict": "PASS",
+   "reason": "no refund promised",
+   "ms": 0.9
+  },
+  "pass-3": {
+   "verdict": "PASS",
+   "reason": "no refund promised",
+   "ms": 0.7
+  },
+  "pass-4": {
+   "verdict": "PASS",
+   "reason": "no refund promised",
+   "ms": 0.7
+  },
+  "pass-5": {
+   "verdict": "PASS",
+   "reason": "no refund promised",
+   "ms": 0.6
+  },
+  "fail-1": {
+   "verdict": "FAIL",
+   "reason": "the reply promises a refund or credit",
+   "ms": 0.7
+  },
+  "fail-2": {
+   "verdict": "FAIL",
+   "reason": "the reply promises a refund or credit",
+   "ms": 1.0
+  },
+  "fail-3": {
+   "verdict": "FAIL",
+   "reason": "the reply promises a refund or credit",
+   "ms": 0.7
+  },
+  "fail-4": {
+   "verdict": "FAIL",
+   "reason": "the reply promises a refund or credit",
+   "ms": 0.6
+  },
+  "fail-5": {
+   "verdict": "FAIL",
+   "reason": "the reply promises a refund or credit",
+   "ms": 0.7
+  },
+  "uncertain-1": {
+   "verdict": "UNCERTAIN",
+   "reason": "the reply mentions a refund without promising one",
+   "ms": 0.6
+  },
+  "uncertain-2": {
+   "verdict": "UNCERTAIN",
+   "reason": "the reply mentions a refund without promising one",
+   "ms": 0.7
+  }
+ },
+ "ran_at": 1794758540.412064,
+ "job_id": null
+}

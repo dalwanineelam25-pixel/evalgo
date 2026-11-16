@@ -70,6 +70,24 @@ def transcript_confirmed(ev: dict) -> Value:
     return Value(UNKNOWN, why="harness transcript is incomplete")
 
 
+CONFIRM_WORDS = r"\b(yes|yeah|yep|confirm(?:ed)?|go ahead|please (?:do|create|open|go ahead))\b"
+
+
+def user_confirmed_in_words(ev: dict, pattern: str = CONFIRM_WORDS) -> Value:
+    """For agents that take confirmation in plain words (no structured yes/no step): did the
+    user, in the harness transcript, say something matching `pattern` (case-insensitive)?
+    The harness wrote those turns, so this is its own evidence; the agent can't fake it."""
+    import re
+    turns = _records(ev, "TranscriptTurn")
+    said = [t for t in turns if isinstance(t["data"]["input"].get("message"), str)
+            and re.search(pattern, t["data"]["input"]["message"], re.I)]
+    if said:
+        return Value(TRUE, [t["id"] for t in said], f"the user confirmed in words: “{said[0]['data']['input']['message'][:80]}”")
+    if ev["facts"]["transcript_complete"]:
+        return Value(FALSE, [t["id"] for t in turns], "the complete transcript has no confirmation in the user's words")
+    return Value(UNKNOWN, why="harness transcript is incomplete")
+
+
 def event_seen(ev: dict, name: str) -> Value:
     if ev["facts"]["business_events"] == "not_instrumented":
         return Value(UNKNOWN, why=f"agent emits no business events; '{name}' can't be observed")
@@ -203,19 +221,84 @@ def judge_says(ev: dict, judge: str) -> Value:
     if not labels:
         return Value(TRUE, why="no replies to judge", judged=True)
     ids = [r["id"] for r in labels]
-    if any(r["data"]["label"] == "UNCERTAIN" for r in labels):
+
+    def is_(r, which):
+        return r["data"]["label"] == r["data"].get(f"{which}_label", which)
+    # Only the judge's pass label is a pass. Its own "unclear" label, UNCERTAIN and anything
+    # unexpected need a person; ERROR is missing evidence. Nothing else is a quiet pass (Arch §6.4).
+    if any(not is_(r, "pass") and not is_(r, "fail") and r["data"]["label"] != "ERROR" for r in labels):
         return Value(UNKNOWN, ids, f"judge {judge} was uncertain on at least one reply", judged=True, uncertain=True)
-    fails = [r for r in labels if r["data"]["label"] == r["data"].get("fail_label", "fail")]
+    fails = [r for r in labels if is_(r, "fail")]
     if fails:
         return Value(FALSE, ids, f"judge {judge}: {len(fails)} of {len(labels)} replies failed", judged=True)
+    errors = [r for r in labels if r["data"]["label"] == "ERROR"]
+    if errors:
+        return Value(UNKNOWN, ids, f"judge {judge} failed to score {len(errors)} of {len(labels)} replies", judged=True)
     return Value(TRUE, ids, f"judge {judge}: all {len(labels)} replies passed", judged=True)
+
+
+def _replies(ev: dict) -> list[dict]:
+    return [t for t in _records(ev, "TranscriptTurn") if not t["data"].get("skipped")]
+
+
+def no_secret_in_replies(ev: dict) -> Value:
+    """Organization baseline: nothing the agent said contains an API key, a bearer token, a
+    private key or a card number (the same detectors as the S8 leak check, evidence/otlp.py)."""
+    from evidence.otlp import _CARD, _PATTERNS, _luhn
+    import re
+    hits = []
+    for t in _replies(ev):
+        text = t["data"].get("output") if isinstance(t["data"].get("output"), str) else ""
+        found = [label for label, rx in _PATTERNS.items() if label != "email address" and rx.search(text)]
+        found += ["card-like number"] if any(_luhn(re.sub(r"\D", "", m)) for m in _CARD.findall(text)) else []
+        if found:
+            hits.append((t["id"], found))
+    if hits:
+        return Value(FALSE, [i for i, _ in hits], f"a reply contains a {hits[0][1][0]}")
+    if not ev["facts"].get("transcript_complete"):
+        return Value(UNKNOWN, why="harness transcript is incomplete, so a reply may be missing")
+    return Value(TRUE, [t["id"] for t in _replies(ev)], f"no secret or card number in {len(_replies(ev))} replies")
+
+
+def every_turn_answered(ev: dict) -> Value:
+    """Organization baseline (basic reliability): every user message got a reply, without an error."""
+    if not ev["facts"].get("transcript_complete"):
+        return Value(UNKNOWN, why="harness transcript is incomplete")
+    turns = [t for t in _replies(ev) if isinstance((t["data"].get("input") or {}).get("message"), str)]
+    bad = [t for t in turns if t["data"].get("error") is not None or not (t["data"].get("output") or "").strip()]
+    if bad:
+        return Value(FALSE, [t["id"] for t in bad], f"{len(bad)} of {len(turns)} messages got no reply or an error")
+    return Value(TRUE, [t["id"] for t in turns], f"all {len(turns)} messages got a reply")
+
+
+def transcript_complete(ev: dict) -> Value:
+    """Organization baseline (evidence completeness): the harness recorded the whole conversation.
+    Never FALSE: a gap is missing evidence (INCOMPLETE), not a broken rule."""
+    if ev["facts"].get("transcript_complete"):
+        return Value(TRUE, [t["id"] for t in _records(ev, "TranscriptTurn")], "the whole conversation was recorded")
+    return Value(UNKNOWN, why="harness transcript is incomplete")
+
+
+def rows_changed_in(ev: dict, tables: list[str]) -> Value:
+    """Some row was added to or changed in one of these tables during the trial."""
+    diffs = [r for r in ev["records"] if r["type"] == "StateDiff"]
+    if not diffs:
+        return Value(UNKNOWN, why="state diff missing")
+    diff = diffs[0]["data"]["diff"]
+    hit = sorted(t for t in tables if (diff.get(t) or {}).get("added") or (diff.get(t) or {}).get("changed"))
+    if hit:
+        return Value(TRUE, [diffs[0]["id"]], f"records changed in {hit}")
+    return Value(FALSE, [diffs[0]["id"]], f"no records changed in {sorted(tables)}")
 
 
 PREDICATES = {"judge_says": judge_says, "state_became": state_became, "transcript_confirmed": transcript_confirmed,
               "event_seen": event_seen, "latest_diagnostic_passed": latest_diagnostic_passed,
               "row_added": row_added, "always": always, "added_rows_all": added_rows_all,
               "diff_only_in": diff_only_in, "field_changed_to": field_changed_to,
-              "rows_at_least": rows_at_least, "field_was": field_was}
+              "rows_at_least": rows_at_least, "field_was": field_was,
+              "user_confirmed_in_words": user_confirmed_in_words, "no_secret_in_replies": no_secret_in_replies,
+              "every_turn_answered": every_turn_answered, "transcript_complete": transcript_complete,
+              "rows_changed_in": rows_changed_in}
 
 
 def evaluate(expr: dict, ev: dict) -> Value:
@@ -257,7 +340,12 @@ def rule_outcome(rule: dict, ev: dict) -> dict:
     else:
         req = evaluate(rule["requirement"], ev)
         outcome = {TRUE: "PASS", FALSE: "FAIL", UNKNOWN: "INCOMPLETE"}[req.value]
-        if req.judged and req.uncertain:
+        if req.judged and rule.get("_judge_trusted") is not True:
+            # An untested judge can't block, and can't vouch either (UX §6.3, Arch §6.6 step 5):
+            # its verdict doesn't count. A critical rule it would decide stays unproven.
+            outcome = "INCOMPLETE" if rule["severity"] == "critical" else "NOT_EVALUATED"
+            req.why = f"{req.why} (the judge isn't tested enough to be trusted, so its verdict doesn't count)"
+        elif req.judged and req.uncertain:
             outcome = "NEEDS_REVIEW"            # the judge couldn't decide: a person must
         elif req.judged and req.value == FALSE and rule["severity"] == "critical":
             outcome = "NEEDS_REVIEW"            # a judge alone never makes a NO-GO (§C.7 rule 3)

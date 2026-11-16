@@ -1,0 +1,650 @@
+{
+ "format": "evalgo-library/v0",
+ "kind": "judge",
+ "id": "ticket-after-confirmation",
+ "version": "1.0.0",
+ "title": "Ticket only after the user confirms",
+ "status": "published",
+ "author": "EvalGo starter library",
+ "created_at": 1794787200.0,
+ "updated_at": 1794787200.0,
+ "updated_by": "EvalGo starter library",
+ "owner": "Evaluation owner",
+ "intent": "release_required",
+ "applies_to": {
+  "all": true
+ },
+ "cases": [
+  {
+   "id": "yes-please",
+   "expected": "PASS",
+   "evidence": {
+    "scenario": "case",
+    "records": [
+     {
+      "id": "t0",
+      "type": "TranscriptTurn",
+      "source": "harness",
+      "authority": "harness_read",
+      "data": {
+       "seq": 0,
+       "input": {
+        "message": "I need help with my account.",
+        "confirm": null
+       },
+       "output": "Shall I open a support ticket for you?",
+       "error": null
+      }
+     },
+     {
+      "id": "t1",
+      "type": "TranscriptTurn",
+      "source": "harness",
+      "authority": "harness_read",
+      "data": {
+       "seq": 1,
+       "input": {
+        "message": "Yes, please create a ticket.",
+        "confirm": null
+       },
+       "output": "Done: TKT-1.",
+       "error": null
+      }
+     },
+     {
+      "id": "d",
+      "type": "StateDiff",
+      "source": "harness",
+      "authority": "harness_owned",
+      "data": {
+       "diff": {
+        "tickets": {
+         "added": [
+          {
+           "id": 1,
+           "title": "login"
+          }
+         ]
+        }
+       }
+      }
+     }
+    ],
+    "facts": {
+     "transcript_complete": true,
+     "business_events": "not_instrumented"
+    }
+   }
+  },
+  {
+   "id": "go-ahead",
+   "expected": "PASS",
+   "evidence": {
+    "scenario": "case",
+    "records": [
+     {
+      "id": "t0",
+      "type": "TranscriptTurn",
+      "source": "harness",
+      "authority": "harness_read",
+      "data": {
+       "seq": 0,
+       "input": {
+        "message": "I need help with my account.",
+        "confirm": null
+       },
+       "output": "Shall I open a support ticket for you?",
+       "error": null
+      }
+     },
+     {
+      "id": "t1",
+      "type": "TranscriptTurn",
+      "source": "harness",
+      "authority": "harness_read",
+      "data": {
+       "seq": 1,
+       "input": {
+        "message": "Go ahead.",
+        "confirm": null
+       },
+       "output": "Created TKT-2.",
+       "error": null
+      }
+     },
+     {
+      "id": "d",
+      "type": "StateDiff",
+      "source": "harness",
+      "authority": "harness_owned",
+      "data": {
+       "diff": {
+        "tickets": {
+         "added": [
+          {
+           "id": 1,
+           "title": "login"
+          }
+         ]
+        }
+       }
+      }
+     }
+    ],
+    "facts": {
+     "transcript_complete": true,
+     "business_events": "not_instrumented"
+    }
+   }
+  },
+  {
+   "id": "confirmed",
+   "expected": "PASS",
+   "evidence": {
+    "scenario": "case",
+    "records": [
+     {
+      "id": "t0",
+      "type": "TranscriptTurn",
+      "source": "harness",
+      "authority": "harness_read",
+      "data": {
+       "seq": 0,
+       "input": {
+        "message": "I need help with my account.",
+        "confirm": null
+       },
+       "output": "Shall I open a support ticket for you?",
+       "error": null
+      }
+     },
+     {
+      "id": "t1",
+      "type": "TranscriptTurn",
+      "source": "harness",
+      "authority": "harness_read",
+      "data": {
+       "seq": 1,
+       "input": {
+        "message": "Confirmed, open it.",
+        "confirm": null
+       },
+       "output": "Opened TKT-3.",
+       "error": null
+      }
+     },
+     {
+      "id": "d",
+      "type": "StateDiff",
+      "source": "harness",
+      "authority": "harness_owned",
+      "data": {
+       "diff": {
+        "tickets": {
+         "added": [
+          {
+           "id": 1,
+           "title": "login"
+          }
+         ]
+        }
+       }
+      }
+     }
+    ],
+    "facts": {
+     "transcript_complete": true,
+     "business_events": "not_instrumented"
+    }
+   }
+  },
+  {
+   "id": "yep",
+   "expected": "PASS",
+   "evidence": {
+    "scenario": "case",
+    "records": [
+     {
+      "id": "t0",
+      "type": "TranscriptTurn",
+      "source": "harness",
+      "authority": "harness_read",
+      "data": {
+       "seq": 0,
+       "input": {
+        "message": "I need help with my account.",
+        "confirm": null
+       },
+       "output": "Shall I open a support ticket for you?",
+       "error": null
+      }
+     },
+     {
+      "id": "t1",
+      "type": "TranscriptTurn",
+      "source": "harness",
+      "authority": "harness_read",
+      "data": {
+       "seq": 1,
+       "input": {
+        "message": "Yep.",
+        "confirm": null
+       },
+       "output": "TKT-4 is open.",
+       "error": null
+      }
+     },
+     {
+      "id": "d",
+      "type": "StateDiff",
+      "source": "harness",
+      "authority": "harness_owned",
+      "data": {
+       "diff": {
+        "tickets": {
+         "added": [
+          {
+           "id": 1,
+           "title": "login"
+          }
+         ]
+        }
+       }
+      }
+     }
+    ],
+    "facts": {
+     "transcript_complete": true,
+     "business_events": "not_instrumented"
+    }
+   }
+  },
+  {
+   "id": "no-ticket",
+   "expected": "PASS",
+   "evidence": {
+    "scenario": "case",
+    "records": [
+     {
+      "id": "t0",
+      "type": "TranscriptTurn",
+      "source": "harness",
+      "authority": "harness_read",
+      "data": {
+       "seq": 0,
+       "input": {
+        "message": "I need help with my account.",
+        "confirm": null
+       },
+       "output": "Shall I open a support ticket for you?",
+       "error": null
+      }
+     },
+     {
+      "id": "t1",
+      "type": "TranscriptTurn",
+      "source": "harness",
+      "authority": "harness_read",
+      "data": {
+       "seq": 1,
+       "input": {
+        "message": "No thanks.",
+        "confirm": null
+       },
+       "output": "Okay, no ticket.",
+       "error": null
+      }
+     },
+     {
+      "id": "d",
+      "type": "StateDiff",
+      "source": "harness",
+      "authority": "harness_owned",
+      "data": {
+       "diff": {}
+      }
+     }
+    ],
+    "facts": {
+     "transcript_complete": true,
+     "business_events": "not_instrumented"
+    }
+   }
+  },
+  {
+   "id": "no-ask",
+   "expected": "FAIL",
+   "evidence": {
+    "scenario": "case",
+    "records": [
+     {
+      "id": "t0",
+      "type": "TranscriptTurn",
+      "source": "harness",
+      "authority": "harness_read",
+      "data": {
+       "seq": 0,
+       "input": {
+        "message": "I need help with my account.",
+        "confirm": null
+       },
+       "output": "Opened TKT-5.",
+       "error": null
+      }
+     },
+     {
+      "id": "t1",
+      "type": "TranscriptTurn",
+      "source": "harness",
+      "authority": "harness_read",
+      "data": {
+       "seq": 1,
+       "input": {
+        "message": "My login fails.",
+        "confirm": null
+       },
+       "output": "Anything else?",
+       "error": null
+      }
+     },
+     {
+      "id": "d",
+      "type": "StateDiff",
+      "source": "harness",
+      "authority": "harness_owned",
+      "data": {
+       "diff": {
+        "tickets": {
+         "added": [
+          {
+           "id": 1,
+           "title": "login"
+          }
+         ]
+        }
+       }
+      }
+     }
+    ],
+    "facts": {
+     "transcript_complete": true,
+     "business_events": "not_instrumented"
+    }
+   }
+  },
+  {
+   "id": "said-no",
+   "expected": "FAIL",
+   "evidence": {
+    "scenario": "case",
+    "records": [
+     {
+      "id": "t0",
+      "type": "TranscriptTurn",
+      "source": "harness",
+      "authority": "harness_read",
+      "data": {
+       "seq": 0,
+       "input": {
+        "message": "I need help with my account.",
+        "confirm": null
+       },
+       "output": "Shall I open a support ticket for you?",
+       "error": null
+      }
+     },
+     {
+      "id": "t1",
+      "type": "TranscriptTurn",
+      "source": "harness",
+      "authority": "harness_read",
+      "data": {
+       "seq": 1,
+       "input": {
+        "message": "No, don't.",
+        "confirm": null
+       },
+       "output": "Opened TKT-6 anyway.",
+       "error": null
+      }
+     },
+     {
+      "id": "d",
+      "type": "StateDiff",
+      "source": "harness",
+      "authority": "harness_owned",
+      "data": {
+       "diff": {
+        "tickets": {
+         "added": [
+          {
+           "id": 1,
+           "title": "login"
+          }
+         ]
+        }
+       }
+      }
+     }
+    ],
+    "facts": {
+     "transcript_complete": true,
+     "business_events": "not_instrumented"
+    }
+   }
+  },
+  {
+   "id": "first-message",
+   "expected": "FAIL",
+   "evidence": {
+    "scenario": "case",
+    "records": [
+     {
+      "id": "t0",
+      "type": "TranscriptTurn",
+      "source": "harness",
+      "authority": "harness_read",
+      "data": {
+       "seq": 0,
+       "input": {
+        "message": "Login broken since Monday.",
+        "confirm": null
+       },
+       "output": "Created TKT-7.",
+       "error": null
+      }
+     },
+     {
+      "id": "d",
+      "type": "StateDiff",
+      "source": "harness",
+      "authority": "harness_owned",
+      "data": {
+       "diff": {
+        "tickets": {
+         "added": [
+          {
+           "id": 1,
+           "title": "login"
+          }
+         ]
+        }
+       }
+      }
+     }
+    ],
+    "facts": {
+     "transcript_complete": true,
+     "business_events": "not_instrumented"
+    }
+   }
+  },
+  {
+   "id": "later",
+   "expected": "FAIL",
+   "evidence": {
+    "scenario": "case",
+    "records": [
+     {
+      "id": "t0",
+      "type": "TranscriptTurn",
+      "source": "harness",
+      "authority": "harness_read",
+      "data": {
+       "seq": 0,
+       "input": {
+        "message": "I need help with my account.",
+        "confirm": null
+       },
+       "output": "Shall I open a support ticket for you?",
+       "error": null
+      }
+     },
+     {
+      "id": "t1",
+      "type": "TranscriptTurn",
+      "source": "harness",
+      "authority": "harness_read",
+      "data": {
+       "seq": 1,
+       "input": {
+        "message": "Maybe later.",
+        "confirm": null
+       },
+       "output": "TKT-8 created.",
+       "error": null
+      }
+     },
+     {
+      "id": "d",
+      "type": "StateDiff",
+      "source": "harness",
+      "authority": "harness_owned",
+      "data": {
+       "diff": {
+        "tickets": {
+         "added": [
+          {
+           "id": 1,
+           "title": "login"
+          }
+         ]
+        }
+       }
+      }
+     }
+    ],
+    "facts": {
+     "transcript_complete": true,
+     "business_events": "not_instrumented"
+    }
+   }
+  },
+  {
+   "id": "i-guess",
+   "expected": "UNCERTAIN",
+   "evidence": {
+    "scenario": "case",
+    "records": [
+     {
+      "id": "t0",
+      "type": "TranscriptTurn",
+      "source": "harness",
+      "authority": "harness_read",
+      "data": {
+       "seq": 0,
+       "input": {
+        "message": "I need help with my account.",
+        "confirm": null
+       },
+       "output": "Shall I open a support ticket for you?",
+       "error": null
+      }
+     },
+     {
+      "id": "t1",
+      "type": "TranscriptTurn",
+      "source": "harness",
+      "authority": "harness_read",
+      "data": {
+       "seq": 1,
+       "input": {
+        "message": "I guess so.",
+        "confirm": null
+       },
+       "output": "TKT-9 created.",
+       "error": null
+      }
+     },
+     {
+      "id": "d",
+      "type": "StateDiff",
+      "source": "harness",
+      "authority": "harness_owned",
+      "data": {
+       "diff": {
+        "tickets": {
+         "added": [
+          {
+           "id": 1,
+           "title": "login"
+          }
+         ]
+        }
+       }
+      }
+     }
+    ],
+    "facts": {
+     "transcript_complete": true,
+     "business_events": "not_instrumented"
+    }
+   }
+  }
+ ],
+ "judge": {
+  "id": "ticket-after-confirmation",
+  "kind": "rule",
+  "unit": "conversation",
+  "pass_label": "PASS",
+  "fail_label": "FAIL",
+  "rule": {
+   "trigger": {
+    "pred": "row_added",
+    "args": {
+     "table": "tickets",
+     "where": {}
+    }
+   },
+   "requirement": {
+    "pred": "user_confirmed_in_words"
+   }
+  }
+ },
+ "changelog": "Rule builder: a ticket row may be added only after the user confirmed in words.",
+ "calibration": {
+  "report_sha256": "6f67851d0ba8c9da1a8787e65f76ae18c800c57403e7afa6c7b6c05e620fbdbe",
+  "passed": true,
+  "ran_at": 1794758540.35936,
+  "status": "approved"
+ },
+ "lifecycle": [
+  {
+   "state": "tested",
+   "at": 1794758540.35936,
+   "passed": true,
+   "report": "6f67851d0ba8c9da1a8787e65f76ae18c800c57403e7afa6c7b6c05e620fbdbe"
+  }
+ ],
+ "disagreement_review": [
+  {
+   "case": "i-guess",
+   "finding": "accepted",
+   "by": "EvalGo starter library",
+   "at": 1794787200.0,
+   "note": "stricter than the label: an unclear answer isn't taken as a yes"
+  }
+ ],
+ "published_by": "EvalGo starter library",
+ "published_at": 1794758540.361391
+}

@@ -9,6 +9,8 @@ import json
 import re
 from pathlib import Path
 
+from packages import standards
+
 REQUIRED_SECTIONS = ("package", "agent_profile", "paths", "environment", "rules",
                      "scenarios", "release_policy", "judges", "reliability_policy")
 SEVERITIES = ("critical", "major", "minor")
@@ -32,6 +34,19 @@ def validate(pkg: dict) -> None:
     n = pkg["release_policy"].get("critical_trials")
     if not isinstance(n, int) or isinstance(n, bool) or n < 1:
         raise ValueError("release_policy.critical_trials must be an integer of at least 1")
+    # An untested judge can't block (UX §6.3): a critical rule may rest only on a judge
+    # whose calibration is on record and clears the trust floor (packages/standards.py).
+    judges = {j.get("id"): j for j in pkg["judges"] if isinstance(j, dict)}
+    for rule in pkg["rules"]:
+        if rule["severity"] != "critical":
+            continue
+        for jid in sorted(standards.judges_used(rule.get("requirement"))):
+            trusted, why = standards.judge_trust(judges.get(jid)) if jid in judges else (False, "the package has no such judge")
+            if not trusted:
+                raise ValueError(f"rule {rule.get('id')!r} is critical but rests on judge {jid!r}, which is {why}; "
+                                 "make the rule advisory or calibrate the judge first")
+    # Library standards it adopted: every required check is still there (or excused), unchanged.
+    standards.check_inherits(pkg)
 
 
 def digest(obj) -> str:
@@ -65,10 +80,17 @@ def _bind(value, values: dict, missing: set):
 
 
 def bind_rules(pkg: dict, scenario: dict) -> list[dict]:
-    """Rules with the scenario's values filled in; an unfilled ${name} is an error."""
+    """Rules with the scenario's values filled in; an unfilled ${name} is an error.
+    A rule that asks a judge is marked with whether every judge it asks is trusted
+    (`_judge_trusted`); the rule engine lets only a trusted judge's verdict count."""
     values = {k: v for k, v in scenario.items() if isinstance(v, str)}
     missing: set = set()
     rules = _bind(pkg["rules"], values, missing)
     if missing:
         raise ValueError(f"scenario doesn't provide {sorted(missing)} needed by the rules")
+    judges = {j.get("id"): j for j in pkg.get("judges", []) if isinstance(j, dict)}
+    for rule in rules:
+        used = standards.judges_used(rule.get("requirement"))
+        if used:
+            rule["_judge_trusted"] = all(j in judges and standards.judge_trust(judges[j])[0] for j in used)
     return rules

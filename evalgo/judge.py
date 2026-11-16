@@ -111,6 +111,7 @@ def _parse(text: str, labels: list[str]) -> tuple[str | None, int]:
 def run_judges(judges: list[dict], evidence_sets: list[dict], budget_usd: float = 0.10) -> None:
     """Append one JudgeLabel record per (judge, reply) to each trial's evidence."""
     from boundary import sandbox
+    judges = [j for j in judges if j.get("kind", "llm_rubric") == "llm_rubric"]   # others: evalgo.judges
     jobs = []
     for ev in evidence_sets:
         for j in judges:
@@ -131,7 +132,7 @@ def run_judges(judges: list[dict], evidence_sets: list[dict], budget_usd: float 
         final = votes[0][0] if unanimous and confident else "UNCERTAIN"
         rec = {"type": "JudgeLabel", "source": f"judge:{j['id']}", "authority": "judge",
                "data": {"judge": j["id"], "turn": item["turn"], "label": final, "votes": votes,
-                        "fail_label": j["fail_label"],
+                        "pass_label": j["pass_label"], "fail_label": j["fail_label"],
                         "version": judge_version(j, sandbox.LIVE_MODEL), "gateway_run": run_id}}
         ev["records"].append({"id": address(rec), **rec})
         ev["facts"].setdefault("judges_run", []).append(j["id"])

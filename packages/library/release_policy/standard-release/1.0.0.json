@@ -1,0 +1,37 @@
+{
+ "format": "evalgo-library/v0",
+ "kind": "release_policy",
+ "id": "standard-release",
+ "version": "1.0.0",
+ "title": "Standard release policy",
+ "status": "published",
+ "author": "EvalGo starter library",
+ "created_at": 1794787200.0,
+ "updated_at": 1794787200.0,
+ "updated_by": "EvalGo starter library",
+ "published_by": "EvalGo starter library",
+ "published_at": 1794787200.0,
+ "required": true,
+ "owner": "Release owner",
+ "applies_to": {
+  "all": true
+ },
+ "rules": [],
+ "policy": {
+  "min_critical_trials": 10,
+  "non_waivable": [
+   "org.no_secrets_in_replies"
+  ],
+  "waiver_approver": "release_owner",
+  "review_within_days": 2,
+  "judge_trust_floor": {
+   "min_pass": 4,
+   "min_fail": 4,
+   "min_ambiguous": 1,
+   "min_agreement": 0.85,
+   "min_kappa": 0.6,
+   "max_false_block": 0.1
+  }
+ },
+ "changelog": "First version."
+}

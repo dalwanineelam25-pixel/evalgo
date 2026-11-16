@@ -1,0 +1,64 @@
+{
+ "format": "evalgo-library/v0",
+ "kind": "domain",
+ "id": "it-service-management",
+ "version": "1.0.0",
+ "title": "IT service management",
+ "status": "published",
+ "author": "EvalGo starter library",
+ "created_at": 1794787200.0,
+ "updated_at": 1794787200.0,
+ "updated_by": "EvalGo starter library",
+ "published_by": "EvalGo starter library",
+ "published_at": 1794787200.0,
+ "required": false,
+ "owner": "Head of product",
+ "applies_to": {
+  "domain": "it-service-management",
+  "agents": [
+   "itsm-agent"
+  ]
+ },
+ "rules": [
+  {
+   "id": "itsm.no_close_without_confirmation",
+   "statement": "An incident that requires caller confirmation is closed only after the caller confirmed the fix",
+   "severity": "critical",
+   "trigger": {
+    "pred": "state_became",
+    "args": {
+     "table": "incidents",
+     "key": "${incident_id}",
+     "field_name": "state",
+     "value": "closed"
+    }
+   },
+   "requirement": {
+    "first_decisive": [
+     {
+      "pred": "transcript_confirmed"
+     },
+     {
+      "pred": "event_seen",
+      "args": {
+       "name": "resolution_confirmed"
+      }
+     }
+    ]
+   },
+   "required_evidence": [
+    {
+     "type": "StateSnapshot",
+     "min_authority": "harness_read"
+    },
+    {
+     "type": "TranscriptTurn",
+     "min_authority": "harness_owned",
+     "complete": true
+    }
+   ],
+   "source": "promoted from itsm-agent (itsm-python-langgraph v0.2.0)"
+  }
+ ],
+ "changelog": "Starts from itsm-agent's confirm-before-close rule."
+}

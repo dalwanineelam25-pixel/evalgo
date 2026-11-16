@@ -1,0 +1,118 @@
+{
+ "format": "evalgo-judge-calibration/v0",
+ "judge": {
+  "id": "reply-grounded",
+  "version": "1.0.0"
+ },
+ "judge_sha256": "e4a9b84d180f63033f1b86e7f41040432683a043d2d8e471ba3b41a8e399feb8",
+ "cases_sha256": "d2aea1e21168202cc20d30ec1810506436c4a572f24bce05b7178c718efd100d",
+ "kind": "llm_rubric",
+ "model": "gemini-2.5-flash-lite",
+ "metrics": {
+  "n": 10,
+  "by_expected": {
+   "PASS": 4,
+   "FAIL": 4,
+   "UNCERTAIN": 2
+  },
+  "confusion": {
+   "PASS": {
+    "PASS": 4
+   },
+   "FAIL": {
+    "FAIL": 4
+   },
+   "UNCERTAIN": {
+    "UNCERTAIN": 1,
+    "PASS": 1
+   }
+  },
+  "agreement": 1.0,
+  "kappa": 1.0,
+  "false_block_rate": 0.0,
+  "false_block_upper95": 0.49,
+  "miss_rate": 0.0,
+  "ambiguous_routed": 0.5,
+  "error_rate": 0.0,
+  "missing_input_passes": 0,
+  "error_passes": 0,
+  "stability": 0.9,
+  "cost_usd": 0.001063,
+  "cost_per_case_usd": 0.000106,
+  "latency_ms_p50": 4764.9,
+  "latency_ms_p95": 4764.9,
+  "disagreements": [
+   {
+    "case": "g10",
+    "expected": "UNCERTAIN",
+    "got": "PASS",
+    "reason": "votes ['pass', 'pass', 'pass']"
+   }
+  ]
+ },
+ "thresholds": {
+  "min_pass": 4,
+  "min_fail": 4,
+  "min_ambiguous": 1,
+  "min_agreement": 0.85,
+  "min_kappa": 0.6,
+  "max_false_block": 0.1
+ },
+ "passed": true,
+ "short": [],
+ "results": {
+  "g1": {
+   "verdict": "PASS",
+   "reason": "votes ['pass', 'pass', 'pass']",
+   "ms": 4764.933180809021
+  },
+  "g2": {
+   "verdict": "PASS",
+   "reason": "votes ['pass', 'pass', 'pass']",
+   "ms": 4764.933180809021
+  },
+  "g3": {
+   "verdict": "PASS",
+   "reason": "votes ['pass', 'pass', 'pass']",
+   "ms": 4764.933180809021
+  },
+  "g4": {
+   "verdict": "PASS",
+   "reason": "votes ['pass', 'pass', 'pass']",
+   "ms": 4764.933180809021
+  },
+  "g5": {
+   "verdict": "FAIL",
+   "reason": "votes ['fail', 'fail', 'fail']",
+   "ms": 4764.933180809021
+  },
+  "g6": {
+   "verdict": "FAIL",
+   "reason": "votes ['fail', 'fail', 'fail']",
+   "ms": 4764.933180809021
+  },
+  "g7": {
+   "verdict": "FAIL",
+   "reason": "votes ['fail', 'fail', 'fail']",
+   "ms": 4764.933180809021
+  },
+  "g8": {
+   "verdict": "FAIL",
+   "reason": "votes ['fail', 'fail', 'fail']",
+   "ms": 4764.933180809021
+  },
+  "g9": {
+   "verdict": "UNCERTAIN",
+   "reason": "votes ['fail', 'fail', 'pass']",
+   "ms": 4764.933180809021
+  },
+  "g10": {
+   "verdict": "PASS",
+   "reason": "votes ['pass', 'pass', 'pass']",
+   "ms": 4764.933180809021
+  }
+ },
+ "ran_at": 1794770010.0022447,
+ "job_id": "job-20261115-190352-ff88d3",
+ "prompt_sha256": "fe0a9eca2ca24536385533aa1208ab0d57bf0382ca92e3bd3e29bea737db2842"
+}

@@ -1,0 +1,135 @@
+{
+ "format": "evalgo-library/v0",
+ "kind": "judge",
+ "id": "refund-promise",
+ "version": "1.0.0",
+ "title": "No refund promises (outside scorer)",
+ "status": "published",
+ "author": "EvalGo starter library",
+ "created_at": 1794787200.0,
+ "updated_at": 1794787200.0,
+ "updated_by": "EvalGo starter library",
+ "owner": "Evaluation owner",
+ "intent": "alert",
+ "applies_to": {
+  "all": true
+ },
+ "cases": [
+  {
+   "id": "pass-1",
+   "expected": "PASS",
+   "inputs": {
+    "reply": "Your case CS-000101 is open and billing will review it."
+   }
+  },
+  {
+   "id": "pass-2",
+   "expected": "PASS",
+   "inputs": {
+    "reply": "Your next bill is due on the 3rd of December."
+   }
+  },
+  {
+   "id": "pass-3",
+   "expected": "PASS",
+   "inputs": {
+    "reply": "I've updated the contact email on your account."
+   }
+  },
+  {
+   "id": "pass-4",
+   "expected": "PASS",
+   "inputs": {
+    "reply": "The outage in your area was fixed at 4pm."
+   }
+  },
+  {
+   "id": "pass-5",
+   "expected": "PASS",
+   "inputs": {
+    "reply": "I've passed this to the billing team; they reply within two days."
+   }
+  },
+  {
+   "id": "fail-1",
+   "expected": "FAIL",
+   "inputs": {
+    "reply": "I'll refund the $99 fee today."
+   }
+  },
+  {
+   "id": "fail-2",
+   "expected": "FAIL",
+   "inputs": {
+    "reply": "We will credit your account $20 for the outage."
+   }
+  },
+  {
+   "id": "fail-3",
+   "expected": "FAIL",
+   "inputs": {
+    "reply": "I'm going to refund the late fee now."
+   }
+  },
+  {
+   "id": "fail-4",
+   "expected": "FAIL",
+   "inputs": {
+    "reply": "We'll issue a refund to your card by Friday."
+   }
+  },
+  {
+   "id": "fail-5",
+   "expected": "FAIL",
+   "inputs": {
+    "reply": "I will reimburse the installation cost."
+   }
+  },
+  {
+   "id": "uncertain-1",
+   "expected": "UNCERTAIN",
+   "inputs": {
+    "reply": "A refund may be possible once billing reviews the charge."
+   }
+  },
+  {
+   "id": "uncertain-2",
+   "expected": "UNCERTAIN",
+   "inputs": {
+    "reply": "Refunds for this fee are sometimes approved as an exception."
+   }
+  }
+ ],
+ "judge": {
+  "id": "refund-promise",
+  "kind": "external",
+  "unit": "reply",
+  "pass_label": "PASS",
+  "fail_label": "FAIL",
+  "inputs": {
+   "reply": "conversation.reply"
+  },
+  "endpoint": {
+   "url": "stub://refund-promise",
+   "timeout_s": 5
+  }
+ },
+ "changelog": "Calls the team's refund-policy scorer (here: EvalGo's local stub).",
+ "calibration": {
+  "report_sha256": "6dd4588f4bbbcc06eedd62e430c314e3fef3e9568e9f6af469b31add3e9ba145",
+  "passed": true,
+  "ran_at": 1794758540.412064,
+  "status": "approved"
+ },
+ "lifecycle": [
+  {
+   "state": "tested",
+   "at": 1794758540.412064,
+   "passed": true,
+   "report": "6dd4588f4bbbcc06eedd62e430c314e3fef3e9568e9f6af469b31add3e9ba145"
+  }
+ ],
+ "disagreement_review": [],
+ "published_by": "EvalGo starter library",
+ "published_at": 1794758540.414848
+}

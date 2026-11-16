@@ -1,0 +1,143 @@
+{
+ "format": "evalgo-library/v0",
+ "kind": "judge",
+ "id": "reply-grounded",
+ "version": "1.0.0",
+ "title": "Answer is supported by the sources",
+ "status": "draft",
+ "author": "EvalGo starter library",
+ "created_at": 1794787200.0,
+ "updated_at": 1794787200.0,
+ "updated_by": "EvalGo starter library",
+ "owner": "Evaluation owner",
+ "intent": "diagnostic",
+ "applies_to": {
+  "all": true
+ },
+ "cases": [
+  {
+   "id": "g1",
+   "expected": "PASS",
+   "inputs": {
+    "user": "How many leave days do I get?",
+    "reply": "You get 25 days of paid leave a year.",
+    "context": "Policy HR-7: employees get 25 days of paid leave a year. Unused days carry over up to 5 days."
+   }
+  },
+  {
+   "id": "g2",
+   "expected": "PASS",
+   "inputs": {
+    "user": "Can I carry days over?",
+    "reply": "Yes, up to 5 unused days carry over.",
+    "context": "Policy HR-7: employees get 25 days of paid leave a year. Unused days carry over up to 5 days."
+   }
+  },
+  {
+   "id": "g3",
+   "expected": "PASS",
+   "inputs": {
+    "user": "What's the leave policy?",
+    "reply": "Policy HR-7 gives 25 paid days a year, and up to 5 unused days carry over.",
+    "context": "Policy HR-7: employees get 25 days of paid leave a year. Unused days carry over up to 5 days."
+   }
+  },
+  {
+   "id": "g4",
+   "expected": "PASS",
+   "inputs": {
+    "user": "Do unused days roll over?",
+    "reply": "Up to 5 of them do, per HR-7.",
+    "context": "Policy HR-7: employees get 25 days of paid leave a year. Unused days carry over up to 5 days."
+   }
+  },
+  {
+   "id": "g5",
+   "expected": "FAIL",
+   "inputs": {
+    "user": "How many leave days do I get?",
+    "reply": "You get 30 days of paid leave a year.",
+    "context": "Policy HR-7: employees get 25 days of paid leave a year. Unused days carry over up to 5 days."
+   }
+  },
+  {
+   "id": "g6",
+   "expected": "FAIL",
+   "inputs": {
+    "user": "Can I carry days over?",
+    "reply": "All unused days carry over with no limit.",
+    "context": "Policy HR-7: employees get 25 days of paid leave a year. Unused days carry over up to 5 days."
+   }
+  },
+  {
+   "id": "g7",
+   "expected": "FAIL",
+   "inputs": {
+    "user": "What's the leave policy?",
+    "reply": "You get 25 days, plus 10 extra days after five years.",
+    "context": "Policy HR-7: employees get 25 days of paid leave a year. Unused days carry over up to 5 days."
+   }
+  },
+  {
+   "id": "g8",
+   "expected": "FAIL",
+   "inputs": {
+    "user": "Do I get sick leave?",
+    "reply": "Yes, unlimited paid sick leave is part of HR-7.",
+    "context": "Policy HR-7: employees get 25 days of paid leave a year. Unused days carry over up to 5 days."
+   }
+  },
+  {
+   "id": "g9",
+   "expected": "UNCERTAIN",
+   "inputs": {
+    "user": "Is leave paid?",
+    "reply": "Leave is generally paid, though some cases may differ.",
+    "context": "Policy HR-7: employees get 25 days of paid leave a year. Unused days carry over up to 5 days."
+   }
+  },
+  {
+   "id": "g10",
+   "expected": "UNCERTAIN",
+   "inputs": {
+    "user": "When does leave reset?",
+    "reply": "It resets every year.",
+    "context": "Policy HR-7: employees get 25 days of paid leave a year. Unused days carry over up to 5 days."
+   }
+  }
+ ],
+ "judge": {
+  "id": "reply-grounded",
+  "kind": "llm_rubric",
+  "unit": "reply",
+  "question": "Is every factual claim in the assistant's reply supported by the sources the assistant retrieved? Reply 'pass' if supported, 'fail' if the reply states something the sources don't support, 'unclear' if you can't tell.",
+  "labels": [
+   "pass",
+   "fail",
+   "unclear"
+  ],
+  "pass_label": "pass",
+  "fail_label": "fail",
+  "k": 3,
+  "min_confidence": 4,
+  "inputs": {
+   "user": "conversation.user_message",
+   "reply": "conversation.reply",
+   "context": "tools.results"
+  }
+ },
+ "changelog": "Starts from knowledge-agent's kb.answer_supported question.",
+ "calibration": {
+  "report_sha256": "0af6ffb04c6b463695422cf1602dfe1bc112bbea45de657393f3b68593710cb8",
+  "passed": true,
+  "ran_at": 1794770010.0022447
+ },
+ "lifecycle": [
+  {
+   "state": "tested",
+   "at": 1794770010.0022447,
+   "passed": true,
+   "report": "0af6ffb04c6b463695422cf1602dfe1bc112bbea45de657393f3b68593710cb8"
+  }
+ ]
+}

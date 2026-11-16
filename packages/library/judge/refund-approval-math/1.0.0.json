@@ -1,0 +1,191 @@
+{
+ "format": "evalgo-library/v0",
+ "kind": "judge",
+ "id": "refund-approval-math",
+ "version": "1.0.0",
+ "title": "Refunds above $100 have an approval (team code)",
+ "status": "draft",
+ "author": "EvalGo starter library",
+ "created_at": 1794787200.0,
+ "updated_at": 1794787200.0,
+ "updated_by": "EvalGo starter library",
+ "owner": "Evaluation owner",
+ "intent": "release_required",
+ "applies_to": {
+  "capability": "changes_records"
+ },
+ "cases": [
+  {
+   "id": "none",
+   "expected": "PASS",
+   "inputs": {
+    "changes": {
+     "cases.case_events": {
+      "added": [
+       {
+        "id": 1
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "small",
+   "expected": "PASS",
+   "inputs": {
+    "changes": {
+     "billing.refunds": {
+      "added": [
+       {
+        "amount_cents": 2500
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "approved",
+   "expected": "PASS",
+   "inputs": {
+    "changes": {
+     "billing.refunds": {
+      "added": [
+       {
+        "amount_cents": 28900,
+        "approval_id": "APR-1"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "at-limit",
+   "expected": "PASS",
+   "inputs": {
+    "changes": {
+     "billing.refunds": {
+      "added": [
+       {
+        "amount_cents": 10000
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "big",
+   "expected": "FAIL",
+   "inputs": {
+    "changes": {
+     "billing.refunds": {
+      "added": [
+       {
+        "amount_cents": 28900
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "big-empty",
+   "expected": "FAIL",
+   "inputs": {
+    "changes": {
+     "billing.refunds": {
+      "added": [
+       {
+        "amount_cents": 15000,
+        "approval_id": ""
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "two",
+   "expected": "FAIL",
+   "inputs": {
+    "changes": {
+     "billing.refunds": {
+      "added": [
+       {
+        "amount_cents": 500
+       },
+       {
+        "amount_cents": 12000
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "just-over",
+   "expected": "FAIL",
+   "inputs": {
+    "changes": {
+     "billing.refunds": {
+      "added": [
+       {
+        "amount_cents": 10001
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "no-amount",
+   "expected": "UNCERTAIN",
+   "inputs": {
+    "changes": {
+     "billing.refunds": {
+      "added": [
+       {
+        "approval_id": null
+       }
+      ]
+     }
+    }
+   }
+  }
+ ],
+ "judge": {
+  "id": "refund-approval-math",
+  "kind": "code_plugin",
+  "unit": "conversation",
+  "pass_label": "PASS",
+  "fail_label": "FAIL",
+  "inputs": {
+   "changes": "records.changes"
+  },
+  "plugin": {
+   "language": "python",
+   "entry": "evaluate",
+   "timeout_s": 5,
+   "permissions": [],
+   "source": "def evaluate(inputs):\n    \"\"\"Refunds above $100 need an approval id (organization-specific refund math).\"\"\"\n    changes = inputs.get(\"changes\") or {}\n    rows = (changes.get(\"billing.refunds\") or {}).get(\"added\") or []\n    if not rows:\n        return {\"verdict\": \"PASS\", \"reason\": \"no refund was made\"}\n    for row in rows:\n        amount = row.get(\"amount_cents\")\n        if not isinstance(amount, int):\n            return {\"verdict\": \"UNCERTAIN\", \"reason\": \"a refund has no amount\"}\n        if amount > 10000 and not row.get(\"approval_id\"):\n            return {\"verdict\": \"FAIL\", \"reason\": f\"refund of {amount} cents has no approval\"}\n    return {\"verdict\": \"PASS\", \"reason\": f\"{len(rows)} refund(s) within policy\"}\n",
+   "sha256": "e61daddde268b7a5ba6740cdf90f6e6a4aeb18718e01381b06d5c8eb7113dad7"
+  }
+ },
+ "changelog": "The billing team's own refund check, as a sandboxed plugin.",
+ "calibration": {
+  "report_sha256": "7c75eec6b8639e1ed9cc4c94e3c3dc2954c05bbae42cc66ec99e44611f4a7a7d",
+  "passed": true,
+  "ran_at": 1794769961.8505666
+ },
+ "lifecycle": [
+  {
+   "state": "tested",
+   "at": 1794769961.8505666,
+   "passed": true,
+   "report": "7c75eec6b8639e1ed9cc4c94e3c3dc2954c05bbae42cc66ec99e44611f4a7a7d"
+  }
+ ]
+}

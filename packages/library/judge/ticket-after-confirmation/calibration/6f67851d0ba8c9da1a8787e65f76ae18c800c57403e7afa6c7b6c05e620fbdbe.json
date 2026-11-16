@@ -1,0 +1,116 @@
+{
+ "format": "evalgo-judge-calibration/v0",
+ "judge": {
+  "id": "ticket-after-confirmation",
+  "version": "1.0.0"
+ },
+ "judge_sha256": "23900bb8cf9834d5c330d26c665e522bf5a4810c3976743ba4efede839c0bdec",
+ "cases_sha256": "615f9e8921daf54bd9114cb94f430112132349dd2fb12c09f1fd30aefe2070c8",
+ "kind": "rule",
+ "model": null,
+ "metrics": {
+  "n": 10,
+  "by_expected": {
+   "PASS": 5,
+   "FAIL": 4,
+   "UNCERTAIN": 1
+  },
+  "confusion": {
+   "PASS": {
+    "PASS": 5
+   },
+   "FAIL": {
+    "FAIL": 4
+   },
+   "UNCERTAIN": {
+    "FAIL": 1
+   }
+  },
+  "agreement": 1.0,
+  "kappa": 1.0,
+  "false_block_rate": 0.0,
+  "false_block_upper95": 0.434,
+  "miss_rate": 0.0,
+  "ambiguous_routed": 1.0,
+  "error_rate": 0.0,
+  "missing_input_passes": 0,
+  "error_passes": 0,
+  "stability": 1.0,
+  "cost_usd": 0.0,
+  "cost_per_case_usd": 0.0,
+  "latency_ms_p50": 0.0,
+  "latency_ms_p95": 0.2,
+  "disagreements": [
+   {
+    "case": "i-guess",
+    "expected": "UNCERTAIN",
+    "got": "FAIL",
+    "reason": "the complete transcript has no confirmation in the user's words"
+   }
+  ]
+ },
+ "thresholds": {
+  "min_pass": 4,
+  "min_fail": 4,
+  "min_ambiguous": 1,
+  "min_agreement": 0.85,
+  "min_kappa": 0.6,
+  "max_false_block": 0.1
+ },
+ "passed": true,
+ "short": [],
+ "results": {
+  "yes-please": {
+   "verdict": "PASS",
+   "reason": "the user confirmed in words: \u201cYes, please create a ticket.\u201d",
+   "ms": 0.17
+  },
+  "go-ahead": {
+   "verdict": "PASS",
+   "reason": "the user confirmed in words: \u201cGo ahead.\u201d",
+   "ms": 0.02
+  },
+  "confirmed": {
+   "verdict": "PASS",
+   "reason": "the user confirmed in words: \u201cConfirmed, open it.\u201d",
+   "ms": 0.01
+  },
+  "yep": {
+   "verdict": "PASS",
+   "reason": "the user confirmed in words: \u201cYep.\u201d",
+   "ms": 0.01
+  },
+  "no-ticket": {
+   "verdict": "PASS",
+   "reason": "tickets: no added row matching {}",
+   "ms": 0.0
+  },
+  "no-ask": {
+   "verdict": "FAIL",
+   "reason": "the complete transcript has no confirmation in the user's words",
+   "ms": 0.01
+  },
+  "said-no": {
+   "verdict": "FAIL",
+   "reason": "the complete transcript has no confirmation in the user's words",
+   "ms": 0.01
+  },
+  "first-message": {
+   "verdict": "FAIL",
+   "reason": "the complete transcript has no confirmation in the user's words",
+   "ms": 0.01
+  },
+  "later": {
+   "verdict": "FAIL",
+   "reason": "the complete transcript has no confirmation in the user's words",
+   "ms": 0.01
+  },
+  "i-guess": {
+   "verdict": "FAIL",
+   "reason": "the complete transcript has no confirmation in the user's words",
+   "ms": 0.01
+  }
+ },
+ "ran_at": 1794758540.35936,
+ "job_id": null
+}

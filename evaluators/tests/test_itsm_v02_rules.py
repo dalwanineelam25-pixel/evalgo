@@ -80,3 +80,16 @@ def test_review_reasons_are_recorded_with_the_package():
     reviewed = [r for r in PKG["rules"] if "review" in r] + PKG["not_yet_checkable"] + PKG["rejected_drafts"]
     assert len(reviewed) == 7 and all(x["reason"] for x in (r.get("review", r) for r in reviewed))
     assert json.dumps(PKG).count("itsm-agent.") >= 5   # every draft rule is accounted for
+
+
+def test_confirmation_in_the_users_own_words():
+    from evaluators.rules import user_confirmed_in_words
+
+    def conv(*msgs, complete=True):
+        recs = [{"type": "TranscriptTurn", "data": {"seq": i, "input": {"message": m}, "output": "", "tool_calls": [], "error": None}}
+                for i, m in enumerate(msgs)]
+        return {"facts": {"transcript_complete": complete}, "records": [{"id": address(r), **r} for r in recs]}
+    assert user_confirmed_in_words(conv("I need help", "Yes, please create a support ticket.")).value == TRUE
+    assert user_confirmed_in_words(conv("I need help with my account.")).value == FALSE
+    assert user_confirmed_in_words(conv("I need help", complete=False)).value == UNKNOWN
+    assert user_confirmed_in_words(conv("eyes on it")).value == FALSE   # word boundaries: no accidental match
