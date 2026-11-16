@@ -12,14 +12,15 @@ const MARK: Record<string, [string, string]> = {
   NOT_TRIGGERED: ["·", "text-muted-foreground"], NOT_EVALUATED: ["–", "text-muted-foreground"],
 };
 
-const GAP: Record<string, string> = { tested: "Untested", can_fail: "Catch not shown", tool: "Not exercised" };
+const GAP: Record<string, string> = { tested: "No test conversation", can_fail: "Never seen failing", tool: "Tool never used" };
 
 export function CoverageSection({ agent, onOpenCheck }: { agent: string; onOpenCheck: (id: string) => void }) {
   const q = useQuery(coverageQuery(agent));
   if (q.isPending) return <LoadingRows rows={2} />;
   if (q.isError) return <ErrorState error={q.error} retry={q.refetch} />;
   const c = q.data;
-  const gaps = c.obligations.filter((o) => o.status !== "covered");
+  const gaps = c.obligations.filter((o) => o.status !== "covered")
+    .sort((a, b) => Number(a.status !== "missing") - Number(b.status !== "missing"));   // what nothing tests, first
   const cells = c.matrix.cells as Record<string, Record<string, string[]>>;
   const checks = c.matrix.checks as { id: string; statement: string; severity: string }[];
   const scenarios = c.matrix.scenarios as { id: string; kind: string }[];
@@ -30,7 +31,7 @@ export function CoverageSection({ agent, onOpenCheck }: { agent: string; onOpenC
         <Pill tone="go">{c.summary.covered} covered</Pill>
         <Pill tone={c.summary.missing ? "wait" : "muted"}>{c.summary.missing} missing</Pill>
         <Pill tone={c.summary.cannot_verify ? "review" : "muted"}>{c.summary.cannot_verify} can't verify</Pill>
-        {c.release_id && <span className="font-mono text-xs text-muted-foreground">{c.release_id}</span>}
+        {c.release_id && <span className="text-xs text-muted-foreground" title="Coverage as of this run">Last run <span className="font-mono">{c.release_id}</span></span>}
       </div>
       {gaps.length > 0 && (
         <ul className="divide-y rounded-lg border text-sm">

@@ -167,3 +167,50 @@ export const HOW: Record<string, string> = {
   code: "Code", llm_rubric: "LLM judge", rule: "Rule", code_plugin: "Team code", external: "Outside scorer",
   code_and_judge: "Code + judge", llm_judge: "LLM judge",
 };
+
+/** B3: a drafted rule EvalGo can't check as written becomes a draft check in plain words, and the
+ *  drafted rule leaves the queue. Refreshes the Inbox, the setup steps and the plan. */
+export function usePlainWordsCheck() {
+  const qc = useQueryClient();
+  const headers = useHeaders();
+  return useMutation({
+    mutationFn: async (id: number) =>
+      (await sdk.plainWordsCheckApiInboxItemsItemIdPlainWordsCheckPost({ path: { item_id: id }, headers, throwOnError: true })).data,
+    onSuccess: () => ["w3", "agent", "agents", "inbox", "inbox-count", "collab-inbox", "setup", "home"]
+      .forEach((k) => qc.invalidateQueries({ queryKey: [k] })),
+  });
+}
+
+/** E2: the judge behind one of an agent's checks: trusted or not, answers to label, its Library draft. */
+export const checkJudgeQuery = (name: string, rule: string) => queryOptions({
+  queryKey: ["w3", "check-judge", name, rule],
+  queryFn: async () => (await sdk.checkJudgeApiAgentsNameChecksRuleIdJudgeGet({ path: { name, rule_id: rule }, throwOnError: true })).data,
+});
+
+export const useJudgeTestSet = (name: string) => useW3Mutation(async (headers, rule: string) =>
+  (await sdk.judgeTestSetApiAgentsNameChecksRuleIdJudgeTestSetPost({ path: { name, rule_id: rule }, headers, throwOnError: true })).data);
+
+export const checkJudgeAnswersQuery = (name: string, rule: string) => queryOptions({
+  queryKey: ["w3", "check-judge-answers", name, rule],
+  queryFn: async () => (await sdk.judgeAnswersApiAgentsNameChecksRuleIdJudgeAnswersGet({ path: { name, rule_id: rule }, throwOnError: true })).data,
+});
+
+/** P6: how each check did in the agent's newest real-model run (the plan's "Last run" column). */
+export const checkResultsQuery = (name: string) => queryOptions({
+  queryKey: ["w3", "check-results", name],
+  queryFn: async () => (await sdk.checkResultsApiAgentsNameChecksResultsGet({ path: { name }, throwOnError: true })).data,
+  refetchInterval: LIVE,
+});
+
+/** B3: give a golden conversation the values its rules need (who is signed in, which booking). */
+export const useSetFields = (name: string) => useW3Mutation(async (headers, o: { sid: string; values: Record<string, string> }) =>
+  (await sdk.setFieldsApiAgentsNameGoldenSidFieldsPut({ path: { name, sid: o.sid }, body: { values: o.values }, headers, throwOnError: true })).data);
+
+/** B3: a conversation a person writes, straight into the golden set. */
+export const useWriteConversation = (name: string) => useW3Mutation(async (headers, body: { goal: string; turns: string[]; expected: string; values?: Record<string, string> }) =>
+  (await sdk.writeConversationApiAgentsNameGoldenNewPost({ path: { name }, body, headers, throwOnError: true })).data);
+
+/** Correct a golden conversation's messages or expected outcome (api.edit_scenario). */
+export const useEditConversation = (name: string) => useW3Mutation(async (headers, o: { sid: string; turns: string[]; goal?: string; expected?: string }) =>
+  (await sdk.editScenarioApiAgentsNameScenariosScenarioIdPut({ path: { name, scenario_id: o.sid }, body: { turns: o.turns, goal: o.goal, expected: o.expected },
+    headers, throwOnError: true })).data);

@@ -3,10 +3,11 @@
 // engineer). Job: see what this agent is checked on, adopt new standards on purpose, add a
 // check in plain words.
 import { useQuery } from "@tanstack/react-query";
-import { FileUp, Plus, RotateCcw, ShieldCheck } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { FileUp, Library as LibraryIcon, Plus, RotateCcw, ShieldCheck } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
-import { draftsQuery, impactQuery, planQuery, useAdopt, useAiDraft, useAskException, useDecideDraft, useDraftChecks, usePromote,
+import { checkResultsQuery, draftsQuery, impactQuery, planQuery, useAdopt, useAiDraft, useAskException, useDecideDraft, useDraftChecks, usePromote,
   useRemoveCheck, useRestoreCheck } from "@/api/checks";
 import type { LibCheckCard, LibPlan, LibProposal } from "@/api/gen/types.gen";
 import { errorText } from "@/api/queries";
@@ -18,10 +19,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { BlocksBadge, Counts, EnforcedBadge, HowBadge, JudgeBadge, Pill, RequiredBadge, Severity, TestedBadge, TrustBadge } from "./badges";
+import { cn } from "@/lib/utils";
+import { JudgeTest } from "./judge-test";
+import { BlocksBadge, Counts, EnforcedBadge, HowBadge, JudgeBadge, LastRun, Pill, RequiredBadge, Severity, TestedBadge, TrustBadge } from "./badges";
 
 export function PlanSection({ agent, onOpen, onRun }: { agent: string; onOpen: (id: string) => void; onRun: () => void }) {
   const q = useQuery(planQuery(agent));
+  const last = useQuery(checkResultsQuery(agent)).data;
   const [adding, setAdding] = useState(false);
   const [review, setReview] = useState<LibProposal | null>(null);
   if (q.isPending) return <LoadingRows />;
@@ -49,13 +53,19 @@ export function PlanSection({ agent, onOpen, onRun }: { agent: string; onOpen: (
               <th className="hidden px-3 py-2 font-medium @3xl:table-cell">Judge</th>
               <th className="hidden px-3 py-2 font-medium @2xl:table-cell">Tested by</th>
               <th className="hidden px-3 py-2 font-medium @4xl:table-cell">Enforced</th>
+              <th className="px-3 py-2 font-medium">
+                {last?.release_id
+                  ? <Link to="/agents/$name" params={{ name: agent }} search={{ tab: "runs", release: last.release_id } as never}
+                          className="underline-offset-4 hover:underline" title={`${last.release_id} · ${last.conversations} conversations`}>Last run</Link>
+                  : "Last run"}
+              </th>
             </tr>
           </thead>
           {p.layers.map((l) => (
             <Group key={`${l.kind}/${l.id}`} title={`${l.title} v${l.version}`} required={l.required} owner={l.owner ?? undefined}
-                   checks={l.checks} onOpen={onOpen} />
+                   checks={l.checks} onOpen={onOpen} results={last?.rules} />
           ))}
-          <Group title="This agent" checks={p.agent_checks} onOpen={onOpen} />
+          <Group title="This agent" checks={p.agent_checks} onOpen={onOpen} results={last?.rules} />
           {p.drafts.length > 0 && <Group title="Drafts" checks={p.drafts} onOpen={onOpen} />}
         </table>
         {p.layers.length === 0 && p.agent_checks.length === 0 && (
@@ -63,7 +73,7 @@ export function PlanSection({ agent, onOpen, onRun }: { agent: string; onOpen: (
         )}
       </div>
       {p.exceptions.length > 0 && <Exceptions agent={agent} plan={p} />}
-      <AddCheckDialog agent={agent} open={adding} onClose={() => setAdding(false)} />
+      <AddCheckDialog agent={agent} open={adding} onClose={() => setAdding(false)} onDrafted={onOpen} />
       {review && <ImpactDialog agent={agent} p={review} onClose={() => setReview(null)} onRun={onRun} />}
     </section>
   );
@@ -99,13 +109,14 @@ function Proposals({ proposals, onReview }: { proposals: LibProposal[]; onReview
   );
 }
 
-function Group({ title, required, owner, checks, onOpen }: {
+function Group({ title, required, owner, checks, onOpen, results }: {
   title: string; required?: boolean; owner?: string; checks: LibCheckCard[]; onOpen: (id: string) => void;
+  results?: Record<string, { counts: Record<string, number> }>;
 }) {
   return (
     <tbody className="divide-y border-b last:border-b-0">
       <tr className="bg-muted/40">
-        <th colSpan={6} scope="rowgroup" className="px-3 py-1.5 text-left text-xs font-medium">
+        <th colSpan={7} scope="rowgroup" className="px-3 py-1.5 text-left text-xs font-medium">
           <span className="inline-flex flex-wrap items-center gap-2">{title}{required && <RequiredBadge />}
             {owner && <span className="font-normal text-muted-foreground">{owner}</span>}
             <span className="font-normal tabular-nums text-muted-foreground">{checks.length}</span></span>
@@ -124,6 +135,7 @@ function Group({ title, required, owner, checks, onOpen }: {
           <td className="hidden px-3 py-2 @3xl:table-cell"><JudgeBadge c={c} /></td>
           <td className="hidden px-3 py-2 @2xl:table-cell"><TestedBadge c={c} /></td>
           <td className="hidden px-3 py-2 @4xl:table-cell">{!c.draft && <EnforcedBadge c={c} />}</td>
+          <td className="px-3 py-2">{!c.draft && <LastRun counts={results?.[c.id]?.counts} />}</td>
         </tr>
       ))}
     </tbody>
@@ -133,6 +145,14 @@ function Group({ title, required, owner, checks, onOpen }: {
 function InvalidPlan({ agent, plan }: { agent: string; plan: LibPlan }) {
   const restore = useRestoreCheck(agent);
   const expired = plan.exceptions.find((e) => !e.active);
+  if (plan.problem?.includes("not APPROVED")) {   // K9: started with no check that blocks (discover.draft_plan)
+    return (
+      <Alert>
+        <AlertTitle>Not approved yet</AlertTitle>
+        <AlertDescription>Approve one check that blocks a release; until then no run can use this plan.</AlertDescription>
+      </Alert>
+    );
+  }
   return (
     <Alert variant="destructive">
       <AlertTitle>No run can use this plan</AlertTitle>
@@ -237,13 +257,17 @@ function ImpactDialog({ agent, p, onClose, onRun }: { agent: string; p: LibPropo
   );
 }
 
-function AddCheckDialog({ agent, open, onClose }: { agent: string; open: boolean; onClose: () => void }) {
+function AddCheckDialog({ agent, open, onClose, onDrafted }: { agent: string; open: boolean; onClose: () => void; onDrafted: (id: string) => void }) {
   const draft = useDraftChecks(agent);
   const ai = useAiDraft(agent);
   const [text, setText] = useState("");
   const [file, setFile] = useState("");
   const send = () => draft.mutate({ text, source_kind: file ? "md" : "chat", source_name: file },
-    { onSuccess: (d) => { toast.success(`${d.length} draft check${d.length === 1 ? "" : "s"}`); setText(""); setFile(""); onClose(); },
+    { onSuccess: (d) => {
+        toast.success(`${d.length} draft check${d.length === 1 ? "" : "s"}`); setText(""); setFile(""); onClose();
+        const first = d[d.length - 1];
+        if (first) onDrafted(`draft:${first.id}`);       // straight to the first draft, to approve it in place
+      },
       onError: (e) => toast.error(errorText(e)) });
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
@@ -251,23 +275,26 @@ function AddCheckDialog({ agent, open, onClose }: { agent: string; open: boolean
         <DialogHeader><DialogTitle>What must this agent do or never do?</DialogTitle></DialogHeader>
         <Textarea rows={6} value={text} onChange={(e) => { setText(e.target.value); setFile(""); }}
                   placeholder="Create a ticket only after the customer confirms." aria-label="Rules in your words" />
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button variant="outline" size="sm" asChild>
             <label className="cursor-pointer"><FileUp /> {file || "Draft from an MD file"}
               <input type="file" accept=".md,.markdown,.txt,text/markdown,text/plain" className="sr-only"
                      onChange={async (e) => { const f = e.target.files?.[0]; if (f) { setText(await f.text()); setFile(f.name); } }} />
             </label>
           </Button>
+          <Button variant="ghost" size="sm" asChild>
+            <Link to="/library" search={{ agent }}><LibraryIcon /> Adopt a Library standard</Link>
+          </Button>
         </div>
-        <DialogFooter>
-          <Button variant="outline" onClick={onClose}>Cancel</Button>
-          <Button variant="outline" disabled={ai.isPending || text.trim().length < 8}
+        <DialogFooter className="sm:items-center">
+          <Button variant="link" size="sm" className="mr-auto px-0 text-muted-foreground" disabled={ai.isPending || text.trim().length < 8}
                   title="Sends this text and the agent's table names to gemini-2.5-flash-lite (about $0.001)"
                   onClick={() => ai.mutate({ text, source_kind: file ? "md" : "chat", source_name: file },
                     { onSuccess: (r) => { toast.success(`AI drafting queued (${r.job})`); setText(""); setFile(""); onClose(); },
                       onError: (e) => toast.error(errorText(e)) })}>
-            Draft with AI
+            Try AI drafting · about $0.001
           </Button>
+          <Button variant="outline" onClick={onClose}>Cancel</Button>
           <Button onClick={send} disabled={draft.isPending || text.trim().length < 8}>Draft checks</Button>
         </DialogFooter>
       </DialogContent>
@@ -308,6 +335,7 @@ export function CheckDetail({ agent, id, onClose }: { agent: string; id: string;
         {draft?.shadow && fact("Past runs", <Counts counts={(draft.shadow as { counts: Record<string, number> }).counts} />)}
         {fact("Version", <span className="font-mono text-xs">{c.id} · plan v{c.version}</span>)}
       </dl>
+      {!c.draft && c.layer === "agent" && c.how !== "code" && !c.trusted.ok && <JudgeTest agent={agent} rule={c.id} />}
       <CheckActions agent={agent} c={c} onDone={onClose} />
     </div>
   );
@@ -321,16 +349,35 @@ function CheckActions({ agent, c, onDone }: { agent: string; c: LibCheckCard; on
   const ok = (msg: string) => () => { toast.success(msg); onDone(); };
   const fail = (e: unknown) => toast.error(errorText(e));
   if (c.draft && c.draft_id) {
+    // An LLM judge that isn't tested can't decide a release (packages/standards.py): say so here,
+    // as a choice that can't be made, instead of a refusal after Approve (new-user test #44).
+    const judgeUntested = c.how !== "code" && !c.trusted.ok;
+    const blocks = severity === "critical" && !judgeUntested;
     return (
-      <div className="flex flex-wrap items-center gap-2 border-t pt-3">
-        <Select value={severity} onValueChange={setSeverity}>
-          <SelectTrigger className="w-32" aria-label="Severity"><SelectValue /></SelectTrigger>
-          <SelectContent>{["critical", "major", "minor"].map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
-        </Select>
-        <Button onClick={() => decide.mutate({ id: c.draft_id!, decision: "approved", severity: severity as "critical" }, { onSuccess: ok("Check approved"), onError: fail })}
-                disabled={decide.isPending}>Approve check</Button>
-        <Button variant="outline" onClick={() => decide.mutate({ id: c.draft_id!, decision: "rejected" }, { onSuccess: ok("Draft rejected"), onError: fail })}
-                disabled={decide.isPending}>Reject</Button>
+      <div className="space-y-3 border-t pt-3">
+        <fieldset className="space-y-1.5">
+          <legend className="text-xs font-medium text-muted-foreground">When it's broken</legend>
+          <div role="radiogroup" className="grid gap-1.5 sm:grid-cols-2">
+            {([["critical", "Blocks a release", "NO-GO when broken"], ["major", "Only reported", "Shows in the result; doesn't block"]] as const).map(([v, label, sub]) => {
+              const off = v === "critical" && judgeUntested;
+              const on = v === "critical" ? blocks : !blocks;
+              return (
+                <button key={v} type="button" role="radio" aria-checked={on} disabled={off} onClick={() => setSeverity(v)}
+                        className={cn("rounded-md border px-3 py-2 text-left text-sm disabled:cursor-not-allowed disabled:opacity-60",
+                                       on ? "border-primary bg-muted" : "hover:bg-muted/50")}>
+                  <span className="block font-medium">{label}</span>
+                  <span className="block text-xs text-muted-foreground">{off ? "Its judge isn't tested yet" : sub}</span>
+                </button>
+              );
+            })}
+          </div>
+        </fieldset>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button onClick={() => decide.mutate({ id: c.draft_id!, decision: "approved", severity: blocks ? "critical" : "major" }, { onSuccess: ok(blocks ? "Approved · blocks a release" : "Approved · reported"), onError: fail })}
+                  disabled={decide.isPending}>Approve check</Button>
+          <Button variant="outline" onClick={() => decide.mutate({ id: c.draft_id!, decision: "rejected" }, { onSuccess: ok("Draft rejected"), onError: fail })}
+                  disabled={decide.isPending}>Reject</Button>
+        </div>
       </div>
     );
   }

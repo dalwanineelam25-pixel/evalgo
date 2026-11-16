@@ -302,14 +302,40 @@ def keep_people_and_standards(drafted: dict, gating: Path) -> dict:
             "package": {**drafted["package"], "version": f"{major}.{minor + 1}.0"}}
 
 
-def uncheckable(rule: dict) -> str | None:
+def missing_fields(rule: dict, agent: str) -> list[str]:
+    """The values a rule's ${…} placeholders need that some golden conversation doesn't give. A run binds
+    every rule to every conversation and stops on a gap (packages/load.bind_rules); a conversation that
+    can't be read counts as a gap (fail closed). New-user test 16 Nov, B3."""
+    from packages.load import PLACEHOLDER
+    needed = sorted(set(PLACEHOLDER.findall(json.dumps(rule))))
+    if not needed:
+        return []
+    profile = AGENTS.get(agent)
+    convs = []
+    for p in (profile.scenarios.values() if profile else []):
+        try:
+            convs.append(json.loads(Path(p).read_text()))
+        except (OSError, ValueError):
+            convs.append({})
+    if not convs:
+        return needed
+    return [f for f in needed if any(not isinstance(c.get(f), str) for c in convs)]
+
+
+def uncheckable(rule: dict, agent: str | None = None) -> str | None:
     """Why a drafted rule can't be approved as a check (it would never trigger, so it would look like
-    a passing blocking rule while checking nothing); None when it can. New-agent acceptance test, 16 Nov."""
+    a passing blocking rule while checking nothing, or a run would stop on it); None when it can.
+    New-agent acceptance test, 16 Nov; with the agent, also its conversations' fields (B3)."""
     problems = expr_problems(rule.get("trigger")) + expr_problems(rule.get("requirement"))
     if problems:
         return "; ".join(dict.fromkeys(problems))
     mc = rule.get("machine_check")
-    return mc.removeprefix("needs engineering: ") if mc and mc != "valid" else None
+    if mc and mc != "valid":
+        return mc.removeprefix("needs engineering: ")
+    if agent and (gap := missing_fields(rule, agent)):
+        return (f"it needs {', '.join(gap)} from every test conversation, and the golden set doesn't give "
+                f"{'it' if len(gap) == 1 else 'them'}")
+    return None
 
 
 def record_rule_decision(package_path: str, rule_id: str, decision: str, by: str) -> None:
@@ -319,7 +345,7 @@ def record_rule_decision(package_path: str, rule_id: str, decision: str, by: str
     path = REPO / package_path
     pkg = json.loads(path.read_text())
     rule = next((r for r in pkg["rules"] if r["id"] == rule_id), None)
-    if decision == "approved" and rule is not None and (why := uncheckable(rule)):
+    if decision == "approved" and rule is not None and (why := uncheckable(rule, pkg["package"].get("agent"))):
         raise ValueError(f"This rule can't be checked as written ({why}). Reject it, or add it in your own words "
                          "with Add check.")
     for r in pkg["rules"]:
@@ -335,9 +361,31 @@ def record_rule_decision(package_path: str, rule_id: str, decision: str, by: str
         # A connected agent's rules come only from here: the approved draft becomes its package.
         agent = pkg["package"].get("agent")
         gating = REPO / "packages" / str(agent) / "package.json"
-        if has_critical and agent in AGENTS and AGENTS[agent].extra.get("connected") and gating.parent == path.parent:
+        connected = agent in AGENTS and AGENTS[agent].extra.get("connected") and gating.parent == path.parent
+        if has_critical and connected:
             gating.write_text(json.dumps(keep_people_and_standards(pkg, gating), indent=1))
+        elif connected and not gating.exists():
+            gating.write_text(json.dumps(draft_plan(pkg, str(agent), by), indent=1))
     path.write_text(json.dumps(pkg, indent=1))
+
+
+UNAPPROVED = "UNAPPROVED"
+
+
+def draft_plan(pkg: dict, agent: str, by: str) -> dict:
+    """K9 (new-agent acceptance test, 16 Nov): when no drafted rule blocks a release, the agent still gets a
+    plan, so people can add their own checks (an MD file, a chat message) and adopt standards. It stays
+    UNAPPROVED, which nothing can run or gate on (packages/load.validate refuses anything but APPROVED), until
+    a person approves a check that blocks (library.write_package). Not "DRAFT": store.ingest_packages turns a
+    DRAFT package's rules into Inbox items to confirm. The org's required standards join it, as decision 012 says.
+    Only for an agent with no plan yet: an existing plan is never replaced here."""
+    from evalgo import library
+    plan = json.loads(json.dumps(pkg))
+    plan["package"]["status"] = UNAPPROVED
+    notes = library.join_required(agent, plan)
+    plan.setdefault("history", []).append({"version": plan["package"]["version"], "from": None, "by": by, "at": time.time(),
+                                           "what": "; ".join(["started as a draft: no drafted rule blocks a release"] + notes)})
+    return plan
 
 
 def main(agent: str) -> int:

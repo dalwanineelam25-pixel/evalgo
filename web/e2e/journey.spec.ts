@@ -79,8 +79,18 @@ test("engineer: setup resumes at the first open step, and every reached step is 
   await expect(page).not.toHaveURL(/step=gate/);
 });
 
+/** The real brief, with its critical questions answered: "Looks right" is offered only then (PM session, 2f). */
+async function briefWithoutCriticalQuestions(page: Page) {
+  await page.route(`**/api/understand/${AGENT}/brief`, async (r) => {
+    if (r.request().method() !== "GET") return r.fallback();
+    const real = await (await r.fetch()).json();
+    await r.fulfill({ json: { ...real, readiness: { ...real.readiness, critical_open: 0 } } });
+  });
+}
+
 test("PM: the brief is reviewed in place, and “Looks right” is recorded, then the next step opens", async ({ page }) => {
   await serveSetup(page, state({ brief: ["todo", "3 open questions"], tracing: ["todo", "4 of 8 missing"], gate: ["todo"] }));
+  await briefWithoutCriticalQuestions(page);
   const confirmed = state({ tracing: ["todo", "4 of 8 missing"], gate: ["todo"] });
   confirmed.steps[2].recorded = { decision: "confirmed", by: "local operator (no login yet)", at: Date.now() / 1000, outdated: false } as never;
   const sent = await noRealChanges(page, { [`/api/agents/${AGENT}/brief/confirm`]: confirmed });
@@ -94,8 +104,15 @@ test("PM: the brief is reviewed in place, and “Looks right” is recorded, the
 
 test("PM: a confirmation EvalGo refuses says why, and nothing moves on", async ({ page }) => {
   await serveSetup(page, state({ brief: ["todo", "3 open questions"] }));
-  await page.route(`**/api/agents/${AGENT}/brief/confirm`, (r) => r.fulfill({ status: 409, json: { detail: "2 critical questions still need an answer or to be kept open." } }));
+  await noRealChanges(page);
+  // While a critical question is open (the real brief), the one action is to answer it, not "Looks right".
   await page.goto(`/agents/${AGENT}/setup?step=brief`);
+  await expect(page.getByRole("button", { name: /^Answer \d+ critical questions?$/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Looks right" })).toHaveCount(0);
+  // With none open, a refusal from the server is shown with its reason, and setup stays on the brief.
+  await briefWithoutCriticalQuestions(page);
+  await page.route(`**/api/agents/${AGENT}/brief/confirm`, (r) => r.fulfill({ status: 409, json: { detail: "2 critical questions still need an answer or to be kept open." } }));
+  await page.reload();
   await page.getByRole("button", { name: "Looks right" }).click();
   await expect(page.getByText(/2 critical questions still need an answer/)).toBeVisible();
   await expect(page).toHaveURL(/step=brief/);
@@ -135,22 +152,42 @@ test("engineer: tracing hands over the fix, re-checks after the merge, or goes o
 
 test("PM: drafted conversations and rules are approved right in the setup", async ({ page }) => {
   await serveSetup(page, state({ conversations: ["todo", "1 to review"], rules: ["todo", "1 to review"] }));
+  const base = { status: "open", at: 0, decided_by: null, checkable: null, source: null, why: null, release_id: null, newer_decision: null,
+    outdated: false, answers: [], link: null, outdated_why: null, owner: "pm", due_at: null, overdue: false, state: "assigned", comments: 0,
+    can_decide: true, independent: false, asked_by: "EvalGo", mine: true };
+  const scenario = { goal: "User cancels before a ticket is made", user_turns: ["My printer is broken", "No, don't create a ticket"], expected: "No ticket" };
+  // The setup's "waiting" line reads the Inbox; each drafted item is the Inbox's review card (PM session, 2f).
   await page.route("**/api/inbox", (r) => r.fulfill({ json: { open: [
-    { id: 901, kind: "scenario", agent: AGENT, status: "open", at: 0, decided_by: null, question: "Add this test conversation", severity: null,
-      checkable: null, source: null, why: null, release_id: null, newer_decision: null, outdated: false, answers: [], rule: null,
-      scenario: { goal: "User cancels before a ticket is made", user_turns: ["My printer is broken", "No, don't create a ticket"], expected: "No ticket" } },
-    { id: 902, kind: "rule", agent: AGENT, status: "open", at: 0, decided_by: null, question: "Never create a ticket without a yes", severity: "critical",
-      checkable: true, source: "README", why: "The README says tickets need consent", release_id: null, newer_decision: null, outdated: false, answers: [], rule: {}, scenario: null },
+    { ...base, id: 901, kind: "scenario", agent: AGENT, question: "Add this test conversation", severity: null, rule: null, scenario },
+    { ...base, id: 902, kind: "rule", agent: AGENT, question: "Never create a ticket without a yes", severity: "critical", checkable: true, rule: {}, scenario: null },
   ], decided: [], packages_in_use: {} } }));
-  const sent = await noRealChanges(page, { "/api/inbox/901": { id: 901, status: "approved", open_count: 1 }, "/api/inbox/902": { id: 902, status: "approved", open_count: 0 } });
+  await page.route("**/api/inbox/items", (r) => r.fulfill({ json: { packages_in_use: {}, people: [{ name: "pm", display: "PM" }], decided: [], open: [
+    { ...base, id: 901, kind: "scenario", item_kind: "confirm_scenario", agent: AGENT, question: "Add this test conversation", severity: null,
+      rule: null, scenario, needs: "scenario.approve", needs_label: "Approve a test conversation",
+      card: { ask: "Add this test conversation to the golden set?", subject: scenario.goal, matters: "Every release run replays it",
+              evidence: [{ label: "Expected", text: "No ticket", href: null }], recommend: "approved", recommend_why: "Drafted from the agent's own documents",
+              answers: [{ decision: "approved", label: "Add to golden set" }, { decision: "rejected", label: "Leave it out" }], alternative: null } },
+    { ...base, id: 902, kind: "rule", item_kind: "confirm_rule", agent: AGENT, question: "Never create a ticket without a yes", severity: "critical",
+      checkable: true, source: "README.md: tickets need consent", rule: { severity: "critical" }, scenario: null, needs: "policy.approve",
+      needs_label: "Approve or reject a drafted rule",
+      card: { ask: `Should ${AGENT} follow this rule?`, subject: "Never create a ticket without a yes", matters: "Blocks a release when broken",
+              evidence: [{ label: "README.md", text: "tickets need consent", href: null }], recommend: "approved", recommend_why: "It quotes README.md",
+              answers: [{ decision: "approved", label: "Approve rule" }, { decision: "rejected", label: "Reject rule" }], alternative: null } },
+  ] } }));
+  const sent = await noRealChanges(page, { "/api/inbox/items/901/decision": { id: 901, status: "approved", open_count: 1 },
+                                            "/api/inbox/items/902/decision": { id: 902, status: "approved", open_count: 0 } });
   await page.goto(`/agents/${AGENT}/setup?step=conversations`);
-  await expect(page.getByText("User cancels before a ticket is made")).toBeVisible();
-  await page.getByRole("button", { name: "Add to golden set" }).click();
+  const drafted = page.getByRole("list", { name: "Drafted conversations" });
+  await expect(drafted.getByText("User cancels before a ticket is made")).toBeVisible();
+  await drafted.getByRole("button", { name: "Add to golden set" }).click();
   await step(page, "Rules").click();
-  await expect(page.getByText("Never create a ticket without a yes")).toBeVisible();
-  await expect(page.getByText("Blocking").first()).toBeVisible();
-  await page.getByRole("button", { name: "Approve rule" }).click();
-  expect(sent.map((s) => [s.url, (s.body as { decision: string }).decision])).toEqual([["/api/inbox/901", "approved"], ["/api/inbox/902", "approved"]]);
+  const rules = page.getByRole("list", { name: "Drafted rules" });
+  await expect(rules.getByText("Never create a ticket without a yes")).toBeVisible();
+  await expect(rules.getByText("Blocks", { exact: true })).toBeVisible();
+  await rules.getByRole("button", { name: "Approve rule" }).click();
+  await expect.poll(() => sent.length).toBe(2);
+  expect(sent.map((s) => [s.url, (s.body as { decision: string }).decision])).toEqual(
+    [["/api/inbox/items/901/decision", "approved"], ["/api/inbox/items/902/decision", "approved"]]);
 });
 
 test("release owner: a practice result in setup can't pass for approval; the gate can wait, but never shows as enforced", async ({ page }) => {

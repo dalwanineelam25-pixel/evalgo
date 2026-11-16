@@ -36,13 +36,13 @@ function matches(c: BriefClaim, v: View): boolean {
   return c.basis === v;
 }
 
-export function BriefReview({ agent }: { agent: string }) {
+export function BriefReview({ agent, editing = false }: { agent: string; editing?: boolean }) {
   const q = useQuery(briefQuery(agent));
   const [view, setView] = useState<View | null>(null);
   if (q.isPending) return <LoadingRows rows={5} />;
   if (q.isError) return <ErrorState error={q.error} retry={q.refetch} />;
   const b = q.data;
-  const current = view ?? (b.readiness.to_review ? "review" : "all");
+  const current = view ?? (b.readiness.to_review && !editing ? "review" : "all");
   const shown = b.claims.filter((c) => matches(c, current));
   const order = Object.keys(b.sections);
   const groups = order.map((s) => [s, shown.filter((c) => c.section === s)] as const).filter(([, cs]) => cs.length);
@@ -81,7 +81,7 @@ export function BriefReview({ agent }: { agent: string }) {
             {b.sections[section]} <span className="tabular-nums">{claims.length}</span>
           </h3>
           <ul className="divide-y rounded-md border">
-            {claims.map((c) => <ClaimRow key={c.id} agent={agent} c={c} />)}
+            {claims.map((c) => <ClaimRow key={c.id} agent={agent} c={c} editing={editing} />)}
           </ul>
         </section>
       ))}
@@ -89,7 +89,7 @@ export function BriefReview({ agent }: { agent: string }) {
   );
 }
 
-function ClaimRow({ agent, c }: { agent: string; c: BriefClaim }) {
+function ClaimRow({ agent, c, editing }: { agent: string; c: BriefClaim; editing: boolean }) {
   const answer = useAnswerClaim(agent);
   const [correcting, setCorrecting] = useState(false);
   const missing = c.status === "unknown" && c.citations.length === 0;   // nothing to confirm: it needs an answer
@@ -127,8 +127,8 @@ function ClaimRow({ agent, c }: { agent: string; c: BriefClaim }) {
       )}
       {c.review_outdated && <Badge variant="outline" className="text-wait">Changed since answered</Badge>}
       {c.needs_review && !correcting && c.question && c.question !== c.text && <p className="text-sm font-medium">{c.question}</p>}
-      {c.needs_review && !correcting && (
-        <div className="flex flex-wrap items-center gap-2">
+      {(c.needs_review || editing) && !correcting && (
+        <div className="flex flex-wrap items-center gap-2" data-open={c.needs_review && c.status === "unknown" ? "" : undefined}>
           {missing ? (
             <>
               <Button size="sm" variant="outline" disabled={answer.isPending} onClick={() => setCorrecting(true)}>Answer</Button>

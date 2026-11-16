@@ -1,16 +1,20 @@
 // One proposed change, in the drawer: a regression case to approve (with its turns editable),
 // or a fix: copy the brief for the coding assistant, link the PR, re-evaluate, measure.
 import { useQuery } from "@tanstack/react-query";
+import { TriangleAlert } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import type { LearningItem } from "@/api/gen/types.gen";
 import { errorText } from "@/api/queries";
+import { planQuery } from "@/api/checks";
 import { improveQuery, useDecideCase, useFixStep } from "@/api/production";
+import { BlocksBadge, HowBadge, JudgeBadge } from "@/components/checks/badges";
 import { Ago } from "@/components/decision";
 import { CopyButton, ErrorState, LoadingRows } from "@/components/states";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
@@ -50,9 +54,15 @@ function Lineage({ item }: { item: Item }) {
 
 function CaseView({ item }: { item: Item }) {
   const decide = useDecideCase();
-  const body = item.body as { user_turns: string[]; expected: string; goal: string; lineage: Record<string, unknown> };
+  const body = item.body as { user_turns: string[]; expected: string; goal: string; lineage: Record<string, unknown>;
+    check?: string; check_statement?: string; check_status?: string };
+  const plan = useQuery(planQuery(item.agent));
+  const checks = plan.data ? [...plan.data.layers.flatMap((l) => l.checks), ...plan.data.agent_checks] : [];
   const [turns, setTurns] = useState(body.user_turns.join("\n"));
   const [expected, setExpected] = useState(body.expected);
+  const [check, setCheck] = useState<string | null>(null);
+  const caughtBy = check ?? (checks.some((c) => c.id === body.lineage.check) ? String(body.lineage.check) : "");
+  const picked = checks.find((c) => c.id === caughtBy);
   const [reason, setReason] = useState("");
   const open = item.status === "proposed";
   return (
@@ -70,10 +80,32 @@ function CaseView({ item }: { item: Item }) {
         <label htmlFor="case-expected" className="text-sm font-medium">Expected</label>
         <Input id="case-expected" value={expected} disabled={!open} onChange={(e) => setExpected(e.target.value)} />
       </div>
+      {open ? (
+        <div className="grid gap-1.5">
+          <label htmlFor="case-check" className="text-sm font-medium">Caught by</label>
+          <Select value={caughtBy || "none"} onValueChange={(v) => setCheck(v === "none" ? "" : v)}>
+            <SelectTrigger id="case-check"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="none">Nothing yet</SelectItem>
+              <SelectItem value="new">New check from the expected outcome</SelectItem>
+              {checks.map((c) => <SelectItem key={c.id} value={c.id}>{c.statement}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          {!caughtBy && <p className="flex items-center gap-1.5 text-xs text-wait"><TriangleAlert className="size-3.5" aria-hidden />Nothing checks the expected outcome: this case can't fail on its own</p>}
+          {picked && <div className="flex flex-wrap gap-1"><BlocksBadge c={picked} /><HowBadge how={picked.how} />{picked.how !== "code" && <JudgeBadge c={picked} />}</div>}
+          {caughtBy === "new" && <p className="text-xs text-muted-foreground">A draft check, approved on the Evaluation tab</p>}
+        </div>
+      ) : body.check_statement ? (
+        <p className="text-sm"><span className="text-muted-foreground">Caught by</span> {body.check_statement}
+          {body.check_status === "draft" && <span className="text-muted-foreground"> · draft check</span>}</p>
+      ) : item.status === "added" && (
+        <p className="flex items-center gap-1.5 text-sm text-wait"><TriangleAlert className="size-4" aria-hidden />Nothing checks its expected outcome</p>
+      )}
       {open && (
         <div className="flex flex-wrap gap-2">
           <Button disabled={decide.isPending} onClick={() => decide.mutate(
-            { id: item.id, body: { decision: "approve", turns: turns.split("\n").map((t) => t.trim()).filter(Boolean), expected } },
+            { id: item.id, body: { decision: "approve", turns: turns.split("\n").map((t) => t.trim()).filter(Boolean), expected,
+                                   ...(caughtBy ? { check: caughtBy } : {}) } },
             { onSuccess: () => toast.success("Added to the golden set as a regression case"), onError: (e) => toast.error(errorText(e)) })}>Add to the golden set</Button>
           <Input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Why not" aria-label="Why not" className="h-9 min-w-32 flex-1" />
           <Button variant="outline" disabled={!reason.trim() || decide.isPending} onClick={() => decide.mutate(

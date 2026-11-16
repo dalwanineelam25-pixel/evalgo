@@ -48,6 +48,8 @@ HANDLERS = {"library_": "evalgo.library", "judge_": "evalgo.library", "finding":
 DECISIONS = ("approved", "rejected", "dismissed", "confirmed")
 DUE_DAYS = {"critical": 2, "major": 5}
 DEFAULT_DUE_DAYS = 7
+NEWER_RUN = "A newer run of this agent replaced the one under review."
+NOT_OUTDATED = "Not outdated: this item isn't tied to a run; the mark was a mistake."
 MENTION = re.compile(r"(?<![\w@])@([a-z][a-z0-9._-]{1,39})")
 
 
@@ -336,6 +338,11 @@ def items(conn, p: auth.Principal | None) -> dict:
     visible = auth.teams_visible(p)
     independent = auth.independent_actions(conn)
     accounts = {x["name"] for x in people(conn)}
+    # Items wrongly marked outdated by a newer run, whose history doesn't say yet that the mark was a mistake.
+    mistaken = {r[0] for r in conn.execute(
+        "SELECT DISTINCT c.item_id FROM collab_comments c JOIN inbox i ON i.id = c.item_id WHERE c.kind = 'outdated' "
+        "AND c.body = %s AND i.kind <> 'review_release' AND NOT EXISTS (SELECT 1 FROM collab_comments x "
+        "WHERE x.item_id = c.item_id AND x.kind = 'outdated' AND x.body = %s)", (NEWER_RUN, NOT_OUTDATED)).fetchall()}
 
     def enrich(item, decided: bool) -> dict | None:
         d = item.model_dump()
@@ -350,9 +357,17 @@ def items(conn, p: auth.Principal | None) -> dict:
             d["link"] = f"/releases/{d['release_id']}" if d.get("release_id") else None
         owner, due, state, out_at, out_why = meta.get(d["id"], (None, None, "assigned", None, None))
         owner = owner if owner in accounts else None          # e.g. the local operator, after sign-in was turned on
+        if kind != "review_release" and not decided and ((out_at and out_why == NEWER_RUN) or (d["id"] in mistaken and not out_at)):
+            # Set by mistake before 17 Nov on items that aren't about one run (findings, cases, fixes): cleared, with a
+            # line in the item's history saying so, so they can be decided again. Other "outdated" reasons stand.
+            if out_why == NEWER_RUN:
+                conn.execute("UPDATE collab_items SET outdated_at = NULL, outdated_why = NULL WHERE item_id = %s", (d["id"],))
+                out_at, out_why = None, None
+            conn.execute("INSERT INTO collab_comments (item_id, author, body, kind, created_at) VALUES (%s,'EvalGo',%s,'outdated',%s)",
+                         (d["id"], NOT_OUTDATED, time.time()))
         if d.get("outdated") and not out_at and not decided:
-            _outdate(conn, d["id"], d["agent"], d["question"], "A newer run of this agent replaced the one under review.")
-            out_at, out_why = now, "A newer run of this agent replaced the one under review."
+            _outdate(conn, d["id"], d["agent"], d["question"], NEWER_RUN)
+            out_at, out_why = now, NEWER_RUN
         action = (ext or {}).get("action") if (ext or {}).get("action") in auth.ACTIONS else action_for(kind or "", body)
         d.update(item_kind=kind, owner=owner, due_at=due, state=state, overdue=bool(due and due < now and not decided),
                  outdated=bool(d.get("outdated") or out_at), outdated_why=out_why, comments=threads.get(d["id"], 0),

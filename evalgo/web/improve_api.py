@@ -6,6 +6,7 @@ owner gets judge corrections; the head of engineering sees the history and appro
 shared across agents. Every change needs the page token and the right permission.
 """
 
+import json
 from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -96,14 +97,55 @@ class CaseDecision(BaseModel):
     reason: str = ""
     turns: list[str] | None = None
     expected: str | None = None
+    check: str | None = None        # PM session (P7): the plan's check that will catch it, or "new" (draft one from expected)
+
+
+def _caught_by(agent: str, check: str, expected: str, by: str) -> dict:
+    """A regression case's expected outcome was free text nothing checked (acceptance gap D5/L2). The
+    person names the plan's check that will catch it, or EvalGo drafts one from the expected outcome
+    (the "Add check" path: a draft a person still approves, reported until its judge is tested)."""
+    from evalgo import authoring, library
+    if check == "new":
+        text = expected.strip()
+        try:
+            try:
+                made = authoring.draft(agent, text, "md", "regression case", by)
+            except library.Refused as e:
+                if "no rule found" not in str(e):
+                    raise
+                made = authoring.draft(agent, f"Always: {text}", "md", "regression case", by)
+        except library.Refused as e:
+            raise HTTPException(422, f"No check could be drafted from the expected outcome: {e}") from None
+        r = made[0]["rule"]
+        return {"check": r["id"], "check_statement": r["statement"], "check_status": "draft"}
+    try:
+        rules = library.package_of(agent)[1].get("rules", [])
+    except library.Refused as e:
+        raise HTTPException(422, str(e)) from None
+    r = next((x for x in rules if x.get("id") == check), None)
+    if not r:
+        raise HTTPException(422, "That check isn't in this agent's plan.")
+    return {"check": r["id"], "check_statement": r.get("statement"), "check_status": "in the plan"}
 
 
 @router.post("/learning/{item_id}/case")
 def decide_case(item_id: int, body: CaseDecision, who=Depends(auth.require("scenario.approve"))) -> LearningItem:
     with db.connect() as conn:
         learning.ensure(conn)
-        return _item(_refuse(learning.decide_case, conn, item_id, body.decision, auth.actor(), body.reason, body.turns,
-                             body.expected))
+        caught = None
+        if body.decision == "approve" and body.check:
+            it = learning._item(conn, item_id)
+            if it is None or it["kind"] != "regression_case" or it["status"] != "proposed":
+                raise HTTPException(422, "There's no such regression case to approve.")
+            caught = _caught_by(it["agent"], body.check, body.expected or it["body"].get("expected") or "", auth.actor())
+        out = _refuse(learning.decide_case, conn, item_id, body.decision, auth.actor(), body.reason, body.turns, body.expected)
+        # Decided here, so its Inbox item is decided too (it stayed open, asking again: PM session, 17 Nov).
+        from evalgo import collab
+        collab.close_item("regression_case", str(item_id), "approved" if body.decision == "approve" else "rejected", auth.actor())
+        if caught:
+            conn.execute("UPDATE learning_items SET body = body || %s::jsonb WHERE id = %s", (json.dumps(caught), item_id))
+            out = learning._item(conn, item_id)
+        return _item(out)
 
 
 @router.post("/findings/{finding_id}/fix")

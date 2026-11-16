@@ -2,11 +2,12 @@
 // Persona: whoever owes a decision. Job: decide it with the evidence, or hand it to the right person,
 // by its due date, and never on an outdated version. The server decides who may decide what.
 import { useQuery } from "@tanstack/react-query";
-import { getRouteApi, Link } from "@tanstack/react-router";
+import { getRouteApi, Link, useNavigate } from "@tanstack/react-router";
 import { CircleCheck, Clock, ExternalLink, Inbox as InboxIcon, Library as LibraryIcon, Lock, MessageSquare, TriangleAlert, Users } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import type { CollabItem } from "@/api/gen/types.gen";
+import { usePlainWordsCheck } from "@/api/checks";
 import { errorText } from "@/api/queries";
 import {
   collabInboxQuery, meQuery, threadQuery, useAssign, useComment, useDelegateItem, useDue, useInboxDecision,
@@ -38,10 +39,10 @@ const KIND: Record<string, string> = {
   library_publish: "publish", judge_label: "judge label", finding: "finding", regression_case: "regression case",
   fix_verify: "fix to verify", containment: "containment",
 };
-const ACTION_LABEL: Record<string, [string, string]> = {
-  confirm_rule: ["Approve rule", "Reject rule"], confirm_scenario: ["Add to golden set", "Leave it out"],
-  library_exception: ["Allow exception", "Refuse exception"], library_publish: ["Publish", "Send back"],
-};
+/** The answer's own words ("Approve rule", "Yes, a real problem"), from the item's review card. */
+function answerLabel(a: { item: CollabItem; decision: Verdict } | null) {
+  return a?.item.card.answers.find((x) => x.decision === a.decision)?.label ?? (a?.decision === "approved" ? "Approve" : "Reject");
+}
 
 function due(item: CollabItem) {
   if (!item.due_at) return null;
@@ -79,7 +80,7 @@ export function InboxPage() {
 
   useKeys({
     j: () => go(index + 1), k: () => go(index - 1),
-    a: () => current?.can_decide && deciding && setAsking({ item: current, decision: "approved" }),
+    a: () => current?.can_decide && deciding && current.card.alternative !== "plain_words" && setAsking({ item: current, decision: "approved" }),
     r: () => current?.can_decide && deciding && setAsking({ item: current, decision: "rejected" }),
   }, !askOpen);
 
@@ -99,7 +100,7 @@ export function InboxPage() {
 
   const people = (inbox.data?.people ?? []) as Person[];
   const detail = current && (
-    <ItemDetail key={current.id} item={current} people={people} usedPackage={inbox.data?.packages_in_use[current.agent]}
+    <ItemDetail key={current.id} item={current} people={people}
                 position={`${index + 1} of ${items.length}`}
                 onDecide={deciding ? (decision) => setAsking({ item: current, decision }) : undefined} />
   );
@@ -149,7 +150,7 @@ export function InboxPage() {
                         {it.owner && <span title={it.owner} className="flex size-5 items-center justify-center rounded-full bg-secondary text-[10px] font-medium text-secondary-foreground">{initials(it.owner, people)}</span>}
                       </span>
                     </div>
-                    <p className="line-clamp-2 text-sm">{it.question}</p>
+                    <p className="line-clamp-2 text-sm">{it.card.subject ?? it.card.ask}</p>
                   </button>
                 </li>
               ))}
@@ -167,9 +168,9 @@ export function InboxPage() {
       <Dialog open={askOpen} onOpenChange={(o) => !o && setAsking(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{(ACTION_LABEL[asking?.item.item_kind ?? ""] ?? ["Approve", "Reject"])[asking?.decision === "approved" ? 0 : 1]}?</DialogTitle>
+            <DialogTitle>{answerLabel(asking)}?</DialogTitle>
             <DialogDescription>
-              {asking?.item.question.replace(/[.\s]+$/, "")} · {asking?.item.agent}. Can't be undone.
+              {(asking?.item.card.subject ?? asking?.item.question ?? "").replace(/[.\s]+$/, "")} · {asking?.item.agent}. Can't be undone.
               {me?.display && <span className="mt-1 block">Recorded as {me.display}.</span>}
             </DialogDescription>
           </DialogHeader>
@@ -179,9 +180,7 @@ export function InboxPage() {
           </div>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setAsking(null)}>Cancel</Button>
-            <Button onClick={confirm} disabled={decide.isPending}>
-              {(ACTION_LABEL[asking?.item.item_kind ?? ""] ?? ["Approve", "Reject"])[asking?.decision === "approved" ? 0 : 1]}
-            </Button>
+            <Button onClick={confirm} disabled={decide.isPending}>{answerLabel(asking)}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -189,39 +188,47 @@ export function InboxPage() {
   );
 }
 
-function ItemDetail({ item, people, usedPackage, position, onDecide }: {
-  item: CollabItem; people: Person[]; usedPackage?: string; position: string; onDecide?: (d: Verdict) => void;
+function ItemDetail({ item, people, position, onDecide }: {
+  item: CollabItem; people: Person[]; position: string; onDecide?: (d: Verdict) => void;
 }) {
   const open = item.status === "open";
-  const labels = ACTION_LABEL[item.item_kind ?? ""] ?? ["Approve", "Reject"];
+  const c = item.card;
+  const [yes, no] = c.answers;
+  const plainWords = usePlainWordsCheck();
+  const go = useNavigate();
   const scenario = item.scenario as { goal?: string; user_turns?: string[]; expected?: string } | null;
   const answers = item.answers as { statement: string; why: string; count: number; trials: string[] }[];
   const newer = item.newer_decision as Parameters<typeof DecisionBadge>[0]["decision"] | null;
+  const owner = people.find((p) => p.name === item.owner)?.display ?? item.owner;
+  const button = (a: typeof yes, primary: boolean) => (
+    <Button key={a.decision} variant={primary ? "default" : "outline"} onClick={() => onDecide?.(a.decision as Verdict)}
+            disabled={a.decision === "approved" && item.outdated}>{a.label}</Button>
+  );
   return (
-    <article className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-        <span>{position}</span><span>·</span>{item.agent === "library"
+    <article className="space-y-5">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
+        <span className="font-medium tabular-nums text-foreground">{position}</span><span>·</span>
+        {item.agent === "library"
           ? <Link to="/library" className="hover:underline">Library</Link>
           : <Link to="/agents/$name" params={{ name: item.agent }} className="hover:underline">{item.agent}</Link>}
-        <span>·</span><Ago at={item.at} />
-        {item.asked_by !== "EvalGo" && <><span>·</span><span>asked by {item.asked_by}</span></>}
-      </div>
-      <div className="flex flex-wrap items-center gap-2">
         <Badge variant={item.severity === "critical" ? "default" : "outline"}>{KIND[item.item_kind ?? ""] ?? item.kind}</Badge>
-        {item.severity && <Badge variant="outline">{item.severity}</Badge>}
         {item.independent && <Badge variant="outline" className="gap-1"><Users className="size-3" aria-hidden /> second person</Badge>}
+        <span className="ml-auto flex flex-wrap items-center gap-x-2">
+          {owner && <span aria-label="Owner">{owner.split(" (")[0]}</span>}
+          {open && item.due_at ? <><span>·</span>{due(item)}</> : null}
+        </span>
       </div>
-      <h2 className="text-xl font-semibold">{item.question}</h2>
 
-      {item.outdated && (
-        <p className="flex flex-wrap items-center gap-2 rounded-md border border-wait px-3 py-2 text-sm">
-          <TriangleAlert className="size-4 text-wait" aria-hidden /><b>Outdated</b>
-          <span className="text-muted-foreground">{item.outdated_why}</span>
-          {newer && <DecisionBadge decision={newer} />}
-        </p>
+      <h2 className="text-xl font-semibold">{c.ask}</h2>
+      {c.subject && <p className="rounded-md border bg-muted/30 px-4 py-3 text-base">{c.subject}</p>}
+      {scenario && (scenario.user_turns ?? []).length > 0 && (
+        <ol className="space-y-1.5">
+          {(scenario.user_turns ?? []).map((t, n) => (
+            <li key={n} className="rounded-md border-l-2 border-l-blue-500 bg-muted/40 px-3 py-2 text-sm"><span className="text-xs text-muted-foreground">User {n + 1}</span><br />{t}</li>
+          ))}
+        </ol>
       )}
-
-      {item.kind === "review" ? (
+      {item.kind === "review" && (
         <ul className="space-y-2">
           {answers.map((a, n) => (
             <li key={n} className="space-y-1.5 rounded-md border p-3">
@@ -237,43 +244,69 @@ function ItemDetail({ item, people, usedPackage, position, onDecide }: {
             </li>
           ))}
         </ul>
-      ) : scenario ? (
-        <>
-          <ol className="space-y-1.5">
-            {(scenario.user_turns ?? []).map((t, n) => (
-              <li key={n} className="rounded-md border-l-2 border-l-blue-500 bg-muted/40 px-3 py-2 text-sm"><span className="text-xs text-muted-foreground">User {n + 1}</span><br />{t}</li>
-            ))}
-          </ol>
-          {scenario.expected && <p className="text-sm"><b>Expected:</b> {scenario.expected}</p>}
-        </>
-      ) : (
-        <>
-          {item.source && <blockquote className="border-l-2 pl-3 text-sm text-muted-foreground">{item.source}</blockquote>}
-          {item.why && <p className="text-sm">{item.why}</p>}
-          {item.checkable === true && <p className="flex items-center gap-1.5 text-sm text-go"><CircleCheck className="size-4" aria-hidden />Checkable today</p>}
-          {item.checkable === false && <p className="flex items-center gap-1.5 text-sm text-wait"><TriangleAlert className="size-4" aria-hidden />Not checkable yet</p>}
-          {usedPackage && item.item_kind === "confirm_rule" && <p className="text-xs text-muted-foreground">Releases use {usedPackage}</p>}
-        </>
-      )}
-      {item.link && item.kind !== "review" && (
-        <Button variant="ghost" size="sm" asChild><a href={item.link}><ExternalLink /> Open</a></Button>
       )}
 
-      {open && <Ownership item={item} people={people} />}
+      {item.outdated && (
+        <p className="flex flex-wrap items-center gap-2 rounded-md border border-wait px-3 py-2 text-sm">
+          <TriangleAlert className="size-4 text-wait" aria-hidden /><b>Outdated</b>
+          <span className="text-muted-foreground">{item.outdated_why}</span>
+          {newer && <DecisionBadge decision={newer} />}
+        </p>
+      )}
+
+      <dl className="space-y-3 text-sm">
+        {c.matters && (
+          <div className="grid gap-1 sm:grid-cols-[8rem_1fr]">
+            <dt className="text-muted-foreground">Why it matters</dt><dd>{c.matters}</dd>
+          </div>
+        )}
+        {c.evidence.length > 0 && (
+          <div className="grid gap-1 sm:grid-cols-[8rem_1fr]">
+            <dt className="text-muted-foreground">Evidence</dt>
+            <dd><ul className="space-y-1.5">
+              {c.evidence.map((e, n) => (
+                <li key={n}>
+                  {e.href ? <a href={e.href} className="inline-flex items-center gap-1 font-medium underline-offset-4 hover:underline"><ExternalLink className="size-3.5" aria-hidden />{e.label}</a>
+                    : <span className="font-medium">{e.label}</span>}
+                  {e.text && <blockquote className="mt-0.5 border-l-2 pl-2 text-muted-foreground">{e.text}</blockquote>}
+                </li>
+              ))}
+            </ul></dd>
+          </div>
+        )}
+        {open && (c.recommend || c.alternative || c.recommend_why) && (
+          <div className="grid gap-1 sm:grid-cols-[8rem_1fr]">
+            <dt className="text-muted-foreground">Recommended</dt>
+            <dd>{c.alternative ? <span className="font-medium">Check it in plain words instead</span>
+              : c.recommend ? <><span className="font-medium">{(c.recommend === "rejected" ? no : yes).label}</span>
+                  {c.recommend_why && <span className="text-muted-foreground"> · {c.recommend_why}</span>}</>
+              : <span className="font-medium">{c.recommend_why}</span>}</dd>
+          </div>
+        )}
+      </dl>
 
       {open && (item.item_kind === "review_release" ? (
         item.release_id && <Button asChild><Link to="/releases/$releaseId" params={{ releaseId: item.release_id }}>Open review</Link></Button>
       ) : item.can_decide && onDecide ? (
         <div className="flex flex-wrap gap-2">
-          <Button onClick={() => onDecide("approved")} disabled={item.outdated || item.checkable === false}
-                  title={item.checkable === false ? "It can't be checked as written: reject it, or add it in your own words with Add check" : undefined}>{labels[0]}</Button>
-          <Button variant="outline" onClick={() => onDecide("rejected")}>{labels[1]}</Button>
+          {c.alternative === "plain_words" ? (
+            <>
+              <Button disabled={plainWords.isPending} onClick={() => plainWords.mutate(item.id, {
+                onSuccess: (r) => toast.success(`Kept as ${r.drafts} draft check${r.drafts === 1 ? "" : "s"} · ${r.open_count} left`, {
+                  action: { label: "Open plan", onClick: () => go({ to: "/agents/$name", params: { name: item.agent }, search: { tab: "evaluation" } as never }) } }),
+                onError: (e) => toast.error(`Not saved: ${errorText(e)}`),
+              })}>Check it in plain words instead</Button>
+              {button(no, false)}
+            </>
+          ) : c.recommend === "rejected" ? <>{button(no, true)}{button(yes, false)}</>
+            : <>{button(yes, c.recommend === "approved")}{button(no, false)}</>}
         </div>
       ) : (
         <p className="flex items-center gap-1.5 text-sm text-muted-foreground"><Lock className="size-4" aria-hidden />Needs: {item.needs_label.toLowerCase()}</p>
       ))}
       {!open && <p className="text-sm text-muted-foreground">{item.status} by {item.decided_by}</p>}
 
+      {open && <Ownership item={item} people={people} />}
       <Thread item={item} people={people} />
       {item.rule && <TechnicalView label="The rule as EvalGo checks it" data={item.rule} />}
     </article>

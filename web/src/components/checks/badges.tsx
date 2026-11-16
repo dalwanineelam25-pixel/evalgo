@@ -110,3 +110,16 @@ export function JudgeStanding({ s }: { s: { trusted: boolean; tested?: boolean; 
   if (s.tested && s.status !== "published") return <Pill tone="review" icon={<BadgeCheck aria-hidden />} tip="Passed its test; can't block until a second person publishes it">Tested · not published</Pill>;
   return <TrustBadge ok={false} why={s.why} />;
 }
+
+/** A check's outcome in a run, in the reader's words (P6): held, broke, unsure, not judged, didn't come up. */
+export function LastRun({ counts }: { counts?: Record<string, number> }) {
+  if (!counts) return <span className="text-xs text-muted-foreground">—</span>;
+  const n = (k: string) => counts[k] ?? 0;
+  const scored = n("PASS") + n("FAIL") + n("NEEDS_REVIEW") + n("INCOMPLETE");
+  if (n("FAIL")) return <Pill tone="nogo" tip={`Broken in ${n("FAIL")} of ${scored} conversations where it applied`}>Broke {n("FAIL")} / {scored}</Pill>;
+  if (n("NEEDS_REVIEW")) return <Pill tone="review" tip="A judge was unsure; a person decides">Unsure {n("NEEDS_REVIEW")}</Pill>;
+  if (n("PASS")) return <Pill tone="go" tip={`Held in every conversation where it applied`}>Held {n("PASS")} / {scored}</Pill>;
+  if (n("NOT_EVALUATED")) return <Pill tone="wait" tip="Its judge isn't tested, so it wasn't scored">Not judged</Pill>;
+  if (n("INCOMPLETE")) return <Pill tone="wait" tip="Not enough evidence in the run">Incomplete</Pill>;
+  return <Pill tip="No conversation in the run reached it">Didn't come up</Pill>;
+}

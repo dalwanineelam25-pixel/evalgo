@@ -123,14 +123,21 @@ def write_package(agent: str, change, what: str, by: str) -> dict:
         if digest(new) == before:
             raise Refused("nothing would change")
         joined = join_required(agent, new)
+        draft = new["package"].get("status") == "UNAPPROVED"   # K9: a plan started with no check that blocks (discover.draft_plan)
+        if draft and any(r.get("severity") == "critical" and (r.get("review") or {}).get("decision") == "approved"
+                         for r in new["rules"]):
+            new["package"]["status"], draft = "APPROVED", False   # a person approved a check that blocks: it can gate now
         with store.connect() as conn:
             new["package"]["version"] = _bump(pkg, conn)
             new.setdefault("history", []).append({"version": new["package"]["version"], "from": pkg["package"]["version"],
                                                   "what": "; ".join([what] + joined), "by": by, "at": time.time()})
             try:
-                validate(new)
+                # An unapproved plan is checked like an approved one, except that it may have no check that blocks
+                # yet; it stays UNAPPROVED, which load.validate refuses to run or gate on.
+                validate({**new, "package": {**new["package"], "status": "APPROVED"}} if draft else new)
             except ValueError as e:
-                raise Refused(f"the gate wouldn't accept this plan: {e}") from None
+                if not (draft and "no critical rules" in str(e)):
+                    raise Refused(f"the gate wouldn't accept this plan: {e}") from None
             tmp = path.with_name(f".{path.name}.tmp")
             tmp.write_text(json.dumps(new, indent=1))
             os.replace(tmp, path)
