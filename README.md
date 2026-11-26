@@ -1,8 +1,105 @@
 # EvalGo
 
-## Start here
+**A release gate for AI agents: any agent, any company, any language.**
 
-EvalGo decides whether your AI agent can ship. It runs the agent in a sandbox against test conversations and rules, then gives a signed **GO / NO-GO** that a merge or a push can require.
+EvalGo answers one question before your agent ships: **can this exact build go live?** It runs your agent in a locked-down sandbox against real test conversations and your business rules. It checks what the agent *actually did*, not only what it said, and returns a signed decision your CI can enforce:
+
+| Decision | Meaning |
+|---|---|
+| **GO** | Every blocking rule held, with enough evidence to be sure |
+| **NO-GO** | A blocking rule broke. EvalGo shows you the conversation where it happened |
+| **INCOMPLETE** | Not enough evidence to decide. Missing evidence never counts as a pass |
+| **NEEDS REVIEW** | A person has to make the call. It goes to their Inbox |
+
+EvalGo never changes your agent's code, never holds credentials that could, and never lets the agent reach a real system while it's being tested.
+
+---
+
+## Why EvalGo
+
+Teams ship agents on vibes: a few demo conversations, a dashboard score, a thumbs-up in Slack. That breaks down once an agent can **do things**, like closing tickets, issuing refunds or changing someone's access.
+
+| The usual way | With EvalGo |
+|---|---|
+| "It worked when I tried it" | Every scenario runs many times, because agents give different answers on different runs |
+| One average score | Rules come in two kinds. A **blocking** rule stops the release when it breaks; others only report |
+| Reads what the agent *said* | Also checks what it *changed* in the data, what tools it called and what it sent out |
+| Missing data counts as fine | Missing evidence means **INCOMPLETE**. EvalGo fails closed |
+| Score lives on a dashboard | The decision is **signed**, tied to the exact build, and **enforced at merge** |
+| Tests run against real systems | Tests run in a sandbox with fakes. Nothing leaves it |
+
+---
+
+## Who it's for
+
+EvalGo is one app with three places: **Agents**, **Inbox** and **Library**. Each person gets the job they need done:
+
+- **Developer:** connect the agent, see what's broken and why, and get a clear GO before merging.
+- **Domain owner** (support lead, legal ops, HR, IT): say in plain words what "good" means, and approve the test conversations and rules.
+- **Risk owner:** set the hard stops, such as no data leaks and no action without approval, and see they're enforced.
+- **Platform lead:** set standards once and apply them to every agent in the company.
+- **Auditor:** see a signed record of what was tested, on which build, with which result.
+
+---
+
+## How it works
+
+```text
+  1. Connect        2. Understand       3. Agree on good     4. Run              5. Decide         6. Gate + monitor
+  ───────────       ─────────────       ────────────────     ─────────           ───────────       ─────────────────
+  Git repo or   →   EvalGo reads    →   Golden test      →   Many trials in  →   GO / NO-GO /  →   Merge check or
+  HTTP endpoint     the code, drafts    conversations +      a sandbox, real     INCOMPLETE /      pre-push hook;
+                    a brief             blocking rules       model or replay     NEEDS REVIEW,     live alerts become
+                                        (people approve)                         signed            regression tests
+```
+
+1. **Connect your agent.** Point EvalGo at a local folder, a GitHub link or an HTTP endpoint. It builds the last commit read-only and runs one test conversation.
+2. **Read and confirm the brief.** EvalGo drafts what it understood (purpose, tools, data, rules), and links each line to its source. A PM or domain owner corrects it.
+3. **Agree on good.** Approve the drafted test conversations (the **golden set**) and rules. You need at least one **blocking** rule.
+4. **Run.** A **practice run** replays recorded model replies for free. A **real-model run** shows its cost on the button before anything is spent, and stops at its budget.
+5. **Read the result.** The decision comes first with one next step. Every failure opens in three layers: **Checks** (which rule broke), **Conversation** (transcript plus data changes) and **Trace** (every step and model call).
+6. **Wire the gate and monitor.** Add a GitHub merge check or a pre-push hook. Only a valid, current, signed GO for that exact build passes. In **Live**, alerts can be turned into new regression tests with one click.
+
+---
+
+## What makes the decision trustworthy
+
+- **A real sandbox.** Each trial runs in a fresh gVisor sandbox inside an isolated Linux VM, with no host file sharing and no host network. A VM firewall logs and drops every packet that tries to leave, and CoreDNS logs every lookup. Escape tests in `boundary/` prove it.
+- **One door to the model.** A gateway (LiteLLM, pinned and signature-checked) holds the only model key. It enforces a hard budget, can inject faults such as timeouts and errors, and records calls so they can be replayed. The agent never sees a real key.
+- **Rules as data, with three values.** A rule can be **TRUE**, **FALSE** or **UNKNOWN**. A proven violation is NO-GO even when other evidence is missing. Missing evidence is INCOMPLETE, never a silent pass. A GO needs repeated passing trials for every blocking rule.
+- **Evidence, not vibes.** EvalGo collects tool calls, data diffs (before and after, from the agent's database), outbound messages and OpenTelemetry traces, as typed, content-addressed evidence records.
+- **Signed and bound to the build.** Results are in-toto Statements signed with cosign (Sigstore). The subject is the agent image digest, and a result expires after 14 days. `evalgo check` is the CI gate. It is tested against a fail-closed matrix: anything unsigned, stale, practice-only or for a different build fails.
+- **Re-evaluation when things change.** If the code, rules, golden set or model change after a GO, the agent shows **RE-EVALUATION REQUIRED** until it's run again.
+
+---
+
+## Works with any agent
+
+EvalGo is built on open standards, so it doesn't care what framework or language your agent uses.
+
+**The default contract** (each part can be changed when you connect):
+
+| What | EvalGo expects |
+|---|---|
+| Build | A `Dockerfile` at the repo root. It runs as an unprivileged user on a read-only filesystem |
+| Address | Listens on `HOST` and `PORT` from the environment |
+| Chat | `POST /chat` with `{"message", "conversation_id"}`, replying `{"reply"}` |
+| Health | `GET /health` returns 200 when ready |
+| Model | Calls through `ANTHROPIC_BASE_URL` or `OPENAI_BASE_URL`, both set by EvalGo |
+| Records | If it changes data: SQLite at `DB_PATH`, so EvalGo can see what changed |
+| Traces (optional) | OpenTelemetry to `OTEL_EXPORTER_OTLP_ENDPOINT` |
+
+**Verified examples.** The same small "returns helper" agent appears in `examples/` in **Python, TypeScript and Go**. Each uses plain OpenTelemetry and no EvalGo code, and each meets the [Integration Spec v0.1](docs/integration-spec-v0.1.md) in full.
+
+**Custom shapes.** Agents with several services, private ports or supervised steps get a small adapter in `adapters/`, and still need no change to their code. When something can only be fixed in the agent, such as a hard-coded endpoint or missing traces, `evalgo verify` writes a **gap brief**. Your own coding assistant applies it with the `/evalgo.integrate` skill in `skills/`. EvalGo never writes to your repo.
+
+---
+
+## Quick start
+
+> **Status: early.** The full flow works end to end on several agents in Python, JavaScript, TypeScript and Go: connect, brief, golden set, real-model run, signed decision, merge gate and live monitoring. Today it runs on **macOS with [OrbStack](https://orbstack.dev)**. Expect rough edges.
+
+**1. Start the app** (Postgres, API and web app):
 
 ```bash
 docker compose -f deploy/compose.yaml up -d --build
@@ -10,112 +107,76 @@ docker compose -f deploy/compose.yaml up -d --build
 
 Open **http://127.0.0.1:8080** and press **Add agent**.
 
-Runs happen in an isolated Linux machine, set up once per computer. The whole first hour, step by step: **[docs/getting-started.md](docs/getting-started.md)**.
+**2. Set up the isolated machine** (once per computer) where agents run:
 
-## What it is
-
-**A release gate for AI agents.** EvalGo runs an agent it didn't build inside a sandbox, checks what the agent actually changed, and returns a release decision: **GO**, **NO-GO**, **INCOMPLETE** or **NEEDS REVIEW**. The decision is signed and bound to the exact agent build, and CI enforces it: only a validly signed, current GO for that build passes.
-
-> Status: **vertical slice done** (15 Nov 2026); the web app was rebuilt as an interactive app the same day (decision 006). Three lab agents go end to end: ITSM in Python/LangGraph, Knowledge in JavaScript (read-only), and CSM in TypeScript. Results: [results/slice](results/slice/README.md). More agents come next ([docs/adding-an-agent.md](docs/adding-an-agent.md)). This repo started as Spike 003 and is now the product codebase; it will be renamed `evalgo`. Plan and decisions: `../evalgo/BUILD_PLAN.md`.
-
-## How it fits together
-
-```text
- isolated Linux VM (untrusted side)                          host (trusted side)
- ┌──────────────────────────────────────────────┐            ┌──────────────────────────────┐
- │ per trial, a fresh sandbox:                  │  signed    │ evalgo check (CI gate)       │
- │  agent (gVisor) ─ driver ─ fakes             │  results/  │ evalgo ingest → Postgres     │
- │  CoreDNS (logs)   gateway (only model key,   │ ─────────▶ │ API + web app: Agents ·      │
- │  VM firewall      budget, faults, replay)    │            │   Inbox · Library (React)    │
- │  (logs + drops every escape)                 │            └──────────────────────────────┘
- │ evalgo run · verify · discover               │
- └──────────────────────────────────────────────┘
+```bash
+orb create --isolated --isolate-network --mount "$PWD":/spike --mount "$PWD/../evalgo-agent-lab":/lab ubuntu:noble evalgo-spike
+orb -m evalgo-spike -u root sh /spike/setup-vm.sh
 ```
 
-- **The boundary:** gVisor sandboxes on an isolated OrbStack VM, with no Mac file sharing and no host network. A VM firewall logs and drops every packet leaving a run. CoreDNS logs every lookup. 14 escape tests prove it ([results/phase-2.1](results/phase-2.1/README.md)).
-- **The gateway** (LiteLLM, pinned and signature-checked) holds the only model key, enforces a hard budget, injects faults and replays recorded calls ([results/phase-2.2](results/phase-2.2/README.md)). Live runs use Gemini 2.5 Flash Lite, with a $2 total spend ledger (the owner's rule).
-- **Evaluation:** packages (`evalgo-package/v0`) hold rules as data. Rules are three-valued: TRUE, FALSE or UNKNOWN. A proven violation is **NO-GO** even if other evidence is missing; missing evidence is **INCOMPLETE**, never a silent pass. A GO needs 10 passing trials per critical rule.
-- **Signed results:** an in-toto Statement signed with cosign. Its subject is the agent image digest and it expires after 14 days. `evalgo check` passes only a valid, current GO from a real-model run for this exact build (a fail-closed matrix, `tests/test_check_matrix.py`).
+Then create the signing key and, for real-model runs, add a model key inside the machine. A key never enters a sandbox. Practice runs need no key.
+
+**3. Connect your agent** and follow the screens. The whole first hour is written out step by step in **[docs/getting-started.md](docs/getting-started.md)**.
+
+---
 
 ## Commands
 
 | Command | Where | What it does |
 |---|---|---|
-| `evalgo run <agent> [--mode sim\|live] [--trials N]` | VM | Runs the agent's scenarios in fresh sandboxes, decides, signs the result. Only a `live` (real-model) GO can approve a release; `sim` is a practice run |
-| `evalgo worker` | VM | Runs the evaluations started from the app, one at a time, from the shared `results/jobs/` folder (a systemd service; decision 007) |
-| `evalgo verify <agent>` | VM | Integration Spec S1–S8 report from a smoke run, plus a gap brief for the `/evalgo.integrate` skill |
-| `evalgo discover <agent>` | VM | The live model drafts an evaluation package from the agent's code and docs (DRAFT; confirm rules in the Inbox) |
-| `evalgo check <release> --candidate sha256:…` | host / CI | The release gate: exit 0 only for a signed, current GO for this build |
-| `evalgo ingest` | host | Loads signed results into Postgres, re-verifying every signature |
-| `evalgo serve` | host | The JSON API (`/api/...`) and the web app built from `web/` |
+| `evalgo run <agent> [--mode sim\|live] [--trials N]` | VM | Runs the scenarios in fresh sandboxes, decides and signs. Only a `live` GO can approve a release |
+| `evalgo worker` | VM | Runs evaluations started from the app, one at a time |
+| `evalgo verify <agent>` | VM | Integration Spec report (S1–S8) plus a gap brief |
+| `evalgo discover <agent>` | VM | Drafts an evaluation package from the agent's code and docs, for people to confirm |
+| `evalgo check <release> --candidate sha256:…` | host / CI | The release gate: exits 0 only for a signed, current GO for this build |
+| `evalgo ingest` | host | Loads signed results into Postgres and re-checks every signature |
+| `evalgo serve` | host | JSON API and web app |
 
-Agents onboarded: `itsm-agent`, `knowledge-agent`, `csm-agent` (see `evalgo/agents.py`). Onboarding an agent takes:
-- an adapter folder: image build from a baseline tag, a Compose override, and a driver;
-- a package;
-- scenarios.
-
-None of these touch the agent's code.
-
-## Install and run
-
-1. **Host app and store:**
-
-   ```bash
-   docker compose -f deploy/compose.yaml up -d --build      # Postgres + API + web app on http://127.0.0.1:8080
-   ```
-
-   The image builds the web app in a Node stage; the running container has no Node. For front-end work, `cd web && npm ci && npm run dev` serves the app with live reload against the API on :8080. After changing the API, run `npm run api` to regenerate the typed client.
-
-2. **Harness VM** (once). It's an isolated machine with only this repo and the agent lab mounted:
-
-   ```bash
-   orb create --isolated --isolate-network --mount "$PWD":/spike --mount "$PWD/../evalgo-agent-lab":/lab ubuntu:noble evalgo-spike
-   orb -m evalgo-spike -u root sh /spike/setup-vm.sh
-   ```
-
-   Signing key: generate it once inside the VM with cosign `generate-key-pair` into `/etc/evalgo/`. The public key goes in `keys/evalgo.pub`.
-
-   Live model key: put it in `/etc/evalgo/gemini.key`, root-only. It never enters a sandbox.
-
-3. **Evaluate an agent.** In the app: open the agent and press **Run evaluation**. The worker in the VM runs it, the app shows the progress, and the signed result appears by itself. Or from the terminal:
-
-   ```bash
-   orb -m evalgo-spike -u root sh -c 'cd /spike && sh adapters/itsm_langgraph/build.sh'
-   orb -m evalgo-spike -u root env PYTHONPATH=/spike sh -c 'cd /spike && /opt/evalgo-venv/bin/python -m evalgo.cli run itsm-agent --trials 10'
-   docker compose -f deploy/compose.yaml exec app python -m evalgo.cli ingest
-   ci/run-local.sh results/releases/itsm-agent/<release-id>     # the CI gate, recorded in the app
-   ```
+---
 
 ## Tests
 
 | Suite | Where | Command |
 |---|---|---|
-| Boundary N1–N14, gateway G1–G11 | VM | `./run-boundary-tests.sh` |
-| ITSM trials, live verdicts S1/S3/S5/S6 | VM | `orb … pytest runner/tests` |
+| Sandbox escape and gateway tests | VM | `./run-boundary-tests.sh` |
 | Decision table, replay determinism | VM or host | `pytest evaluators/tests` |
-| CI gate fail-closed matrix, store and JSON API | host | `uv run pytest tests` |
+| CI gate fail-closed matrix, store, API | host | `uv run pytest tests` |
 | Web app components | host | `cd web && npm test` |
-| Each persona's main job, end to end (desktop + phone) | host, against the running app | `cd web && npm run e2e` |
+| Each persona's main job, end to end (desktop and phone) | host | `cd web && npm run e2e` |
 
-## Layout
+---
+
+## Repository layout
 
 ```text
-evalgo/      CLI, release runner, signing, verify, discover, store, JSON API (evalgo/web)
-web/         the web app: React + Vite + shadcn/ui + TanStack, typed client from the API's OpenAPI
+evalgo/      CLI, release runner, signing, verify, discover, store, JSON API
+web/         the web app: React, Vite, shadcn/ui, TanStack; typed client from the API's OpenAPI
 boundary/    sandbox lifecycle, VM firewall, compose/CoreDNS/gateway templates, escape tests
-gateway/     EvalGo hooks for LiteLLM (budget, faults, evidence); fake upstream for tests and replay
-adapters/    one folder per agent: image build from a baseline tag, compose override, driver
-packages/    evaluation packages (evalgo-package/v0) and scenarios
-evidence/    evidence records (typed, content-addressed, with completeness facts)
-evaluators/  three-valued rules and the sufficiency report
+gateway/     LiteLLM hooks: budget, faults, evidence; fake upstream for tests and replay
+adapters/    per-agent adapters (generic HTTP, MCP, managed, custom drivers)
+packages/    evaluation packages (rules as data) and scenarios
+evidence/    typed, content-addressed evidence records
+evaluators/  three-valued rules and the evidence sufficiency report
 gate/        release decision precedence
-probes/      state probes (SQLite) and diffs
+probes/      state probes (SQLite) and data diffs
+sdk/         optional Python and TypeScript helpers
+examples/    verified example agents in Python, TypeScript and Go
 skills/      /evalgo.integrate: applies a gap brief in the agent's own repo
 ci/          GitHub Actions template and a local gate run
-deploy/      Docker Compose and Dockerfile for the app
-results/     evidence and write-ups per phase, signed releases, verify reports
+docs/        getting started, adding an agent, integration spec, threat model
 ```
+
+## Built on
+
+OpenTelemetry (traces) · gVisor (sandboxing) · LiteLLM (model gateway) · in-toto and Sigstore cosign (signed results) · Postgres · React
+
+## Further reading
+
+- [Getting started: your first hour](docs/getting-started.md)
+- [Adding an agent](docs/adding-an-agent.md)
+- [Integration Spec v0.1](docs/integration-spec-v0.1.md)
+- [Threat model](docs/threat-model.md)
 
 ## License
 
-Apache-2.0
+Apache-2.0. See [LICENSE](LICENSE) and [THIRD_PARTY.md](THIRD_PARTY.md).
